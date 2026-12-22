@@ -1,0 +1,118 @@
+"""Mesh-exact single-route search and its independent centreline check."""
+
+from __future__ import annotations
+
+import unittest
+
+import numpy as np
+
+from src.mesh_routing import MeshObstacle, Port, RouteRequest, check_route, route_request, surface_distance
+
+
+def box(x0, x1, y0, y1, z0, z1) -> np.ndarray:
+    """Twelve outward triangles of an axis-aligned box."""
+    p = np.array([[x, y, z] for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)], dtype=float)
+    quads = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+    return p[[t for a, b, c, d in quads for t in ((a, b, c), (a, c, d))]]
+
+
+def solid(name, *bounds, penetrable=False, connected=False):
+    return MeshObstacle(name, box(*bounds), penetrable=penetrable, connected=connected)
+
+
+def request(start=(0, 0, 0), goal=(3, 0, 0), start_axis=(1, 0, 0), goal_axis=(-1, 0, 0), **options):
+    return RouteRequest("r", Port(start, start_axis), Port(goal, goal_axis), radius_m=0.05, clearance_m=0.02, **options)
+
+
+class SurfaceDistanceTests(unittest.TestCase):
+    def test_distance_to_face_edge_and_corner(self):
+        cube = box(0, 1, 0, 1, 0, 1)
+        points = np.array([[0.5, 0.5, 1.3], [1.3, 0.5, 1.4], [2, 2, 2], [0.5, 0.5, 0.9]])
+        np.testing.assert_allclose(surface_distance(points, cube, 5.0), [0.3, 0.5, 3**0.5, 0.1], atol=1e-9)
+
+    def test_distance_is_capped(self):
+        self.assertEqual(surface_distance(np.array([[9.0, 0, 0]]), box(0, 1, 0, 1, 0, 1), 0.5)[0], 0.5)
+
+
+class MeshRoutingTests(unittest.TestCase):
+    def assert_valid(self, req, obstacles, status="VALID"):
+        route = route_request(req, obstacles)
+        self.assertIsNotNone(route.points, route.status)
+        report = check_route(req, route.points, obstacles)
+        self.assertEqual((report.status, report.violations), (status, ()))
+        return route, report
+
+    def test_open_space_is_a_straight_line_between_exact_ports(self):
+        route, report = self.assert_valid(request(), [])
+        self.assertEqual((route.points[0], route.points[-1]), ((0, 0, 0), (3, 0, 0)))
+        self.assertAlmostEqual(report.length_m, 3.0)
+        self.assertEqual(report.bend_count, 0)
+
+    def test_solid_obstacle_is_avoided_with_clearance(self):
+        _, report = self.assert_valid(request(), [solid("tank", 1, 2, -0.4, 0.4, -0.4, 0.4)])
+        self.assertGreaterEqual(report.minimum_gap_m, 0.02)
+        self.assertGreater(report.length_m, 3.5)
+
+    def test_existing_opening_is_used_without_a_penetration(self):
+        wall = np.concatenate([
+            box(1, 1.2, -5, 0.3, -5, 5), box(1, 1.2, 0.7, 5, -5, 5),
+            box(1, 1.2, 0.3, 0.7, -5, -0.2), box(1, 1.2, 0.3, 0.7, 0.2, 5),
+        ])
+        route, report = self.assert_valid(request(), [MeshObstacle("wall", wall, penetrable=True)])
+        self.assertEqual(report.penetrations, ())
+        self.assertTrue(any(abs(point[1] - 0.5) < 0.15 for point in route.points))
+
+    def test_closed_wall_is_crossed_straight_and_reported(self):
+        _, report = self.assert_valid(
+            request(), [solid("wall", 1, 1.3, -5, 5, -5, 5, penetrable=True)], "VALID_WITH_PENETRATIONS"
+        )
+        self.assertEqual([item.obstacle_id for item in report.penetrations], ["wall"])
+        self.assertAlmostEqual(report.penetrations[0].length_m, 0.3, delta=0.02)
+
+    def test_closed_structural_barrier_has_no_path(self):
+        route = route_request(request(margin_m=0.5), [solid("core", 1, 1.3, -5, 5, -5, 5)])
+        self.assertEqual((route.status, route.points), ("NO_PATH_IN_REGION", None))
+
+    def test_connected_host_may_touch_only_at_its_port(self):
+        host = solid("host", -0.5, 0, -0.2, 0.2, -0.2, 0.2, connected=True)
+        self.assert_valid(request(), [host])
+        back = ((0, 0, 0), (0.2, 0, 0), (0.2, 0.3, 0), (-0.3, 0.3, 0), (-0.3, 0, 0), (3, 0, 0))
+        self.assertIn("host", [item.obstacle_id for item in check_route(request(), back, [host]).violations])
+
+    def test_route_leaves_and_enters_along_the_port_axes(self):
+        req = request(start_axis=(0, 1, 0), goal=(2, 0, 1), goal_axis=(0, 0, 1))
+        route, _ = self.assert_valid(req, [])
+        first, last = np.subtract(route.points[1], route.points[0]), np.subtract(route.points[-2], route.points[-1])
+        self.assertGreater(first[1], 0)
+        self.assertEqual((first[0], first[2]), (0, 0))
+        self.assertGreater(last[2], 0)
+        wrong = ((0, 0, 0), (2, 0, 0), (2, 0, 1))
+        self.assertIn("PORT_AXIS", {item.reason for item in check_route(req, wrong, []).violations})
+        self.assertEqual(check_route(req, wrong, [], check_port_axes=False).status, "VALID")
+
+    def test_drain_falls_uniformly_from_goal_to_start(self):
+        req = request(goal=(3, 1, 0.1), minimum_slope=0.01)
+        route, report = self.assert_valid(req, [solid("tank", 1, 2, -0.4, 0.4, -1, 1)])
+        self.assertTrue(all(b[2] >= a[2] - 1e-9 for a, b in zip(route.points, route.points[1:])))
+        self.assertGreaterEqual(report.minimum_segment_slope, 0.01 - 1e-9)
+
+    def test_drain_without_enough_fall_is_rejected(self):
+        self.assertEqual(route_request(request(goal=(3, 1, 0.01), minimum_slope=0.01), []).status, "INSUFFICIENT_FALL")
+
+    def test_check_rejects_a_route_through_a_solid_or_with_wrong_ends(self):
+        straight = ((0, 0, 0), (3, 0, 0))
+        tank = solid("tank", 1, 2, -0.4, 0.4, -0.4, 0.4)
+        self.assertEqual({v.reason for v in check_route(request(), straight, [tank]).violations}, {"CLASH"})
+        near = solid("near", 1, 2, 0.06, 0.4, -0.4, 0.4)
+        self.assertEqual({v.reason for v in check_route(request(), straight, [near]).violations}, {"CLEARANCE"})
+        short = check_route(request(), ((0, 0, 0), (2.9, 0, 0)), [])
+        self.assertEqual({v.reason for v in short.violations}, {"PORT_POSITION"})
+
+    def test_check_rejects_running_inside_a_wall(self):
+        wall = solid("wall", 0.5, 2.5, -0.1, 0.1, -5, 5, penetrable=True)
+        route = ((0, 0, 0), (0.4, 0, 0), (1, 0, 0), (1, 0, 1), (2, 0, 1), (2, 0, 0), (3, 0, 0))
+        self.assertIn("BEND_INSIDE_WALL", {v.reason for v in check_route(request(), route, [wall]).violations})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,776 @@
+{
+ "cases": [
+  {
+   "accepted_route": {
+    "check": {
+     "bend_count": 3,
+     "length_m": 4.082022,
+     "minimum_gap_m": 0.011489,
+     "minimum_segment_slope": null,
+     "penetrations": [],
+     "status": "VALID",
+     "violations": []
+    },
+    "clearance_m": 0.01,
+    "points_m": [
+     [
+      8.933239,
+      12.002481,
+      3.15
+     ],
+     [
+      9.113239,
+      12.002481,
+      3.149981
+     ],
+     [
+      12.324855,
+      12.002481,
+      3.149981
+     ],
+     [
+      12.324855,
+      12.002481,
+      3.126574
+     ],
+     [
+      12.324855,
+      11.335481,
+      3.126574
+     ]
+    ]
+   },
+   "as_built": {
+    "check": {
+     "bend_count": 5,
+     "length_m": 3.986829,
+     "minimum_gap_m": 0.011489,
+     "minimum_segment_slope": null,
+     "penetrations": [],
+     "status": "VALID",
+     "violations": []
+    },
+    "points_m": [
+     [
+      8.933239,
+      12.002481,
+      3.15
+     ],
+     [
+      9.143239,
+      12.022481,
+      3.129954
+     ],
+     [
+      12.164855,
+      12.022481,
+      3.12999
+     ],
+     [
+      12.324855,
+      11.862481,
+      3.129992
+     ],
+     [
+      12.324855,
+      11.507481,
+      3.129992
+     ],
+     [
+      12.324855,
+      11.357481,
+      3.126574
+     ],
+     [
+      12.324855,
+      11.335481,
+      3.126574
+     ]
+    ]
+   },
+   "attempts": [
+    {
+     "clearance_m": 0.05,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "clearance_m": 0.025,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "check": {
+      "bend_count": 3,
+      "length_m": 4.082022,
+      "minimum_gap_m": 0.011489,
+      "minimum_segment_slope": null,
+      "penetrations": [],
+      "status": "VALID",
+      "violations": []
+     },
+     "clearance_m": 0.01,
+     "expanded_nodes": 1314,
+     "search_status": "PATH_FOUND"
+    }
+   ],
+   "goal": {
+    "axis": [
+     -0.0,
+     1.0,
+     -0.0
+    ],
+    "position": [
+     12.324854705067,
+     11.3354809868712,
+     3.126574251728738
+    ]
+   },
+   "minimum_slope": null,
+   "obstacle_count": 71,
+   "radius_m": 0.08,
+   "request_id": "DH11B-V1",
+   "start": {
+    "axis": [
+     0.9999999943529101,
+     0.0,
+     -0.00010627407897504401
+    ],
+    "position": [
+     8.933239227207471,
+     12.0024809868712,
+     3.149999999435296
+    ]
+   },
+   "status": "VALID"
+  },
+  {
+   "accepted_route": {
+    "check": {
+     "bend_count": 2,
+     "length_m": 4.201022,
+     "minimum_gap_m": 0.021579,
+     "minimum_segment_slope": null,
+     "penetrations": [],
+     "status": "VALID",
+     "violations": []
+    },
+    "clearance_m": 0.05,
+    "points_m": [
+     [
+      38.095146,
+      15.765459,
+      -0.445
+     ],
+     [
+      38.372146,
+      15.765459,
+      -0.445
+     ],
+     [
+      38.372146,
+      15.765459,
+      -3.1925
+     ],
+     [
+      38.372146,
+      16.941981,
+      -3.1925
+     ]
+    ]
+   },
+   "as_built": {
+    "check": {
+     "bend_count": 5,
+     "length_m": 4.10964,
+     "minimum_gap_m": 0.005415,
+     "minimum_segment_slope": null,
+     "penetrations": [],
+     "status": "VALID",
+     "violations": []
+    },
+    "points_m": [
+     [
+      38.095146,
+      15.765459,
+      -0.445
+     ],
+     [
+      38.320146,
+      15.765459,
+      -0.445
+     ],
+     [
+      38.372146,
+      15.817459,
+      -0.445
+     ],
+     [
+      38.372146,
+      16.837981,
+      -0.445
+     ],
+     [
+      38.372146,
+      16.889981,
+      -0.497
+     ],
+     [
+      38.372146,
+      16.889981,
+      -3.1405
+     ],
+     [
+      38.372146,
+      16.941981,
+      -3.1925
+     ]
+    ]
+   },
+   "attempts": [
+    {
+     "check": {
+      "bend_count": 2,
+      "length_m": 4.201022,
+      "minimum_gap_m": 0.021579,
+      "minimum_segment_slope": null,
+      "penetrations": [],
+      "status": "VALID",
+      "violations": []
+     },
+     "clearance_m": 0.05,
+     "expanded_nodes": 512,
+     "search_status": "PATH_FOUND"
+    }
+   ],
+   "goal": {
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "position": [
+     38.37214573293502,
+     16.9419809868712,
+     -3.1925000000000066
+    ]
+   },
+   "minimum_slope": null,
+   "obstacle_count": 89,
+   "radius_m": 0.014,
+   "request_id": "DH11B-H1",
+   "start": {
+    "axis": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "position": [
+     38.095145732935,
+     15.765458593015001,
+     -0.445
+    ]
+   },
+   "status": "VALID"
+  },
+  {
+   "accepted_route": {
+    "check": {
+     "bend_count": 3,
+     "length_m": 9.741095,
+     "minimum_gap_m": 0.007936,
+     "minimum_segment_slope": null,
+     "penetrations": [
+      {
+       "length_m": 0.198796,
+       "obstacle_id": "3LJODRGPbDdfXHXShFLBoR",
+       "position_m": [
+        32.953946,
+        19.59944,
+        -0.445
+       ]
+      },
+      {
+       "length_m": 0.194927,
+       "obstacle_id": "3LJODRGPbDdfXHXShFLBq$",
+       "position_m": [
+        32.953946,
+        22.397489,
+        -1.400787
+       ]
+      }
+     ],
+     "status": "VALID_WITH_PENETRATIONS",
+     "violations": []
+    },
+    "clearance_m": 0.01,
+    "points_m": [
+     [
+      34.843955,
+      26.281034,
+      -1.400787
+     ],
+     [
+      32.953946,
+      26.281034,
+      -1.400787
+     ],
+     [
+      32.953946,
+      19.758477,
+      -1.400787
+     ],
+     [
+      32.953946,
+      19.758477,
+      -0.445001
+     ],
+     [
+      32.953946,
+      19.385734,
+      -0.445
+     ]
+    ]
+   },
+   "as_built": {
+    "check": {
+     "bend_count": 4,
+     "length_m": 9.621874,
+     "minimum_gap_m": -0.000219,
+     "minimum_segment_slope": null,
+     "penetrations": [
+      {
+       "length_m": 0.194966,
+       "obstacle_id": "3LJODRGPbDdfXHXShFLBoR",
+       "position_m": [
+        32.953946,
+        19.595697,
+        -0.445001
+       ]
+      },
+      {
+       "length_m": 0.194966,
+       "obstacle_id": "3LJODRGPbDdfXHXShFLBq$",
+       "position_m": [
+        32.953946,
+        22.395202,
+        -0.445006
+       ]
+      }
+     ],
+     "status": "VALID_WITH_PENETRATIONS",
+     "violations": []
+    },
+    "points_m": [
+     [
+      34.843955,
+      26.281034,
+      -1.400787
+     ],
+     [
+      33.050946,
+      26.281034,
+      -1.400787
+     ],
+     [
+      32.953946,
+      26.281034,
+      -1.303787
+     ],
+     [
+      32.953946,
+      26.281034,
+      -0.551513
+     ],
+     [
+      32.953946,
+      26.174534,
+      -0.445013
+     ],
+     [
+      32.953946,
+      19.385734,
+      -0.445
+     ]
+    ]
+   },
+   "attempts": [
+    {
+     "clearance_m": 0.05,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "clearance_m": 0.025,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "check": {
+      "bend_count": 3,
+      "length_m": 9.741095,
+      "minimum_gap_m": 0.007936,
+      "minimum_segment_slope": null,
+      "penetrations": [
+       {
+        "length_m": 0.198796,
+        "obstacle_id": "3LJODRGPbDdfXHXShFLBoR",
+        "position_m": [
+         32.953946,
+         19.59944,
+         -0.445
+        ]
+       },
+       {
+        "length_m": 0.194927,
+        "obstacle_id": "3LJODRGPbDdfXHXShFLBq$",
+        "position_m": [
+         32.953946,
+         22.397489,
+         -1.400787
+        ]
+       }
+      ],
+      "status": "VALID_WITH_PENETRATIONS",
+      "violations": []
+     },
+     "clearance_m": 0.01,
+     "expanded_nodes": 2912698,
+     "search_status": "PATH_FOUND"
+    }
+   ],
+   "goal": {
+    "axis": [
+     0.0,
+     0.999999999992468,
+     -3.881309597802284e-06
+    ],
+    "position": [
+     32.9539462522414,
+     19.385734126053862,
+     -0.44500028799317615
+    ]
+   },
+   "minimum_slope": null,
+   "obstacle_count": 114,
+   "radius_m": 0.027,
+   "request_id": "DH11B-H2",
+   "start": {
+    "axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "position": [
+     34.843954705067,
+     26.2810341260504,
+     -1.40078668787355
+    ]
+   },
+   "status": "VALID_WITH_PENETRATIONS"
+  },
+  {
+   "accepted_route": {
+    "check": {
+     "bend_count": 3,
+     "length_m": 4.818888,
+     "minimum_gap_m": 0.009439,
+     "minimum_segment_slope": 0.01,
+     "penetrations": [
+      {
+       "length_m": 0.194749,
+       "obstacle_id": "0YVU7tDBX86u6UVVsSmdwR",
+       "position_m": [
+        20.619955,
+        15.424659,
+        3.256128
+       ]
+      }
+     ],
+     "status": "VALID_WITH_PENETRATIONS",
+     "violations": []
+    },
+    "clearance_m": 0.01,
+    "points_m": [
+     [
+      20.619955,
+      16.525318,
+      3.169519
+     ],
+     [
+      20.619955,
+      16.458142,
+      3.236694
+     ],
+     [
+      20.619955,
+      15.234938,
+      3.259696
+     ],
+     [
+      17.21509,
+      15.234938,
+      3.323723
+     ],
+     [
+      17.21509,
+      15.139942,
+      3.324673
+     ]
+    ]
+   },
+   "as_built": {
+    "check": {
+     "bend_count": 5,
+     "length_m": 4.70117,
+     "minimum_gap_m": -0.03881,
+     "minimum_segment_slope": 0.01,
+     "penetrations": [],
+     "status": "INVALID",
+     "violations": [
+      {
+       "measured": -0.03631,
+       "obstacle_id": "0YVU7tDBX86u6UVVsSmdwR",
+       "reason": "BEND_INSIDE_WALL"
+      }
+     ]
+    },
+    "points_m": [
+     [
+      20.619955,
+      16.525318,
+      3.169519
+     ],
+     [
+      20.619955,
+      16.475425,
+      3.219412
+     ],
+     [
+      20.619955,
+      16.344612,
+      3.27467
+     ],
+     [
+      20.619958,
+      15.346886,
+      3.288555
+     ],
+     [
+      20.516487,
+      15.243404,
+      3.290625
+     ],
+     [
+      17.318562,
+      15.243414,
+      3.322604
+     ],
+     [
+      17.21509,
+      15.139942,
+      3.324673
+     ]
+    ]
+   },
+   "attempts": [
+    {
+     "clearance_m": 0.05,
+     "expanded_nodes": 0,
+     "search_status": "INSUFFICIENT_FALL"
+    },
+    {
+     "clearance_m": 0.025,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "check": {
+      "bend_count": 3,
+      "length_m": 4.818888,
+      "minimum_gap_m": 0.009439,
+      "minimum_segment_slope": 0.01,
+      "penetrations": [
+       {
+        "length_m": 0.194749,
+        "obstacle_id": "0YVU7tDBX86u6UVVsSmdwR",
+        "position_m": [
+         20.619955,
+         15.424659,
+         3.256128
+        ]
+       }
+      ],
+      "status": "VALID_WITH_PENETRATIONS",
+      "violations": []
+     },
+     "clearance_m": 0.01,
+     "expanded_nodes": 7087,
+     "search_status": "PATH_FOUND"
+    }
+   ],
+   "goal": {
+    "axis": [
+     0.0,
+     0.9999500037496876,
+     -0.009999500037497675
+    ],
+    "position": [
+     17.215090211141302,
+     15.139942319242701,
+     3.32467340116758
+    ]
+   },
+   "minimum_slope": 0.01,
+   "obstacle_count": 263,
+   "radius_m": 0.0375,
+   "request_id": "DH11B-S1",
+   "start": {
+    "axis": [
+     0.0,
+     -0.707106781186548,
+     0.707106781186547
+    ],
+    "position": [
+     20.619954705067002,
+     16.52531763338733,
+     3.1695188809744743
+    ]
+   },
+   "status": "VALID_WITH_PENETRATIONS"
+  },
+  {
+   "accepted_route": null,
+   "as_built": {
+    "check": {
+     "bend_count": 5,
+     "length_m": 6.868139,
+     "minimum_gap_m": -0.041307,
+     "minimum_segment_slope": 0.009834,
+     "penetrations": [],
+     "status": "INVALID",
+     "violations": [
+      {
+       "measured": -0.038807,
+       "obstacle_id": "23Np8uMAvEN9H6Ds49debS",
+       "reason": "BEND_INSIDE_WALL"
+      },
+      {
+       "measured": -0.038008,
+       "obstacle_id": "3LJODRGPbDdfXHXShFL93W",
+       "reason": "CLASH"
+      },
+      {
+       "measured": 0.009834,
+       "obstacle_id": null,
+       "reason": "DRAIN_SLOPE"
+      }
+     ]
+    },
+    "points_m": [
+     [
+      20.541947,
+      18.722993,
+      -0.549903
+     ],
+     [
+      20.388779,
+      18.544214,
+      -0.52876
+     ],
+     [
+      20.362794,
+      18.513992,
+      -0.522137
+     ],
+     [
+      20.228896,
+      18.452873,
+      -0.507945
+     ],
+     [
+      13.936251,
+      18.453035,
+      -0.446065
+     ],
+     [
+      13.804904,
+      18.398629,
+      -0.444539
+     ],
+     [
+      13.798977,
+      18.392719,
+      -0.444409
+     ]
+    ]
+   },
+   "attempts": [
+    {
+     "clearance_m": 0.05,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "clearance_m": 0.025,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    },
+    {
+     "clearance_m": 0.01,
+     "expanded_nodes": 0,
+     "search_status": "PORT_STUB_BLOCKED"
+    }
+   ],
+   "goal": {
+    "axis": [
+     0.7069960337561199,
+     0.7071551147227286,
+     -0.009394252210794233
+    ],
+    "position": [
+     13.798976796245555,
+     18.392718695779596,
+     -0.4444092928950525
+    ]
+   },
+   "minimum_slope": 0.01,
+   "obstacle_count": 277,
+   "radius_m": 0.039987,
+   "request_id": "DH11B-S2",
+   "start": {
+    "axis": [
+     -0.645650796249889,
+     -0.7457045222936343,
+     0.16449867699379062
+    ],
+    "position": [
+     20.541947059234104,
+     18.722992893396718,
+     -0.5499032598040842
+    ]
+   },
+   "status": "NO_ACCEPTED_ROUTE"
+  }
+ ],
+ "dataset_id": "rwth-digitalhub-v1",
+ "ifc_sha256": {
+  "FM_ARC_DigitalHub_v1.ifc": "eff9b18a0a2fce6180d8f25c8cfe0e986d4d2e4a7a3ee69f375a105b20ca593c",
+  "FM_HZG_DigitalHub_v1.ifc": "70a40f5d0782b53ae573b89cca8990f66b54b21229527daddd58e5dc2573fbb6",
+  "FM_LFT_DigitalHub_v1.ifc": "8647e24ea0c0e2f4188fad6222662c1004de55978f9a0d0e1190445e149dbd6c",
+  "FM_SAN_DigitalHub_v1.ifc": "5d6b7998d9060626132f56010a75c238ebc00ed6b0f937f2c1db0ac46fbff87a"
+ },
+ "policy": {
+  "clearances_tried_m": [
+   0.05,
+   0.025,
+   0.01
+  ],
+  "drain_minimum_slope": 0.01,
+  "note": "Penetrations are proposals and need architectural and structural approval.",
+  "penetrable_classes": [
+   "IfcWall"
+  ]
+ },
+ "schema_version": 1
+}
