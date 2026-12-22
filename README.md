@@ -112,6 +112,7 @@ Generated outputs remain ignored by Git, except the final synthesis evidence. Se
 - [DigitalHub dataset and license attribution](docs/IFC_TEST_DATASETS_README.md) and [Phase 11B real-IFC clearance benchmark](docs/PHASE_11B_REAL_IFC_CLEARANCE_BENCHMARK.md)
 - [Phase 12: clash-free tree routing and mesh-exact real-IFC routes](docs/PHASE_12_CLASH_FREE_ROUTING.md)
 - [Phase 13: pipe clash repair in the Medical-Dental Clinic](docs/PHASE_13_CLINIC_CLASH_REPAIR.md)
+- [Perfection plan: remaining stages and finish lines](docs/PERFECTION_PLAN.md)
 - [Third-party data notices](NOTICE.md)
 - [Master research and productization report](docs/MASTER_RESEARCH_AND_PRODUCTIZATION_REPORT.md)
 - [Current research baseline](docs/CURRENT_RESEARCH_BASELINE.md)
