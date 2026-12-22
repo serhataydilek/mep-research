@@ -11,8 +11,12 @@ what is a connection, and what is a design fault.
 
 **Tech Stack:** Python 3.14, numpy, ifcopenshell 0.8.5, unittest run by pytest.
 
-**Spec:** [PERFECTION_PLAN.md](../../PERFECTION_PLAN.md), stage 1. Current results:
+**Spec:** [PERFECTION_PLAN.md](../../PERFECTION_PLAN.md), stage 2. Current results:
 [PHASE_13_CLINIC_CLASH_REPAIR.md](../../PHASE_13_CLINIC_CLASH_REPAIR.md).
+
+**Run this after** [any IFC building](2026-12-22-any-ifc-building.md). That plan moves the functions of
+`src/clinic_coordination.py` to `src/building_repair.py` and `src/ifc_network.py`; use the new files then.
+The rules below apply to every building. The clinic is where the failures were measured.
 
 ## Why the 35 places fail
 

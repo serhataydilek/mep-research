@@ -1,67 +1,81 @@
 # Perfection plan
 
-**Goal:** load a building's IFC models, repair the pipe and duct clashes, and return an IFC file that
-an engineer can open, check and approve. The Medical-Dental Clinic is the main test and the
-demonstration. The synthetic buildings stay as regression tests.
+**Goal:** give the tool the IFC models of almost any building. It finds the pipe and duct clashes,
+repairs what it can, says clearly what it cannot, and returns an IFC file that an engineer can check
+and approve.
 
-## Where the project stands
+No single building defines success. The Medical-Dental Clinic, DigitalHub and the Duplex Apartment are
+test buildings, and more will be added. The synthetic buildings stay as regression tests.
+
+## What real IFC files look like
+
+Measured on the 10 pipe and duct files of the three buildings (9,079 straight pieces):
+
+| Property | Found | Handled today |
+|---|---|---|
+| Schema | IFC2X3 and IFC4 | IFC2X3 only in the repair tool |
+| Shape of a pipe or duct | extruded circle or rectangle, hollow profile, or plain triangles | extruded circle: 4,821 pieces (53 %); five files have none |
+| Position of connections | in all six DigitalHub files; missing in the clinic and Duplex | not needed |
+| Links between parts | 97 % or more in 9 files, none in 1 | needed |
+| Service (hot water, waste, ...) | in the type name, in an IFC system, or absent | type name only |
+| Language | English and German names | English names |
+
+**A gap in this evidence:** all ten files come from Revit. Files from other programs, such as
+ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be claimed.
+
+## Finish line
 
 | | Now | Finish line |
 |---|---|---|
-| Clinic pipe clash places repaired | 91 of 126 | every place repaired, or listed with a design fault that only a person can solve |
-| Bends in the new pipes | 425 on 204 m | at most half as many |
-| Fittings | none: pipes meet at points | real elbow, tee and reducer sizes, checked for clashes |
+| Straight pipes and ducts understood | 53 % in the test files | at least 95 % in every file, the rest listed with a reason |
+| Buildings | clinic only, settings in code | any IFC set, no code changes; at least 6 buildings from 3 programs |
+| Unusable input | error or silence | a plain message: what is missing and what still works |
+| Clash places repaired | clinic pipes: 91 of 126 | every place repaired, or listed with a design fault |
+| Fittings and bends | no fittings; 425 bends on 204 m | real fitting sizes; at most half the bends |
 | Output | results file and 3D page | IFC file, read back and checked again |
-| Buildings | clinic only, settings in code | any IFC set with one settings file; two buildings proven |
-| Ducts against beams and joists | 721 clashes, not handled | same rule as pipes |
-| Waste and storm pipes | 151 clashes, not handled | repaired with a fall that is checked |
+| Ducts, waste and storm | not repaired | same rules as pipes, with fall for drains |
 | Engineering | clearance only | insulation, supports, sizes and vent low points checked |
 
 "Perfect" does not mean approved for construction. A responsible engineer still has to approve the result.
 
 ## Stages
 
-Each stage ends with new clinic numbers, an updated 3D page and all tests passing. Stages 1 to 4
-make one complete product for pipes. Stages 5 to 7 widen it.
+A stage counts as done only when it works on **every** test building, not on one.
 
-1. **Finish the clinic pipes.** Let ball valves move with their pipe, name design faults, and search
-   harder in tight spots. *Done when* no place is left without a repair or a named design fault.
-   Expected: at least 100 repaired. Detailed plan:
-   [clinic remaining places](superpowers/plans/2026-12-22-clinic-remaining-places.md).
-2. **Real fittings and fewer bends.** Give elbows, tees and reducers their real length and body.
-   Remove bends that are not needed. *Done when* every fitting passes the clash check, bends are at
-   most half of today's number, and no repaired place is lost without a reason.
-3. **IFC output.** Write the repaired clinic plumbing model, with pipes, fittings, valves and
-   connections. *Done when* the file is read back by a separate check that finds the same clash count
-   and no broken connection, and it opens in a second IFC program.
-4. **One tool for any building.** Move the clinic settings into a file: models, services, what may
-   be crossed, clearances. *Done when* DigitalHub (IFC4) runs with only a settings file and reports
-   its 4 known clashes, and a wrong or missing file gives a clear message.
-5. **Ducts.** Route round ducts (681 straight pieces in the clinic) with the pipe router, then add
-   rectangular ones (658) with width, height and turning direction. *Done when* all 721 clashes
-   with beams and joists are repaired or explained.
-6. **Waste, storm and vents.** Regrade whole branches, because the source draws them level. Check
-   the fall on every piece and report vent low points. *Done when* the 151 waste and storm clashes
-   are repaired or explained and every new drain has its required fall.
-7. **Engineering checks.** Insulation thickness, support spacing, pipe sizes from fixture demand,
-   and clearance per service. *Done when* each rule is in a settings file with its source and every
-   repair is checked against it.
+1. **Read any building.** Understand pipes and ducts whatever way they are stored, find missing links from
+   geometry, recognise services in several languages, and report clearly what cannot be used.
+   *Done when* the 95 % line is met on all ten files and one command checks clashes in all three buildings.
+   Detailed plan: [any IFC building](superpowers/plans/2026-12-22-any-ifc-building.md).
+2. **Repair more places.** Let inline valves move, name design faults, search harder in tight spots.
+   *Done when* no place in any building is left without a repair or a named reason.
+   Detailed plan: [remaining places](superpowers/plans/2026-12-22-clinic-remaining-places.md).
+3. **Real fittings and fewer bends.** Give elbows, tees and reducers their real length and body, and remove
+   bends that are not needed. *Done when* every fitting passes the clash check and bends are halved.
+4. **IFC output.** Write the repaired model in its own schema. *Done when* a separate check reads it back with
+   the same clash count and no broken connection, and it opens in a second IFC program.
+5. **Ducts.** Round first, then rectangular with width, height and turning direction.
+6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
+7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
+   file with its source.
 
-**Alongside:** merge finished stages into `main`, and move experiments that nothing uses any more
-into `archive/` after stage 4, with their results kept.
+**Alongside, from stage 1:** add test buildings from other programs. For each one, record the licence,
+the checksum and the results in one compatibility table. Merge finished stages into `main`.
+After stage 4, move unused experiments into `archive/` with their results kept.
 
 ## Order and risk
 
-- Fittings come before IFC output, because an IFC pipe system without fittings is not usable.
-- Ducts are the hardest stage. Many clinic joists leave little room, so some clashes may need a
-  smaller duct or a lower ceiling. Those are reported, not hidden.
-- A repair may never move a clash somewhere else. Every stage keeps the rule of zero new clashes.
+- Reading comes first because every later stage depends on it.
+- Some files will stay unusable, for example pipes drawn as one merged shape. The tool must say so and not guess.
+- Finding links from geometry can join parts that only touch. Such links are marked as inferred, and a
+  part is moved only when all its links are certain or confirmed by matching ends.
+- Ducts are the hardest repair. Some clashes may need a smaller duct or a lower ceiling and are then reported.
+- A repair may never create a new clash. This rule holds in every stage.
 
 ## Decisions for the project owner
 
 | Decision | Needed before | Suggested |
 |---|---|---|
 | Merge the finished work into `main` | now | yes, by pull request |
+| Share real project files for testing, if allowed | end of stage 1 | 2 or 3 files from programs other than Revit |
 | Licence for the project's own code | sharing it | MIT if it should be open; otherwise state "all rights reserved" |
-| Country or standard for falls, supports and sizes | stage 6 | Eurocode-area standards if the target is Europe or Türkiye |
-| Required clearance | stage 7 | keep 25 mm, with 10 mm only as a marked exception |
+| Country or standard for falls, supports and sizes | stage 6 | the standard of the first real project |
