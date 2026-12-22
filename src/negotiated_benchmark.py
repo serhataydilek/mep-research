@@ -21,13 +21,15 @@ from .demand import SYSTEM_ORDER, generate_benchmark_cases, load_service_definit
 from .gravity_routing import endpoint_candidates
 from .layout_validation import Bounds, LayoutReport, LayoutRoute, validate_layout
 from .negotiated_routing import METHOD_ID, NegotiationConfig, SystemNet, load_negotiation_config, negotiate_nets
-from .route_geometry import compress_path_cells
+from .route_geometry import Segment, compress_path_cells, nominal_half_extents, swept_segment_aabb
 from .routing import AStarResult, route_metrics
+from .visualization_export import validate_multi_system_fixture, write_fixture
 from .voxel import OccupancyGrid, build_occupancy_grids, extract_ifc_obstacles, snap_anchor_to_free_cell
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "experiments" / "negotiated_v1"
 BASELINE_ID = "P-CORE-6C2B"
+VIEWER_CASE, VIEWER_FIXTURE = "s03-d03", ROOT / "viewer" / "ncr_s03_d03_fixture.json"
 # Benchmark anchors may be snapped to a free voxel at most two 0.1 m cells away.
 SNAP_TOLERANCE_M = 0.2
 
@@ -102,7 +104,8 @@ def run_case(inputs: BenchmarkInputs, case_id: str) -> tuple[dict[str, Any], dic
     demand = inputs.cases[case_id]
     nets, endpoints = build_nets(demand, inputs.grids)
     grids = {system: inputs.grids[demand["scenario_id"], system] for system in SYSTEM_ORDER}
-    result = negotiate_nets(nets, grids, inputs.definitions, inputs.negotiation)
+    result = negotiate_nets(nets, grids, inputs.definitions, inputs.negotiation,
+                            clearance_m=inputs.configs[demand["scenario_id"]]["routing"]["clearance_m"])
     routes = []
     for request in demand["connection_requests"]:
         path = result.paths[request["system"], request["connection_id"]]
@@ -196,6 +199,57 @@ def _totals(cases: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def viewer_fixture(record: dict[str, Any], inputs: BenchmarkInputs) -> dict[str, Any]:
+    """Describe a validated layout in the existing multi-system viewer schema."""
+    report = validate_layout_record(record, inputs)
+    if report.status != "VALID":
+        raise ValueError(f"{record['case_id']} is not a valid layout.")
+    demand = inputs.cases[record["case_id"]]
+    keys = ("min_x_m", "max_x_m", "min_y_m", "max_y_m", "min_z_m", "max_z_m")
+    half_gap = inputs.configs[record["scenario_id"]]["routing"]["clearance_m"] / 2
+    edges, connections = [], []
+    for route in record["routes"]:
+        name, system, points = route["connection_id"], route["system"], [tuple(point) for point in route["points_m"]]
+        half = nominal_half_extents(inputs.definitions[system])
+        length = sum(sum(abs(a - b) for a, b in zip(u, v)) for u, v in zip(points, points[1:]))
+        edges.append({
+            "physical_edge_id": f"{METHOD_ID}#{name}", "system": system, "role": "BRANCH", "status": "ROUTED", "reason": None,
+            "candidate_id": METHOD_ID, "connection_ids": [name], "world_polyline_m": route["points_m"],
+            "grid_path_length_m": round(length, 6),
+            "clearance_envelopes": [
+                dict(zip(keys, (round(value, 6) for value in swept_segment_aabb(Segment(u, v), *half, half_gap))))
+                for u, v in zip(points, points[1:])
+            ],
+        })
+        connections.append({
+            "connection_id": name, "system": system, "status": "ROUTED", "strategy": METHOD_ID, "group_id": system,
+            "candidate_id": METHOD_ID, "physical_edge_ids": [f"{METHOD_ID}#{name}"], "reason": None,
+            "unvalidated_requirements": ["FITTINGS_AND_TRUNK_SIZING"],
+        })
+    count = len(connections)
+    return validate_multi_system_fixture({
+        "schema_version": 2, "kind": "MULTI_SYSTEM", "units": "m", "scenario_id": record["scenario_id"],
+        "coordinate_frame": f"{record['case_id']} world", "endpoint_cell_mode": METHOD_ID,
+        "geometric_clash_certified": False, "collision_free_claimed": False,
+        "certification_warning": "Synthetic benchmark layout. Service boxes passed independent validation; fittings, "
+                                 "trunk sizing, supports and code compliance are not checked.",
+        "systems": list(SYSTEM_ORDER), "junctions": [], "conflicts": [], "edges": edges, "connections": connections,
+        "obstacles": [
+            {"global_id": f"{kind}/{index}", "ifc_class": kind, "bounds": dict(zip(keys, (round(value, 6) for value in bounds)))}
+            for index, (kind, bounds) in enumerate(inputs.obstacles[record["scenario_id"]])
+        ],
+        "endpoints": [
+            {"endpoint_id": name, "system": item["system"], "world_m": [item["x_m"], item["y_m"], item["z_m"]], "snap": None}
+            for name, item in sorted(_anchors(demand).items())
+        ],
+        "required_connection_ids": [item["connection_id"] for item in connections],
+        "summary": {"required_connection_count": count, "routed_connection_count": count, "failed_connection_count": 0,
+                    "unresolved_connection_count": 0, "unsupported_connection_count": 0},
+        "diagnostics_summary": {"grid_level_verdict": "INDEPENDENT_BOX_VALIDATION_PASSED", "inter_system_conflicting_pair_count": 0,
+                                "inter_system_shared_cell_pair_count": 0, "same_system_unexplained_overlap_pair_count": 0},
+    })
+
+
 _worker_inputs: BenchmarkInputs
 
 
@@ -246,6 +300,8 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "results.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (args.output / "layouts.json").write_text(json.dumps(layouts, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+    record = next(case for case in layouts["cases"] if case["case_id"] == VIEWER_CASE)
+    write_fixture(viewer_fixture(record, load_inputs()), VIEWER_FIXTURE)
     for name, row in results["methods"].items():
         print(name, {key: value for key, value in row.items() if key != "cases"})
     return 0

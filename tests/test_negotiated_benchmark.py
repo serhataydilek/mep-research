@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import unittest
 
-from src.negotiated_benchmark import BenchmarkInputs, layout_record, load_inputs, run_case, validate_layout_record
+from src.negotiated_benchmark import BenchmarkInputs, layout_record, load_inputs, run_case, validate_layout_record, viewer_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHED = ROOT / "experiments" / "negotiated_v1"
@@ -57,6 +57,11 @@ class NegotiatedBenchmarkTests(unittest.TestCase):
         self.assertEqual(totals["valid_layouts"], 12)
         for name, digest in self.results["input_sha256"].items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), digest, name)
+
+    def test_published_viewer_fixture_matches_its_layout(self) -> None:
+        layout = next(case for case in self.layouts if case["case_id"] == "s03-d03")
+        published = json.loads((ROOT / "viewer" / "ncr_s03_d03_fixture.json").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(json.dumps(viewer_fixture(layout, self.inputs))), published)
 
 
 if __name__ == "__main__":

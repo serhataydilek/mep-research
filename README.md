@@ -6,16 +6,19 @@ completeness, clash reduction, endpoint semantics, and physical clearance
 interact; it is not production coordination, fabrication, or code-compliance
 software.
 
-> **Current status:** the frozen synthetic benchmark is reproducible. Real-IFC
-> work has source-mesh, endpoint, clearance, and viewer evidence, but Phase
-> 11B produced one search path with a clearance violation and four no-path
-> outcomes—zero physically acceptable routes out of five requests.
+> **Current status:** the NCR-TREE router completes all 292 synthetic connections
+> with zero hard conflicts and zero clearance violations, confirmed by a separate
+> validator. On the real DigitalHub model, four of five requests now have an
+> accepted route; two of those cross walls and need approval, and three only meet a
+> 10 mm clearance. Trunk sizing, fittings and code compliance are not covered. See
+> [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md).
 
 ## Current research map
 
 - **Synthetic benchmark:** B0 independently routes all 292 requests but leaves
   conflicts; B1 demonstrates the completeness/conflict trade-off; B2 and
-  P-CORE reduce but do not eliminate the conflict burden.
+  P-CORE reduce but do not eliminate the conflict burden. NCR-TREE routes all
+  292 with none.
 - **Real IFC:** Medical-Dental work investigates source geometry, units,
   registration and native-port readiness. DigitalHub V1 supplies five bounded
   Phase 11B requests. Original authored MEP geometry is a reference
@@ -28,7 +31,8 @@ software.
 ![DH11B-V1: original authored IFC versus generated A* route](experiments/digitalhub_v1/evidence/DH11B-V1__original_vs_generated.png)
 
 *DH11B-V1 viewer evidence: rendered geometry is not proof of collision freedom;
-the recorded result remains `CLEARANCE_VIOLATION`.*
+the recorded result remains `CLEARANCE_VIOLATION`. Phase 12 found that this run used wrong
+endpoints and has an accepted route from the true IFC ports.*
 
 ## Historical Phase 9A status
 
@@ -62,8 +66,11 @@ The fixed benchmark has four architectural scenarios, three demand profiles, fiv
 | B2 | 292/292 | 936 | 941 | 3,962.3 | 803 | 11.6 |
 | P-CORE-SEED | 292/292 | 1,020 | 1,209 | 3,515.1 | 620 | 7.4 |
 | P-CORE-6C2B | 292/292 | 747 | 926 | 3,662.9 | 804 | 17.7 |
+| **NCR-TREE** | **292/292** | **0** | **0** | 4,536.5 | 1,147 | 80.8 |
 
 `B1` proves that reservation can produce zero observed inter-system conflicts among completed routes, but it leaves 148 requests unrouted. `P-CORE-6C2B` retains 292/292 routes while reducing conflict burden; its 747 hard-conflicting route pairs mean it is not a clash-free production result.
+
+`NCR-TREE` removes every conflict. The price is longer connections, more bends and more level changes. Lengths in the table are summed per connection; because branches share trunks, its physical network is 2,792.5 m against 2,890.8 m for `P-CORE-6C2B`.
 
 ## Product objective
 
@@ -86,20 +93,23 @@ The proposed stack is IFC ingestion → authoritative ports → topology plannin
 
 ## Run the baseline
 
-Validated runtime: Python 3.14.3 with pinned `ifcopenshell==0.8.5` and `pytest==9.1.1`.
+Validated runtime: Python 3.14 with the pinned packages in `requirements.txt`.
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m pytest
+python -m pytest -n auto --dist loadfile
+python -m src.negotiated_benchmark
 python -m src.final_synthesis --scenarios experiments/scenarios --demands experiments/demands --systems config/mep_systems.json --constraints config/constructability.json --coordinator config/coordinator.json
 ```
 
-Generated outputs remain ignored by Git. See the original baseline commands in [BUILDSPEC.md](BUILDSPEC.md).
+Generated outputs remain ignored by Git, except the final synthesis evidence. See the original baseline commands in [BUILDSPEC.md](BUILDSPEC.md).
 
 ## Documentation
 
 - [Research chronology](docs/research/RESEARCH_CHRONOLOGY.md), [experiment registry](docs/research/EXPERIMENT_REGISTRY.csv), [failures and lessons](docs/research/FAILURES_AND_LESSONS.md), and [current research status](docs/research/RESEARCH_STATUS.md)
 - [DigitalHub dataset and license attribution](docs/IFC_TEST_DATASETS_README.md) and [Phase 11B real-IFC clearance benchmark](docs/PHASE_11B_REAL_IFC_CLEARANCE_BENCHMARK.md)
+- [Phase 12: clash-free tree routing and mesh-exact real-IFC routes](docs/PHASE_12_CLASH_FREE_ROUTING.md)
+- [Third-party data notices](NOTICE.md)
 - [Master research and productization report](docs/MASTER_RESEARCH_AND_PRODUCTIZATION_REPORT.md)
 - [Current research baseline](docs/CURRENT_RESEARCH_BASELINE.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
@@ -112,4 +122,4 @@ Generated outputs remain ignored by Git. See the original baseline commands in [
 
 ## Repository structure
 
-`src/` is the frozen research implementation; `tests/` contains 20 test modules (170 tests at release validation); `config/` and `experiments/` contain deterministic benchmark inputs; `validation/` records external IFC provenance; `docs/` defines the next-stage design. No production router, IFC writer, or viewer is implemented in this migration.
+`src/` is the research implementation; `tests/` contains the test suite; `config/` and `experiments/` contain deterministic benchmark inputs; `validation/` records external IFC provenance; `docs/` defines the next-stage design. `viewer/` is a static browser viewer. No production router or IFC writer is implemented.

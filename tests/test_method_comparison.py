@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from src.method_comparison import METHOD_ORDER, compare_methods, write_method_comparison
 
@@ -49,6 +50,8 @@ class MethodComparisonTests(unittest.TestCase):
     def test_deterministic_serialization(self) -> None:
         with TemporaryDirectory() as directory:
             first, second = Path(directory) / "first.json", Path(directory) / "second.json"
-            write_method_comparison(SCENARIOS, DEMANDS, SYSTEMS, CONSTRAINTS, COORDINATOR, first)
+            # setUpClass already ran the comparison once; serialize that run and compare a fresh one.
+            with patch("src.method_comparison.compare_methods", return_value=self.result):
+                write_method_comparison(SCENARIOS, DEMANDS, SYSTEMS, CONSTRAINTS, COORDINATOR, first)
             write_method_comparison(SCENARIOS, DEMANDS, SYSTEMS, CONSTRAINTS, COORDINATOR, second)
             self.assertEqual(first.read_bytes(), second.read_bytes())

@@ -8,10 +8,15 @@
   unit/placement checks, and a viewer for DigitalHub Phase 11B artifacts.
 - One saved real-IFC A* search path (DH11B-V1), with a recorded
   `CLEARANCE_VIOLATION`; four other Phase 11B requests are `SEARCH_NO_PATH`.
+- Phase 12: a complete synthetic result with zero conflicts and zero clearance
+  violations (292/292), accepted by an independent validator.
+- Phase 12: accepted DigitalHub routes for 4 of 5 requests, checked against IFC
+  triangles from true ports. Two need approval for wall crossings; only one keeps 50 mm.
 
 ## Not demonstrated
 
-- A physically acceptable DigitalHub Phase 11B route: **0/5**.
+- A physically acceptable route from Phase 11B itself: **0/5** (superseded by Phase 12).
+- A route for DH11B-S2, whose port forces a bend inside a wall.
 - General real-IFC routing, actual multi-system real-IFC coordination,
   connector/fitting generation, validated penetrations, or IFC write-back.
 - Building-code, fabrication, maintenance, support, or jurisdictional approval.
@@ -21,5 +26,5 @@
 Any publication must distinguish controlled synthetic conflict metrics from
 real-IFC physical validation. It must report the invalid Phase 11A proxy route,
 the endpoint correction, all Phase 11B no-path results, and V1's clearance
-failure. The next claim requiring evidence is a physically acceptable,
-connector-valid real-IFC route under a declared clearance policy.
+failure with its endpoint error. The next claim requiring evidence is several systems
+coordinated together in a real model, with sized trunks and fittings.

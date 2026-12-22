@@ -171,3 +171,14 @@ evidence demonstrates that the earlier interpretation must not be used.
   mesh-level clearance proof.
 - **Evidence:** [`../../viewer/digitalhub_phase11b_fixture.json`](../../viewer/digitalhub_phase11b_fixture.json),
   [`../../experiments/digitalhub_v1/evidence/PHASE_11D_1_SCREENSHOT_EVIDENCE.json`](../../experiments/digitalhub_v1/evidence/PHASE_11D_1_SCREENSHOT_EVIDENCE.json).
+
+### 2026-12-22 — Phase 12 clash-free trees and mesh-exact routes (VERIFIED)
+
+- **Identifiers:** NCR-TREE; DH12-V1, H1, H2, S1, S2.
+- **Results:** NCR-TREE completed 292/292 with zero hard conflicts and zero clearance
+  violations. On DigitalHub V1, two requests are `VALID`, two are
+  `VALID_WITH_PENETRATIONS`, and S2 has `NO_ACCEPTED_ROUTE`.
+- **Correction:** the Phase 11B V1 endpoints were not the IFC port positions.
+- **Evidence:** [`../PHASE_12_CLASH_FREE_ROUTING.md`](../PHASE_12_CLASH_FREE_ROUTING.md),
+  [`../../experiments/negotiated_v1/results.json`](../../experiments/negotiated_v1/results.json),
+  [`../../experiments/digitalhub_v1/phase12_mesh_results.json`](../../experiments/digitalhub_v1/phase12_mesh_results.json).

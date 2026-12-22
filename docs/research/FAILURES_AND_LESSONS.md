@@ -22,6 +22,15 @@
    local distance test; they are not collisions.
 8. **Four Phase 11B requests have no route.** H1, H2, S1 and S2 are genuine
    `SEARCH_NO_PATH` observations, not omitted visualizations.
+9. **DH11B-V1 used wrong endpoints.** Phase 11B started at a duct corner and ended at
+   a pipe edge, 0.141 m and 0.061 m from the IFC ports. That error caused the recorded
+   clearance violation. Check endpoints against the ports on both sides before judging a
+   router; see [Phase 12](../PHASE_12_CLASH_FREE_ROUTING.md).
+10. **A coarse grid can hide real routes.** V1, H1, H2 and S1 have accepted routes when the
+   search uses the IFC triangles. H2 and S1 also needed a declared rule for crossing walls.
+11. **Repairing conflicts pair by pair was the wrong shape of method.** P-CORE stalled at
+   747 conflicts. Letting all systems share space at first and pricing the shared places
+   reached zero on the same inputs.
 
 ## Demonstrated root causes or mechanisms
 

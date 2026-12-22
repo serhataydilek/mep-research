@@ -18,6 +18,7 @@
     <option value="multi_system_entry_fixture.json">s01 multi-system — benchmark controlled entry (grid complete ≠ connector validated)</option>
     <option value="multi_system_snap_fixture.json">s01 multi-system — evidence-snapped endpoints (exploratory legacy)</option>
     <option value="multi_system_coordinated_fixture.json">s01 multi-system — sequential reservation (9E.0; completeness ≠ zero-clash)</option>
+    <option value="ncr_s03_d03_fixture.json">s03/d03 NCR-TREE — densest case, independently validated benchmark layout</option>
     <option value="phase10r_failing_fixture.json">Phase 10R — reproducible failing s01/d01 conflict case (read-only)</option>
     <option value="multistorey_feasible_fixture.json">Phase 10R-B — two-storey Fixture A (grid/AABB-valid proxy)</option>
     <option value="multistorey_constrained_fixture.json">Phase 10R-B — two-storey Fixture B (constrained corridor)</option>
@@ -185,7 +186,7 @@ try{
   $('#systems').querySelectorAll('input[data-layer]').forEach(input=>input.onchange=()=>{layerGroups.get(input.dataset.layer).visible=input.checked});
   $('#warning').textContent=d.certification_warning||d.disclaimer;renderSummary(d);renderExplorer(d);
   const routedEdges=d.edges.filter(e=>e.status==='ROUTED'),mains=routedEdges.filter(e=>e.role==='MAIN').length;
-  status.className='ok';status.textContent=`Fixture loaded successfully · ${routedEdges.length} routed physical edges of ${d.edges.length} · ${mains} MAIN / ${routedEdges.length-mains} BRANCH · ${d.conflicts.length} conflict records · ${d.obstacles.length} obstacle boxes · ${d.scenario_id} · ${d.coordinate_frame}${d.source_identity?` · source ${d.source_identity.git_commit.slice(0,12)}`:''}`;
+  status.className='ok';status.textContent=`Fixture loaded successfully · ${routedEdges.length} routed physical edges of ${d.edges.length} · ${mains} MAIN / ${routedEdges.length-mains} BRANCH · ${d.conflicts.length} conflict records · ${d.obstacles.length} obstacle boxes · ${d.scenario_id} · ${d.coordinate_frame}${d.source_identity?.git_commit?` · source ${d.source_identity.git_commit.slice(0,12)}`:''}`;
   }
 }catch(error){fail(error)}
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();

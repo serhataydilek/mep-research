@@ -1,0 +1,3 @@
+# Hashes of configs and fixtures are published, so line endings must match on every system.
+* text=auto eol=lf
+*.png binary

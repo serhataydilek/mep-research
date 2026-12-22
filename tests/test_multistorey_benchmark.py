@@ -1,6 +1,7 @@
 """Focused regressions for the independent Phase 10R-B benchmark."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,6 +55,12 @@ class MultistoreyBenchmarkTests(unittest.TestCase):
         self.assertIn("multistorey_feasible_fixture.json", viewer)
         self.assertIn("MULTISTOREY_MEP_DEBUG", viewer)
         self.assertIn("addGuideBox", viewer)
+
+    def test_viewer_accepts_fixtures_without_a_source_commit(self):
+        viewer = (ROOT / "viewer" / "index.html").read_text(encoding="utf-8")
+        identity = json.loads((ROOT / "viewer" / "multistorey_feasible_fixture.json").read_text(encoding="utf-8"))["source_identity"]
+        self.assertNotIn("git_commit", identity)
+        self.assertNotIn("d.source_identity?`", viewer)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1342 @@
+{
+  "benchmark_scope": {
+    "architectural_scenarios": 4,
+    "benchmark_cases": 12,
+    "common_success_routes": 144,
+    "demand_profiles": 3,
+    "geometry": "controlled synthetic architectural and structural benchmark geometry",
+    "requested_routes": 292
+  },
+  "conclusion": {
+    "scope": "The controlled 12-case benchmark only.",
+    "statement": "Independent routing retained complete coverage with substantial conflicts. Fixed-priority sequential reservation removed observed conflicts while completing fewer routes. Selective repair reduced conflicts while retaining complete coverage, and P-CORE further reduced conflict burden without reducing completion, usually with geometry trade-offs. No single implemented method dominated across every tracked objective, and changing the objective set materially changed the Pareto frontier."
+  },
+  "demand_summary": [
+    {
+      "demand_profile_id": "d01",
+      "methods": [
+        {
+          "clearance_violations": 107,
+          "evaluated_successful_inter_system_pairs": 268,
+          "failed_routes": 0,
+          "hard_conflicts": 107,
+          "method": "B0",
+          "requested_routes": 52,
+          "successful_routes": 52,
+          "total_bends": 108,
+          "total_routed_length_m": 670.7,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 81,
+          "failed_routes": 21,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 52,
+          "successful_routes": 31,
+          "total_bends": 118,
+          "total_routed_length_m": 519.3000000000001,
+          "total_vertical_travel_m": 2.4000000000000004
+        },
+        {
+          "clearance_violations": 90,
+          "evaluated_successful_inter_system_pairs": 268,
+          "failed_routes": 0,
+          "hard_conflicts": 90,
+          "method": "B2",
+          "requested_routes": 52,
+          "successful_routes": 52,
+          "total_bends": 134,
+          "total_routed_length_m": 713.1,
+          "total_vertical_travel_m": 0.8
+        },
+        {
+          "clearance_violations": 104,
+          "evaluated_successful_inter_system_pairs": 268,
+          "failed_routes": 0,
+          "hard_conflicts": 92,
+          "method": "P-CORE-SEED",
+          "requested_routes": 52,
+          "successful_routes": 52,
+          "total_bends": 116,
+          "total_routed_length_m": 672.1,
+          "total_vertical_travel_m": 1.4000000000000001
+        },
+        {
+          "clearance_violations": 61,
+          "evaluated_successful_inter_system_pairs": 268,
+          "failed_routes": 0,
+          "hard_conflicts": 55,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 52,
+          "successful_routes": 52,
+          "total_bends": 157,
+          "total_routed_length_m": 720.6,
+          "total_vertical_travel_m": 3.1
+        }
+      ]
+    },
+    {
+      "demand_profile_id": "d02",
+      "methods": [
+        {
+          "clearance_violations": 351,
+          "evaluated_successful_inter_system_pairs": 916,
+          "failed_routes": 0,
+          "hard_conflicts": 351,
+          "method": "B0",
+          "requested_routes": 96,
+          "successful_routes": 96,
+          "total_bends": 191,
+          "total_routed_length_m": 1159.6000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 184,
+          "failed_routes": 48,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 96,
+          "successful_routes": 48,
+          "total_bends": 207,
+          "total_routed_length_m": 860.6,
+          "total_vertical_travel_m": 4.6000000000000005
+        },
+        {
+          "clearance_violations": 241,
+          "evaluated_successful_inter_system_pairs": 916,
+          "failed_routes": 0,
+          "hard_conflicts": 241,
+          "method": "B2",
+          "requested_routes": 96,
+          "successful_routes": 96,
+          "total_bends": 288,
+          "total_routed_length_m": 1372.4,
+          "total_vertical_travel_m": 4.800000000000001
+        },
+        {
+          "clearance_violations": 342,
+          "evaluated_successful_inter_system_pairs": 916,
+          "failed_routes": 0,
+          "hard_conflicts": 294,
+          "method": "P-CORE-SEED",
+          "requested_routes": 96,
+          "successful_routes": 96,
+          "total_bends": 207,
+          "total_routed_length_m": 1162.0,
+          "total_vertical_travel_m": 2.4000000000000004
+        },
+        {
+          "clearance_violations": 259,
+          "evaluated_successful_inter_system_pairs": 916,
+          "failed_routes": 0,
+          "hard_conflicts": 210,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 96,
+          "successful_routes": 96,
+          "total_bends": 261,
+          "total_routed_length_m": 1191.6000000000001,
+          "total_vertical_travel_m": 6.2
+        }
+      ]
+    },
+    {
+      "demand_profile_id": "d03",
+      "methods": [
+        {
+          "clearance_violations": 799,
+          "evaluated_successful_inter_system_pairs": 2064,
+          "failed_routes": 0,
+          "hard_conflicts": 798,
+          "method": "B0",
+          "requested_routes": 144,
+          "successful_routes": 144,
+          "total_bends": 273,
+          "total_routed_length_m": 1677.4,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 306,
+          "failed_routes": 79,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 144,
+          "successful_routes": 65,
+          "total_bends": 278,
+          "total_routed_length_m": 1136.7,
+          "total_vertical_travel_m": 5.800000000000001
+        },
+        {
+          "clearance_violations": 610,
+          "evaluated_successful_inter_system_pairs": 2064,
+          "failed_routes": 0,
+          "hard_conflicts": 605,
+          "method": "B2",
+          "requested_routes": 144,
+          "successful_routes": 144,
+          "total_bends": 381,
+          "total_routed_length_m": 1876.8000000000002,
+          "total_vertical_travel_m": 6.000000000000001
+        },
+        {
+          "clearance_violations": 763,
+          "evaluated_successful_inter_system_pairs": 2064,
+          "failed_routes": 0,
+          "hard_conflicts": 634,
+          "method": "P-CORE-SEED",
+          "requested_routes": 144,
+          "successful_routes": 144,
+          "total_bends": 297,
+          "total_routed_length_m": 1681.0,
+          "total_vertical_travel_m": 3.6
+        },
+        {
+          "clearance_violations": 606,
+          "evaluated_successful_inter_system_pairs": 2064,
+          "failed_routes": 0,
+          "hard_conflicts": 482,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 144,
+          "successful_routes": 144,
+          "total_bends": 386,
+          "total_routed_length_m": 1750.7,
+          "total_vertical_travel_m": 8.4
+        }
+      ]
+    }
+  ],
+  "global_metrics": [
+    {
+      "benchmark_hard_feasible_C0_cases": 0,
+      "clearance_violations": 1257,
+      "evaluated_successful_inter_system_pairs": 3248,
+      "failed_routes": 0,
+      "hard_conflicts": 1256,
+      "method": "B0",
+      "requested_routes": 292,
+      "successful_routes": 292,
+      "total_bends": 572,
+      "total_routed_length_m": 3507.7000000000003,
+      "total_vertical_travel_m": 0.0
+    },
+    {
+      "benchmark_hard_feasible_C0_cases": 0,
+      "clearance_violations": 0,
+      "evaluated_successful_inter_system_pairs": 571,
+      "failed_routes": 148,
+      "hard_conflicts": 0,
+      "method": "B1",
+      "requested_routes": 292,
+      "successful_routes": 144,
+      "total_bends": 603,
+      "total_routed_length_m": 2516.6000000000004,
+      "total_vertical_travel_m": 12.8
+    },
+    {
+      "benchmark_hard_feasible_C0_cases": 0,
+      "clearance_violations": 941,
+      "evaluated_successful_inter_system_pairs": 3248,
+      "failed_routes": 0,
+      "hard_conflicts": 936,
+      "method": "B2",
+      "requested_routes": 292,
+      "successful_routes": 292,
+      "total_bends": 803,
+      "total_routed_length_m": 3962.3,
+      "total_vertical_travel_m": 11.600000000000001
+    },
+    {
+      "benchmark_hard_feasible_C0_cases": 0,
+      "clearance_violations": 1209,
+      "evaluated_successful_inter_system_pairs": 3248,
+      "failed_routes": 0,
+      "hard_conflicts": 1020,
+      "method": "P-CORE-SEED",
+      "requested_routes": 292,
+      "successful_routes": 292,
+      "total_bends": 620,
+      "total_routed_length_m": 3515.1000000000004,
+      "total_vertical_travel_m": 7.4
+    },
+    {
+      "benchmark_hard_feasible_C0_cases": 0,
+      "clearance_violations": 926,
+      "coordination": {
+        "accepted_rounds": 16,
+        "attempted_rounds": 28,
+        "rolled_back_rounds": 12,
+        "selected_repair_candidates": 359,
+        "stop_reason_counts": {
+          "NO_SUCCESSFUL_REROUTES": 12
+        },
+        "successful_reroutes": 39
+      },
+      "evaluated_successful_inter_system_pairs": 3248,
+      "failed_routes": 0,
+      "hard_conflicts": 747,
+      "method": "P-CORE-6C2B",
+      "requested_routes": 292,
+      "successful_routes": 292,
+      "total_bends": 804,
+      "total_routed_length_m": 3662.9,
+      "total_vertical_travel_m": 17.7
+    }
+  ],
+  "integrity_checks": {
+    "base_occupancy_grids_unchanged": true,
+    "checkpoint_metrics_match": true,
+    "comparison_input_unchanged": true,
+    "pareto_input_unchanged": true,
+    "scenario_demand_and_config_inputs_unchanged": true,
+    "stratified_input_unchanged": true
+  },
+  "limitations": {
+    "benchmark_scope": [
+      "Four architectural scenarios and three demand profiles produce only 12 controlled synthetic cases.",
+      "The benchmark does not sample the diversity of real building types, project scales, or construction conditions."
+    ],
+    "engineering_semantics": [
+      "Engineering-code coverage and discipline-specific requirements are limited.",
+      "C0 is a simplified benchmark feasibility definition, not real-world engineering approval.",
+      "Constructability checks do not cover the full set of supports, access, fabrication, maintenance, or jurisdictional constraints."
+    ],
+    "external_validity": [
+      "Observed results from this controlled benchmark are not automatically representative of all buildings or real construction projects."
+    ],
+    "ifc_scope": [
+      "IFC is used to generate and reopen the controlled architecture and to derive fixed obstacle and shaft-reservation bounds from tessellated geometry.",
+      "General compatibility with arbitrary real-world IFC authoring patterns, complex geometry, or external project models has not been validated."
+    ],
+    "optimization_scope": [
+      "The implemented methods are deterministic algorithms and heuristics; no global optimum is proved.",
+      "Pareto analysis compares only the five implemented methods and the declared objectives.",
+      "No human preference model or scalar utility is included."
+    ],
+    "routing_abstraction": [
+      "Routing uses a discrete voxel grid and simplified centerline geometry.",
+      "Explicit fabrication fitting geometry and many installation details are not represented.",
+      "System dimensions and clearance envelopes are controlled benchmark abstractions where noted by earlier phases."
+    ]
+  },
+  "metadata": {
+    "artifact": "final_experiment_synthesis",
+    "demand_order": [
+      "d01",
+      "d02",
+      "d03"
+    ],
+    "generated_outputs_are_reproducible_only": true,
+    "method_order": [
+      "B0",
+      "B1",
+      "B2",
+      "P-CORE-SEED",
+      "P-CORE-6C2B"
+    ],
+    "phase": "8",
+    "scenario_order": [
+      "s01",
+      "s02",
+      "s03",
+      "s04"
+    ],
+    "source_phases": [
+      "6C3A",
+      "6C3B",
+      "7"
+    ],
+    "system_order": [
+      "hvac",
+      "drainage",
+      "water",
+      "fire",
+      "electrical"
+    ],
+    "unsupported_causal_claims_excluded_from_stratified_evidence": true
+  },
+  "methods": [
+    {
+      "method": "B0",
+      "source_metadata": {
+        "id": "B0",
+        "name": "Independent 3D A*"
+      }
+    },
+    {
+      "method": "B1",
+      "source_metadata": {
+        "id": "B1",
+        "name": "Fixed-Priority Sequential 3D A*"
+      }
+    },
+    {
+      "method": "B2",
+      "source_metadata": {
+        "id": "B2",
+        "name": "Conflict-Aware Single-Pass Selective Repair"
+      }
+    },
+    {
+      "method": "P-CORE-SEED",
+      "source_metadata": {
+        "id": "P-CORE-SEED",
+        "name": "Constructability-Aware Coordination Initial Seed"
+      }
+    },
+    {
+      "method": "P-CORE-6C2B",
+      "source_metadata": {
+        "id": "P-CORE-6C2B",
+        "name": "P-CORE Deterministic Multi-Round Coordination"
+      }
+    }
+  ],
+  "pareto_summary": {
+    "case_non_dominated_frequency_counts": {
+      "common_success": {
+        "B0": 12,
+        "B1": 12,
+        "B2": 9,
+        "P-CORE-6C2B": 10,
+        "P-CORE-SEED": 11
+      },
+      "operational": {
+        "B0": 12,
+        "B1": 12,
+        "B2": 11,
+        "P-CORE-6C2B": 12,
+        "P-CORE-SEED": 12
+      }
+    },
+    "demand_non_dominated_methods": [
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "demand_profile_id": "d01",
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ]
+      },
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "demand_profile_id": "d02",
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ]
+      },
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "demand_profile_id": "d03",
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ]
+      }
+    ],
+    "global_common_success_non_dominated_methods": [
+      "B0",
+      "B1",
+      "B2",
+      "P-CORE-SEED",
+      "P-CORE-6C2B"
+    ],
+    "global_operational_non_dominated_methods": [
+      "B0",
+      "B1",
+      "B2",
+      "P-CORE-SEED",
+      "P-CORE-6C2B"
+    ],
+    "objective_set_sensitivity": [
+      {
+        "included_objectives": [
+          {
+            "direction": "minimize",
+            "name": "hard_conflicts"
+          },
+          {
+            "direction": "minimize",
+            "name": "clearance_violations"
+          }
+        ],
+        "non_dominated_methods": [
+          "B1"
+        ],
+        "objective_set": "conflict_only",
+        "population": "operational"
+      },
+      {
+        "included_objectives": [
+          {
+            "direction": "minimize",
+            "name": "hard_conflicts"
+          },
+          {
+            "direction": "minimize",
+            "name": "clearance_violations"
+          },
+          {
+            "direction": "minimize",
+            "name": "routed_length_m"
+          },
+          {
+            "direction": "minimize",
+            "name": "bend_count"
+          },
+          {
+            "direction": "minimize",
+            "name": "vertical_travel_m"
+          }
+        ],
+        "non_dominated_methods": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "objective_set": "conflict_geometry",
+        "population": "all_method_common_success"
+      },
+      {
+        "included_objectives": [
+          {
+            "direction": "maximize",
+            "name": "successful_routes"
+          },
+          {
+            "direction": "minimize",
+            "name": "hard_conflicts"
+          },
+          {
+            "direction": "minimize",
+            "name": "clearance_violations"
+          },
+          {
+            "direction": "minimize",
+            "name": "routed_length_m"
+          },
+          {
+            "direction": "minimize",
+            "name": "bend_count"
+          },
+          {
+            "direction": "minimize",
+            "name": "vertical_travel_m"
+          }
+        ],
+        "non_dominated_methods": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "objective_set": "operational",
+        "population": "actual_method_outputs"
+      }
+    ],
+    "pcore_transition_classification_counts": {
+      "regression": 0,
+      "strict_multiobjective_improvement": 0,
+      "tradeoff": 11,
+      "unchanged": 1
+    },
+    "scenario_non_dominated_methods": [
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "scenario_id": "s01"
+      },
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-6C2B"
+        ],
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "scenario_id": "s02"
+      },
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "scenario_id": "s03"
+      },
+      {
+        "common_success": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "scenario_id": "s04"
+      }
+    ]
+  },
+  "pcore_delta": {
+    "clearance_violations": {
+      "delta": -283,
+      "final": 926,
+      "percentage_change": -23.407775020678244,
+      "percentage_denominator": "seed",
+      "seed": 1209,
+      "zero_denominator": false
+    },
+    "hard_conflicts": {
+      "delta": -273,
+      "final": 747,
+      "percentage_change": -26.764705882352942,
+      "percentage_denominator": "seed",
+      "seed": 1020,
+      "zero_denominator": false
+    },
+    "total_bends": {
+      "delta": 184,
+      "final": 804,
+      "percentage_change": 29.677419354838708,
+      "percentage_denominator": "seed",
+      "seed": 620,
+      "zero_denominator": false
+    },
+    "total_routed_length_m": {
+      "delta": 147.79999999999973,
+      "final": 3662.9,
+      "percentage_change": 4.204716793263341,
+      "percentage_denominator": "seed",
+      "seed": 3515.1000000000004,
+      "zero_denominator": false
+    },
+    "total_vertical_travel_m": {
+      "delta": 10.299999999999999,
+      "final": 17.7,
+      "percentage_change": 139.18918918918916,
+      "percentage_denominator": "seed",
+      "seed": 7.4,
+      "zero_denominator": false
+    }
+  },
+  "research_findings": [
+    {
+      "evidence": {
+        "B1_evaluated_successful_inter_system_pairs": 571,
+        "B1_hard_conflicts": 0,
+        "B1_requested_routes": 292,
+        "B1_successful_routes": 144,
+        "complete_routing_method_successful_routes": 292
+      },
+      "finding": "routing_coverage_and_conflict_visibility",
+      "interpretation": "B1's zero observed conflicts must be read together with its reduced route completion and smaller evaluated-pair population.",
+      "scope": "The fixed 12-case synthetic benchmark and the shared conflict evaluator."
+    },
+    {
+      "evidence": {
+        "clearance_violations_final": 926,
+        "clearance_violations_seed": 1209,
+        "final_successful_routes": 292,
+        "hard_conflicts_final": 747,
+        "hard_conflicts_seed": 1020,
+        "seed_successful_routes": 292
+      },
+      "finding": "pcore_conflict_reduction",
+      "interpretation": "The coordination rounds reduced both conflict measures without reducing route completion in this benchmark.",
+      "scope": "P-CORE-SEED and P-CORE-6C2B on the established benchmark."
+    },
+    {
+      "evidence": {
+        "regression": 0,
+        "strict_multiobjective_improvement": 0,
+        "tradeoff": 11,
+        "unchanged": 1
+      },
+      "finding": "pcore_geometry_tradeoff",
+      "interpretation": "Conflict reduction was usually accompanied by worsening in at least one tracked geometry metric; one case was unchanged.",
+      "scope": "Exact five-metric seed-to-final vectors for the 12 benchmark cases."
+    },
+    {
+      "evidence": {
+        "conflict_geometry": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ],
+        "conflict_only": [
+          "B1"
+        ],
+        "operational": [
+          "B0",
+          "B1",
+          "B2",
+          "P-CORE-SEED",
+          "P-CORE-6C2B"
+        ]
+      },
+      "finding": "pareto_objective_sensitivity",
+      "interpretation": "Pareto membership depends materially on the included objectives and comparison population.",
+      "scope": "The implemented methods, populations, and exact Phase 7 objective definitions."
+    },
+    {
+      "evidence": {
+        "B0": 0,
+        "B1": 0,
+        "B2": 0,
+        "P-CORE-6C2B": 0,
+        "P-CORE-SEED": 0
+      },
+      "finding": "benchmark_C0_feasibility",
+      "interpretation": "No implemented method produced a complete hard-feasible C0 case under the current benchmark definition.",
+      "scope": "The project-specific C0 benchmark definition across 12 cases."
+    }
+  ],
+  "research_question": "How do the implemented deterministic MEP routing and coordination methods compare across routing coverage, conflict burden, route geometry, and exact multi-objective trade-offs in the controlled benchmark?",
+  "scenario_summary": [
+    {
+      "methods": [
+        {
+          "clearance_violations": 377,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 376,
+          "method": "B0",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 108,
+          "total_routed_length_m": 1014.6,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 151,
+          "failed_routes": 35,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 73,
+          "successful_routes": 38,
+          "total_bends": 97,
+          "total_routed_length_m": 566.2,
+          "total_vertical_travel_m": 6.4
+        },
+        {
+          "clearance_violations": 311,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 310,
+          "method": "B2",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 140,
+          "total_routed_length_m": 1017.4000000000001,
+          "total_vertical_travel_m": 2.8000000000000003
+        },
+        {
+          "clearance_violations": 377,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 330,
+          "method": "P-CORE-SEED",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 120,
+          "total_routed_length_m": 1016.6,
+          "total_vertical_travel_m": 2.0
+        },
+        {
+          "clearance_violations": 273,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 234,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 169,
+          "total_routed_length_m": 1034.2,
+          "total_vertical_travel_m": 6.2
+        }
+      ],
+      "scenario_id": "s01"
+    },
+    {
+      "methods": [
+        {
+          "clearance_violations": 305,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 305,
+          "method": "B0",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 125,
+          "total_routed_length_m": 770.8000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 104,
+          "failed_routes": 40,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 73,
+          "successful_routes": 33,
+          "total_bends": 91,
+          "total_routed_length_m": 387.0,
+          "total_vertical_travel_m": 4.0
+        },
+        {
+          "clearance_violations": 243,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 243,
+          "method": "B2",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 154,
+          "total_routed_length_m": 774.8000000000001,
+          "total_vertical_travel_m": 4.0
+        },
+        {
+          "clearance_violations": 288,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 241,
+          "method": "P-CORE-SEED",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 137,
+          "total_routed_length_m": 772.6,
+          "total_vertical_travel_m": 1.8
+        },
+        {
+          "clearance_violations": 212,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 162,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 169,
+          "total_routed_length_m": 774.2,
+          "total_vertical_travel_m": 3.4000000000000004
+        }
+      ],
+      "scenario_id": "s02"
+    },
+    {
+      "methods": [
+        {
+          "clearance_violations": 262,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 262,
+          "method": "B0",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 166,
+          "total_routed_length_m": 810.1,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 84,
+          "failed_routes": 43,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 73,
+          "successful_routes": 30,
+          "total_bends": 149,
+          "total_routed_length_m": 587.9000000000001,
+          "total_vertical_travel_m": 0.6000000000000001
+        },
+        {
+          "clearance_violations": 168,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 164,
+          "method": "B2",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 236,
+          "total_routed_length_m": 894.9000000000001,
+          "total_vertical_travel_m": 4.2
+        },
+        {
+          "clearance_violations": 231,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 191,
+          "method": "P-CORE-SEED",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 178,
+          "total_routed_length_m": 811.8000000000001,
+          "total_vertical_travel_m": 1.7000000000000002
+        },
+        {
+          "clearance_violations": 174,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 136,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 224,
+          "total_routed_length_m": 857.4000000000001,
+          "total_vertical_travel_m": 4.9
+        }
+      ],
+      "scenario_id": "s03"
+    },
+    {
+      "methods": [
+        {
+          "clearance_violations": 313,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 313,
+          "method": "B0",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 173,
+          "total_routed_length_m": 912.2,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "clearance_violations": 0,
+          "evaluated_successful_inter_system_pairs": 232,
+          "failed_routes": 30,
+          "hard_conflicts": 0,
+          "method": "B1",
+          "requested_routes": 73,
+          "successful_routes": 43,
+          "total_bends": 266,
+          "total_routed_length_m": 975.5,
+          "total_vertical_travel_m": 1.8
+        },
+        {
+          "clearance_violations": 219,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 219,
+          "method": "B2",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 273,
+          "total_routed_length_m": 1275.2,
+          "total_vertical_travel_m": 0.6000000000000001
+        },
+        {
+          "clearance_violations": 313,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 258,
+          "method": "P-CORE-SEED",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 185,
+          "total_routed_length_m": 914.1,
+          "total_vertical_travel_m": 1.9000000000000001
+        },
+        {
+          "clearance_violations": 267,
+          "evaluated_successful_inter_system_pairs": 812,
+          "failed_routes": 0,
+          "hard_conflicts": 215,
+          "method": "P-CORE-6C2B",
+          "requested_routes": 73,
+          "successful_routes": 73,
+          "total_bends": 242,
+          "total_routed_length_m": 997.1,
+          "total_vertical_travel_m": 3.2
+        }
+      ],
+      "scenario_id": "s04"
+    }
+  ],
+  "system_summary": [
+    {
+      "methods": [
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 679,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 679,
+          "method": "B0",
+          "successful_routes": 64,
+          "total_bends": 161,
+          "total_routed_length_m": 841.1,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 0,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 0,
+          "method": "B1",
+          "successful_routes": 64,
+          "total_bends": 161,
+          "total_routed_length_m": 841.1,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 586,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 582,
+          "method": "B2",
+          "successful_routes": 64,
+          "total_bends": 171,
+          "total_routed_length_m": 882.5,
+          "total_vertical_travel_m": 0.6000000000000001
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 679,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 652,
+          "method": "P-CORE-SEED",
+          "successful_routes": 64,
+          "total_bends": 161,
+          "total_routed_length_m": 841.1,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 595,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 568,
+          "method": "P-CORE-6C2B",
+          "successful_routes": 64,
+          "total_bends": 170,
+          "total_routed_length_m": 841.7,
+          "total_vertical_travel_m": 0.4
+        }
+      ],
+      "system": "hvac"
+    },
+    {
+      "methods": [
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 358,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 357,
+          "method": "B0",
+          "successful_routes": 48,
+          "total_bends": 74,
+          "total_routed_length_m": 526.3000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 0,
+          "failed_routes": 40,
+          "hard_conflict_partner_incidences": 0,
+          "method": "B1",
+          "successful_routes": 8,
+          "total_bends": 18,
+          "total_routed_length_m": 113.60000000000001,
+          "total_vertical_travel_m": 1.2000000000000002
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 223,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 218,
+          "method": "B2",
+          "successful_routes": 48,
+          "total_bends": 97,
+          "total_routed_length_m": 577.7,
+          "total_vertical_travel_m": 1.4000000000000001
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 310,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 121,
+          "method": "P-CORE-SEED",
+          "successful_routes": 48,
+          "total_bends": 122,
+          "total_routed_length_m": 533.7,
+          "total_vertical_travel_m": 7.4
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 277,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 103,
+          "method": "P-CORE-6C2B",
+          "successful_routes": 48,
+          "total_bends": 126,
+          "total_routed_length_m": 547.0,
+          "total_vertical_travel_m": 7.5
+        }
+      ],
+      "system": "drainage"
+    },
+    {
+      "methods": [
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 436,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 435,
+          "method": "B0",
+          "successful_routes": 48,
+          "total_bends": 93,
+          "total_routed_length_m": 577.9,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 0,
+          "failed_routes": 24,
+          "hard_conflict_partner_incidences": 0,
+          "method": "B1",
+          "successful_routes": 24,
+          "total_bends": 145,
+          "total_routed_length_m": 648.1,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 314,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 313,
+          "method": "B2",
+          "successful_routes": 48,
+          "total_bends": 156,
+          "total_routed_length_m": 627.9,
+          "total_vertical_travel_m": 3.4000000000000004
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 429,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 410,
+          "method": "P-CORE-SEED",
+          "successful_routes": 48,
+          "total_bends": 93,
+          "total_routed_length_m": 577.9,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 48,
+          "clearance_violation_partner_incidences": 245,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 223,
+          "method": "P-CORE-6C2B",
+          "successful_routes": 48,
+          "total_bends": 166,
+          "total_routed_length_m": 642.0,
+          "total_vertical_travel_m": 3.6
+        }
+      ],
+      "system": "water"
+    },
+    {
+      "methods": [
+        {
+          "attempted_routes": 68,
+          "clearance_violation_partner_incidences": 362,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 362,
+          "method": "B0",
+          "successful_routes": 68,
+          "total_bends": 79,
+          "total_routed_length_m": 800.5000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 68,
+          "clearance_violation_partner_incidences": 0,
+          "failed_routes": 21,
+          "hard_conflict_partner_incidences": 0,
+          "method": "B1",
+          "successful_routes": 47,
+          "total_bends": 276,
+          "total_routed_length_m": 897.9000000000001,
+          "total_vertical_travel_m": 11.600000000000001
+        },
+        {
+          "attempted_routes": 68,
+          "clearance_violation_partner_incidences": 189,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 189,
+          "method": "B2",
+          "successful_routes": 68,
+          "total_bends": 208,
+          "total_routed_length_m": 972.9000000000001,
+          "total_vertical_travel_m": 6.2
+        },
+        {
+          "attempted_routes": 68,
+          "clearance_violation_partner_incidences": 353,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 311,
+          "method": "P-CORE-SEED",
+          "successful_routes": 68,
+          "total_bends": 79,
+          "total_routed_length_m": 800.5000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 68,
+          "clearance_violation_partner_incidences": 226,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 194,
+          "method": "P-CORE-6C2B",
+          "successful_routes": 68,
+          "total_bends": 124,
+          "total_routed_length_m": 826.9000000000001,
+          "total_vertical_travel_m": 2.8000000000000003
+        }
+      ],
+      "system": "fire"
+    },
+    {
+      "methods": [
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 679,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 679,
+          "method": "B0",
+          "successful_routes": 64,
+          "total_bends": 165,
+          "total_routed_length_m": 761.9000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 0,
+          "failed_routes": 63,
+          "hard_conflict_partner_incidences": 0,
+          "method": "B1",
+          "successful_routes": 1,
+          "total_bends": 3,
+          "total_routed_length_m": 15.9,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 570,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 570,
+          "method": "B2",
+          "successful_routes": 64,
+          "total_bends": 171,
+          "total_routed_length_m": 901.3000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 647,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 546,
+          "method": "P-CORE-SEED",
+          "successful_routes": 64,
+          "total_bends": 165,
+          "total_routed_length_m": 761.9000000000001,
+          "total_vertical_travel_m": 0.0
+        },
+        {
+          "attempted_routes": 64,
+          "clearance_violation_partner_incidences": 509,
+          "failed_routes": 0,
+          "hard_conflict_partner_incidences": 406,
+          "method": "P-CORE-6C2B",
+          "successful_routes": 64,
+          "total_bends": 218,
+          "total_routed_length_m": 805.3000000000001,
+          "total_vertical_travel_m": 3.4000000000000004
+        }
+      ],
+      "system": "electrical"
+    }
+  ],
+  "threats_to_validity": {
+    "construct_validity": [
+      "Route length, bends, vertical travel, conflict counts, and simplified C0 feasibility do not fully represent real MEP layout quality."
+    ],
+    "external_validity": [
+      "The limited synthetic benchmark constrains generalization to real projects and other building typologies."
+    ],
+    "internal_validity": [
+      "Results can depend on deterministic routing order, fixed configuration, conflict-envelope definitions, and implementation assumptions.",
+      "Regression checks reduce unintended drift but do not remove dependence on those design choices."
+    ],
+    "reproducibility": [
+      "Fixed scenario and demand inputs, stable ordering, byte-identical serialization, and regression tests reduce reproducibility risk.",
+      "Reproduction still depends on the documented software environment and the preserved repository inputs."
+    ]
+  }
+}

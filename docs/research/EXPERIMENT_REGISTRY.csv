@@ -21,3 +21,9 @@ DH11B-H2,Phase 11B,UNKNOWN,DigitalHub V1,frozen A*,SEARCH_NO_PATH,VERIFIED,exper
 DH11B-S1,Phase 11B,UNKNOWN,DigitalHub V1,frozen A*,SEARCH_NO_PATH,VERIFIED,experiments/digitalhub_v1/phase11b_results.json,request/result artifacts
 DH11B-S2,Phase 11B,UNKNOWN,DigitalHub V1,frozen A*,SEARCH_NO_PATH,VERIFIED,experiments/digitalhub_v1/phase11b_results.json,request/result artifacts
 DH11D,Phase 11D,UNKNOWN,DigitalHub V1,real IFC comparison viewer,viewer renders source meshes and saved results,PARTIALLY_VERIFIED,viewer/digitalhub_phase11b_fixture.json,uncommitted working-tree evidence
+NCR-TREE,Phase 12,2026-12-22,controlled synthetic,negotiated-congestion trees,292/292 completed; 0 hard conflicts; 0 clearance violations,VERIFIED,experiments/negotiated_v1/results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md
+DH12-V1,Phase 12,2026-12-22,DigitalHub V1,mesh-exact single-route search,VALID at 10 mm; corrected IFC port endpoints,VERIFIED,experiments/digitalhub_v1/phase12_mesh_results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md
+DH12-H1,Phase 12,2026-12-22,DigitalHub V1,mesh-exact single-route search,VALID at 50 mm,VERIFIED,experiments/digitalhub_v1/phase12_mesh_results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md
+DH12-H2,Phase 12,2026-12-22,DigitalHub V1,mesh-exact single-route search,VALID_WITH_PENETRATIONS at 10 mm; 2 wall crossings,VERIFIED,experiments/digitalhub_v1/phase12_mesh_results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md
+DH12-S1,Phase 12,2026-12-22,DigitalHub V1,mesh-exact single-route search,VALID_WITH_PENETRATIONS at 10 mm; 1 wall crossing,VERIFIED,experiments/digitalhub_v1/phase12_mesh_results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md
+DH12-S2,Phase 12,2026-12-22,DigitalHub V1,mesh-exact single-route search,NO_ACCEPTED_ROUTE; port forces a bend inside a wall,VERIFIED,experiments/digitalhub_v1/phase12_mesh_results.json,docs/PHASE_12_CLASH_FREE_ROUTING.md

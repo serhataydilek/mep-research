@@ -5,6 +5,8 @@ out/*
 !out/.gitkeep
 experiments/results/*
 !experiments/results/.gitkeep
+!experiments/results/phase8_final_synthesis.json
+!experiments/results/phase8_final_report.md
 validation/results/*
 !validation/results/.gitkeep
 validation/ifc_samples/external/
