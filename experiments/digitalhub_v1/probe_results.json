@@ -1,6 +1,6 @@
 {
   "dataset_manifest": {
-    "acquisition_record": "C:\\Users\\serfu\\OneDrive\\Belgeler\\ChatGPT\\hvac_research\\validation\\ifc_samples\\external\\rwth_digitalhub_v1\\acquisition_record.json",
+    "acquisition_record": "validation/ifc_samples/external/rwth_digitalhub_v1/acquisition_record.json",
     "dataset_id": "rwth-digitalhub-v1",
     "files": [
       {

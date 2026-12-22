@@ -3,7 +3,7 @@
     "0IU610uqLBi9PW0cPG4ERE",
     "33LHvKw7n5VOooYSuD9Xlz"
   ],
-  "artifact": "C:\\Users\\serfu\\OneDrive\\Belgeler\\ChatGPT\\hvac_research\\experiments\\digitalhub_v1\\historical_phase11a2\\first_valid_routing_execution.json",
+  "artifact": "experiments/digitalhub_v1/historical_phase11a2/first_valid_routing_execution.json",
   "artifact_sha256": "a12621302dad789cdba065d19af4ececf5a31dff9795e557462b5aa7aed0b2dd",
   "broad_phase_hit_count": 4,
   "broad_phase_meaning": "BROAD_PHASE_CANDIDATE only. Mesh distance decides the violation.",

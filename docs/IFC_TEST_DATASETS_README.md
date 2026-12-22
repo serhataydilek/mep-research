@@ -6,7 +6,7 @@
 
 1. ZIP'i AC. Icindeki `tools/` ve `docs/` klasorlerini, mevcut projenin ana dizinine cikart:
 
-   `C:\Users\serfu\OneDrive\Belgeler\ChatGPT\hvac_research`
+   `<proje dizini>`
 
 2. Proje dizininde PowerShell ac ve sunu calistir:
 

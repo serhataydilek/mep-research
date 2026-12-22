@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.external_ifc_probe import federation_assessment, probe_model, write_json
+from src.external_ifc_probe import federation_assessment, probe_model, repository_path, write_json
 from src.external_ifc_routing import DISCIPLINE_ORDER, discover_discipline_files
 
 
@@ -53,7 +53,7 @@ def main() -> int:
         "license": "MIT",
         "license_attribution": "Copyright (c) 2020 RWTH Aachen University - E3D Institute of Energy Efficiency and Sustainable Building",
         "technical_report_doi": "10.18154/RWTH-2020-11683",
-        "acquisition_record": str(acquisition_path) if acquisition_path.exists() else None,
+        "acquisition_record": repository_path(acquisition_path) if acquisition_path.exists() else None,
         "files": manifest_files,
         "note": "SHA-256 values are computed from the local payloads. Schema and view definition are read from each file.",
     }

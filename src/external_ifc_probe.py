@@ -501,6 +501,12 @@ def _rounded(point: tuple[float, float, float] | None, digits: int = 6) -> list[
     return [round(float(value), digits) for value in point]
 
 
+def repository_path(path: Path) -> str:
+    """Publishable path: relative to the repository, or only the name when outside it."""
+    resolved, root = path.resolve(), Path(__file__).resolve().parents[1]
+    return resolved.relative_to(root).as_posix() if resolved.is_relative_to(root) else path.name
+
+
 def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -28,7 +28,7 @@ from .digitalhub_port_pilot import (
     _slab_bounds,
 )
 from .endpoint_qualification import execution_status_flags
-from .external_ifc_probe import OPENING_POLICY, write_json
+from .external_ifc_probe import OPENING_POLICY, repository_path, write_json
 from .external_ifc_routing import (
     MAX_GRID_CELLS,
     _working_set,
@@ -622,7 +622,7 @@ def _diagnose_frozen(output_dir: Path, models, mesh_cache) -> dict[str, Any]:
     if validation.get("clearance_violations"):
         body = validation["clearance_violations"][0].get("body_half_extent_m")
     return {
-        "artifact": str(path),
+        "artifact": repository_path(path),
         "artifact_sha256": _sha256(path),
         "dataset": "DigitalHub V1",
         "discipline": execution.get("discipline"),
