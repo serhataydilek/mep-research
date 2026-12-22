@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clinic pipe clashes</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#14181c;--dim:#5a646d;--line:#d9dee2;--bad:#d9230f;--new:#0057d9}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr)}
+aside{overflow:auto;padding:20px;border-right:1px solid var(--line)}
+h1{font-size:28px;line-height:1.08;margin:0 0 10px;letter-spacing:-.02em}h2{font-size:15px;margin:20px 0 6px}p{margin:0 0 10px}
+main{position:relative;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
+.big{display:flex;gap:22px;margin:14px 0}.big b{display:block;font-size:38px;line-height:1;letter-spacing:-.03em}.big div:first-child b{color:var(--bad)}.big div+div b{color:var(--new)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--new);outline-offset:-3px}
+label{display:flex;align-items:center;gap:8px;min-height:32px}input{width:18px;height:18px;accent-color:var(--ink)}
+#list button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}#list button[aria-current=true]{background:#e8f0fd}
+#list small{display:block;color:var(--dim);font-size:13px}#list i{font-style:normal;color:var(--bad)}.dim{color:var(--dim);font-size:13px}
+#tag{position:absolute;left:16px;bottom:16px;right:16px;max-width:560px;background:#fff;border:1px solid var(--ink);padding:10px 12px}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}main{order:-1}aside{border-right:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<aside>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="big"><div><b id="before"></b>clashes before</div><div><b id="after"></b>clashes after</div></div>
+<div class="seg"><button id="b0" type="button" aria-pressed="false">Original design</button><button id="b1" aria-pressed="true">After rerouting</button></div>
+<h2>Show</h2><div id="layers"></div>
+<h2>Places with clashes</h2><p class="dim">Pick one to fly to it. Drag to turn, scroll or pinch to zoom, right-drag to move.</p><div id="list"></div>
+<h2>Limits</h2><p class="dim" id="limits"></p><p class="dim">Building model: Medical-Dental Clinic, buildingSMART community sample files, CC BY 4.0, converted and simplified for display.</p>
+</aside>
+<main><canvas id="view" aria-label="3D view of the clinic"></canvas><div id="tag" aria-live="polite">Loading the building…</div></main>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="text/plain" id="three">/*THREE*/</script>
+<script>
+{
+const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent),S=D.summary;
+const good=D.places.filter(p=>p.status==='CLEARED').length;$('title').textContent=`${good} of ${D.places.length} pipe clash places repaired`;
+$('intro').textContent=`A real two-storey clinic with ${Object.values(D.building).reduce((a,b)=>a+b).toLocaleString('en')} modelled parts. In the original design, hot water, cold water, vent and heating pipes cut into steel, footings or ducts at these places.`;
+$('before').textContent=S.clashes_before;$('after').textContent=S.clashes_after;$('limits').textContent=D.limits;
+const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+(async()=>{
+const T=await import(URL.createObjectURL(new Blob([$('three').textContent],{type:'text/javascript'})));
+const r=new T.WebGLRenderer({canvas:$('view'),antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setClearColor(0xffffff);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.05,400);cam.up.set(0,0,1);
+scene.add(new T.HemisphereLight(0xffffff,0x9aa3ab,2.2));const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(-30,-50,70);scene.add(sun);
+const mat=(c,o=1)=>new T.MeshLambertMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o===1,side:T.DoubleSide});
+const L={};
+for(const g of D.groups){
+ const v=new Int16Array(await bytes(g.v)),i=new Uint32Array(await bytes(g.i)),p=new Float32Array(v.length);
+ for(let k=0;k<v.length;k++)p[k]=v[k]*D.scale+D.origin[k%3];
+ let q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(p,3));q.setIndex(new T.BufferAttribute(i,1));q=q.toNonIndexed();q.computeVertexNormals();
+ const m=new T.Mesh(q,mat(g.color,g.opacity));m.visible=g.on;m.renderOrder=g.opacity<1?2:0;scene.add(m);L[g.name]=m;if(g.name==='was'||g.name==='stuck')continue;
+ const l=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.checked=g.on;x.id='l-'+g.name.toLowerCase().replace(/\W+/g,'-');x.onchange=()=>{m.visible=x.checked;draw()};l.append(x,g.name);$('layers').append(l);
+}
+const V=a=>new T.Vector3(...a),now=new T.Group(),dots=new T.Group();scene.add(now,dots);
+const M={now:mat(0x0057d9),kept:mat(0xcfd5d9),dot:new T.MeshBasicMaterial({color:0xd9230f,transparent:true,opacity:.35,depthTest:false})};
+const tube=(pts,rad,m,g)=>{for(let i=1;i<pts.length;i++){const a=V(pts[i-1]),b=V(pts[i]),d=b.clone().sub(a),n=d.length();if(n<1e-4)continue;const c=new T.Mesh(new T.CylinderGeometry(rad,rad,n,14),m);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());g.add(c);if(i===pts.length-1)continue;const s=new T.Mesh(new T.SphereGeometry(rad,14,10),m);s.position.copy(b);g.add(s)}};
+for(const p of D.places){for(const q of p.new_pipes)tube(q.points_m,q.radius_m,M.now,now);for(const q of p.kept_pipes)tube(q.points_m,q.radius_m,M.kept,now);
+ for(const c of p.original_clashes){const s=new T.Mesh(new T.SphereGeometry(.09,14,10),M.dot);s.position.set(...c.position_m);s.renderOrder=5;dots.add(s)}}
+let cur=null,tgt=V(D.center),dist=D.size,az=-2.2,el=.62,after=true,queued=false;
+const place=()=>{cam.near=cur?Math.max(.05,dist*.5):.05;cam.updateProjectionMatrix();cam.position.set(tgt.x+dist*Math.cos(el)*Math.cos(az),tgt.y+dist*Math.cos(el)*Math.sin(az),tgt.z+dist*Math.sin(el));cam.lookAt(tgt)};
+const render=()=>{queued=false;const w=$('view').parentElement.clientWidth,h=$('view').parentElement.clientHeight,s=r.getSize(new T.Vector2());if(s.x!==w||s.y!==h){r.setSize(w,h,false);cam.aspect=w/h}place();r.render(scene,cam)};
+const draw=()=>{if(!queued){queued=true;requestAnimationFrame(render)}};
+const hits=p=>[...new Set(p.original_clashes.map(c=>D.words[c.class]||'another part'))].join(', '),names=p=>p.services.join(', ')||'Pipe',many=(n,w)=>`${n} ${w}${n>1?'es':''}`;
+const say=()=>{const t=$('tag');if(!cur){t.textContent=after?'Blue pipes are the new routes. Orange parts could not be repaired and stay as they were.':'Red pipes are replaced by the repair. Red dots mark each clash. Orange parts also clash and could not be repaired.';return}
+ t.textContent=cur.status==='NOT_CLEARED'?`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}). No valid route was found, so it stays as it was.`:after?`${names(cur)}: ${cur.status==='CLEARED'?'':'partly '}moved clear of ${hits(cur)}.${cur.gap_mm===null?'':` Smallest gap ${cur.gap_mm} mm.`}${cur.crossings?` ${cur.crossings} wall, floor or ceiling crossing${cur.crossings>1?'s':''} to approve.`:''}`:`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}).`};
+const mode=a=>{after=a;if(L.was)L.was.visible=!a;if(L.stuck)L.stuck.visible=true;dots.visible=!a;now.visible=a;$('b0').setAttribute('aria-pressed',!a);$('b1').setAttribute('aria-pressed',a);say();draw()};
+$('b0').onclick=()=>mode(false);$('b1').onclick=()=>mode(true);
+const boxOf=new T.Raycaster(),clear=(from,to)=>{const d=to.clone().sub(from),n=d.length();boxOf.set(from,d.normalize());boxOf.far=n-.35;return !['Steel and footings','Ducts and equipment'].some(k=>L[k].visible&&boxOf.intersectObject(L[k],false).length)};
+D.places.forEach((p,k)=>{const b=document.createElement('button');b.id='p-'+k;b.append(names(p));const s=document.createElement('small');s.append(`${many(p.original_clashes.length,'clash')} with ${hits(p)}`);if(p.status!=='CLEARED'){const i=document.createElement('i');i.textContent=p.status==='NOT_CLEARED'?' · not repaired':' · partly repaired';s.append(i)}b.append(s);
+ b.onclick=()=>{cur=p;document.querySelector('#list [aria-current=true]')?.removeAttribute('aria-current');b.setAttribute('aria-current',true);tgt=V(p.middle);dist=p.view;
+  // Look from the first direction with a free line of sight.
+  search:for(const e of [.35,.7,-.35,-.7,1.2,-1.2])for(let t=0;t<8;t++){el=e;az=-2.2+t*Math.PI/4;place();if(clear(cam.position,tgt))break search}
+  mode(after)};$('list').append(b)});
+const P=new Map(),cv=$('view');let gap=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
+cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);gap=0};cv.oncontextmenu=e=>e.preventDefault();
+const pan=(dx,dy)=>{const k=dist/cv.clientHeight,x=new T.Vector3().setFromMatrixColumn(cam.matrix,0),y=new T.Vector3().setFromMatrixColumn(cam.matrix,1);tgt.addScaledVector(x,-dx*k).addScaledVector(y,dy*k)};
+cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size===2){const [a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)dist*=gap/g;gap=g;pan(dx/2,dy/2)}else if(e.buttons&2||e.shiftKey)pan(dx,dy);else{az-=dx*.006;el=Math.max(-1.5,Math.min(1.5,el+dy*.006))}dist=Math.max(.4,Math.min(150,dist));draw()};
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.4,Math.min(150,dist*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+new ResizeObserver(draw).observe(cv.parentElement);mode(true);window.demoReady=true;
+})().catch(e=>{$('tag').textContent='The 3D view could not start: '+e.message});
+}
+</script></body></html>

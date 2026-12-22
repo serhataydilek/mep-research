@@ -12,5 +12,6 @@ validation/results/*
 validation/ifc_samples/external/
 viewer/chrome-headless-profile/
 viewer/medical_dental_clinic_fixture.json
+viewer/clinic/index.html
 .env
 .DS_Store

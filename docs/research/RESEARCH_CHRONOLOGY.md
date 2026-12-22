@@ -182,3 +182,12 @@ evidence demonstrates that the earlier interpretation must not be used.
 - **Evidence:** [`../PHASE_12_CLASH_FREE_ROUTING.md`](../PHASE_12_CLASH_FREE_ROUTING.md),
   [`../../experiments/negotiated_v1/results.json`](../../experiments/negotiated_v1/results.json),
   [`../../experiments/digitalhub_v1/phase12_mesh_results.json`](../../experiments/digitalhub_v1/phase12_mesh_results.json).
+
+### 2026-12-22 — Phase 13 clinic clash repair (VERIFIED)
+
+- **Identifier:** MDC13-REPAIR.
+- **Result:** 91 of 126 places repaired; clashes in scope fall from 233 to 72; no new pipe
+  cuts into a part it is not joined to.
+- **Limits:** waste, storm and duct clashes are out of scope; vents are not checked for fall.
+- **Evidence:** [`../PHASE_13_CLINIC_CLASH_REPAIR.md`](../PHASE_13_CLINIC_CLASH_REPAIR.md),
+  [`../../experiments/medical_dental_v1/coordination_results.json`](../../experiments/medical_dental_v1/coordination_results.json).

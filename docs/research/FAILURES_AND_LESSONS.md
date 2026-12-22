@@ -45,9 +45,12 @@
   second project-scale multiplication. See
   [`../PHASE_10R_B3_4_UNIT_SCALE_AND_ROUTING_READINESS.md`](../PHASE_10R_B3_4_UNIT_SCALE_AND_ROUTING_READINESS.md).
 
+- Phase 13: rerouting single pipe runs in the clinic cleared 12 of 112 runs in a trial.
+  Many clashes sit on junctions, so the repair has to move tees together with their pipes.
+
 ## Open limitations
 
-No actual multi-system real-IFC coordination, generated fitting solids,
+No complete multi-system real-IFC coordination (Phase 13 repairs part of one building), generated fitting solids,
 penetration authorization, code compliance, fabrication validation, or
 general arbitrary-IFC routing has been demonstrated. Screenshots show a viewer
 state only; they do not independently validate collision freedom.

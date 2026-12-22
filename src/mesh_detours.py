@@ -1,0 +1,491 @@
+"""Repair clashing parts of a pipe network, tees included.
+
+The network is walked outward from every clash until each branch reaches a place where the
+pipe can be cut: far enough away, on a straight piece, with free space around it.  Valves and
+equipment are never moved; the walk stops there.  Everything between the cuts is removed and
+rebuilt as a small tree: the two largest ends are joined first, the others branch off it.
+
+Repairs are searched in parallel and accepted one after another, so a repair that conflicts
+with an accepted one is searched again around it.  What cannot be repaired stays unchanged.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from heapq import heapify, heappop, heappush
+from math import sqrt
+from multiprocessing import Pool
+from typing import Callable, Mapping, Sequence
+
+import numpy as np
+
+from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteRequest, inside_mesh, _samples, check_route, route_request, surface_distance
+
+TUBE_SIDES = 12
+STEP_M = 0.05
+PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
+
+
+@dataclass(frozen=True)
+class PipeNetwork:
+    """Movable parts only.  A link to any other id ends at something that must stay in place."""
+
+    segments: Mapping[str, tuple[Point, Point, float]]
+    fittings: Mapping[str, Point]
+    links: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class RepairPolicy:
+    clearances_m: tuple[float, ...] = (0.025, 0.01)
+    windows_m: tuple[float, ...] = (0.4, 1.0, 2.5)
+    margins_m: tuple[float, ...] = (0.6, 1.0, 1.5)
+    grid_step_m: float = 0.05
+    maximum_penetration_m: float = 0.6
+    maximum_nodes: int = 150_000
+    tee_positions: int = 6
+    rounds: int = 5
+
+
+@dataclass(frozen=True)
+class Repair:
+    status: str  # CLEARED or NOT_CLEARED
+    clashing_ids: frozenset[str]
+    removed_ids: frozenset[str] = frozenset()
+    new_pipes: tuple[PipeLine, ...] = ()
+    kept_pipes: tuple[PipeLine, ...] = ()  # what is left of the pipes that were cut
+    clearance_m: float | None = None
+    minimum_gap_m: float | None = None
+    penetrations: tuple[Penetration, ...] = ()
+    reasons: tuple[str, ...] = ()
+    spots: tuple[Point, ...] = ()  # points of the network that clashed here
+
+
+@dataclass(frozen=True)
+class _End:
+    """A place where the rebuilt part joins the remaining network."""
+
+    port: Port
+    radius_m: float
+    kept: tuple[Point, ...]  # remaining piece of the cut pipe, empty at a fixed part
+
+
+@dataclass(frozen=True)
+class _Region:
+    clashing: frozenset[str]
+    removed: frozenset[str]
+    fixed: frozenset[str]
+    ends: tuple[_End, ...]
+    nodes: frozenset[int]
+
+
+def box_mesh(low: Sequence[float], high: Sequence[float]) -> np.ndarray:
+    corners = np.array([[(low, high)[(n >> k) & 1][k] for k in range(3)] for n in range(8)], dtype=float)
+    faces = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)]
+    return corners[np.array(faces)]
+
+
+def tube_mesh(points: Sequence[Point], radius_m: float) -> np.ndarray:
+    """One closed prism per straight piece, wide enough to contain the round pipe."""
+    angles = np.arange(TUBE_SIDES) * 2 * np.pi / TUBE_SIDES
+    outer = radius_m / np.cos(np.pi / TUBE_SIDES)
+    pieces = []
+    for a, b in zip(np.asarray(points[:-1], float), np.asarray(points[1:], float)):
+        along = (b - a) / np.linalg.norm(b - a)
+        side = np.cross(along, np.eye(3)[np.argmin(np.abs(along))])
+        side /= np.linalg.norm(side)
+        ring = outer * (np.cos(angles)[:, None] * side + np.sin(angles)[:, None] * np.cross(along, side))
+        first, second = a + ring, b + ring
+        next_first, next_second = np.roll(first, -1, axis=0), np.roll(second, -1, axis=0)
+        ends = np.broadcast_to(a, first.shape), np.broadcast_to(b, first.shape)
+        for triple in ((first, next_first, next_second), (first, next_second, second), (ends[0], next_first, first), (ends[1], second, next_second)):
+            pieces.append(np.stack(triple, axis=1))
+    return np.concatenate(pieces)
+
+
+def _edge_hits(starts: np.ndarray, ends: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+    a, edge1, edge2 = triangles[:, 0], triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
+    along = (ends - starts)[:, None]
+    h = np.cross(along, edge2[None])
+    determinant = (edge1[None] * h).sum(axis=2)
+    usable = np.abs(determinant) > 1e-14
+    inverse = np.where(usable, 1 / np.where(usable, determinant, 1), 0)
+    relative = starts[:, None] - a[None]
+    u = (relative * h).sum(axis=2) * inverse
+    q = np.cross(relative, edge1[None])
+    v, w = (along * q).sum(axis=2) * inverse, (edge2[None] * q).sum(axis=2) * inverse
+    tiny = 1e-6
+    row, column = np.nonzero(usable & (u > tiny) & (v > tiny) & (u + v < 1 - tiny) & (w > tiny) & (w < 1 - tiny))
+    return starts[row] + w[row, column][:, None] * (ends - starts)[row]
+
+
+def mesh_contacts(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    """Points where the surfaces cut through each other; touching faces do not count."""
+    low = np.maximum(first.min(axis=(0, 1)), second.min(axis=(0, 1)))
+    high = np.minimum(first.max(axis=(0, 1)), second.max(axis=(0, 1)))
+    if (low > high).any():
+        return np.empty((0, 3))
+    first, second = (mesh[((mesh.min(axis=1) <= high) & (mesh.max(axis=1) >= low)).all(axis=1)].astype(float) for mesh in (first, second))
+    found = [np.empty((0, 3))]
+    for edges, faces in ((first, second), (second, first)):
+        starts, ends = np.concatenate([edges[:, n] for n in range(3)]), np.concatenate([edges[:, (n + 1) % 3] for n in range(3)])
+        for i in range(0, len(starts), 400):
+            for j in range(0, len(faces), 2000):
+                found.append(_edge_hits(starts[i:i + 400], ends[i:i + 400], faces[j:j + 2000]))
+    return np.concatenate(found)
+
+
+def _local(obstacles: Sequence[MeshObstacle], points: Sequence[Point], reach: float) -> list[MeshObstacle]:
+    low, high = np.min(points, axis=0) - reach, np.max(points, axis=0) + reach
+    kept = []
+    for item in obstacles:
+        if (item.triangles.min(axis=(0, 1)) <= high).all() and (item.triangles.max(axis=(0, 1)) >= low).all():
+            kept.append(item)
+    return kept
+
+
+def _boxes(obstacles: Sequence[MeshObstacle]) -> tuple[np.ndarray, np.ndarray]:
+    return (np.array([item.triangles.min(axis=(0, 1)) for item in obstacles]).reshape(-1, 3),
+            np.array([item.triangles.max(axis=(0, 1)) for item in obstacles]).reshape(-1, 3))
+
+
+def _stub_blocked(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> bool:
+    """Cheap test of the two stub ends, so hopeless searches never build a grid."""
+    reach = request.radius_m + request.clearance_m + 1e-6
+    ends = np.array([np.asarray(port.position) + np.asarray(port.axis) * request.stub_length_m for port in (request.start, request.goal)])
+    for item in _local(obstacles, ends, reach):
+        if (surface_distance(ends, item.triangles, 2 * reach) < reach).any() or inside_mesh(ends, item.triangles).any():
+            return True
+    return False
+
+
+class _Graph:
+    """The network as points about 5 cm apart, so that distances and cuts are simple walks."""
+
+    def __init__(self, network: PipeNetwork) -> None:
+        self.network, self.owner, self.position, self.offset = network, [], [], []
+        self.neighbours: list[list[tuple[int, float]]] = []
+        self.fixed: dict[int, set[str]] = {}
+        self.span: dict[str, tuple[int, int]] = {}
+        for name, (start, end, _) in network.segments.items():
+            a, b = np.asarray(start, float), np.asarray(end, float)
+            length = float(np.linalg.norm(b - a))
+            count = max(1, round(length / STEP_M))
+            first = len(self.owner)
+            for n in range(count + 1):
+                self._node(name, a + (b - a) * n / count, length * n / count)
+            for n in range(first, first + count):
+                self._edge(n, n + 1, length / count)
+            self.span[name] = first, first + count
+        for name, point in network.fittings.items():
+            self.span[name] = len(self.owner), len(self.owner)
+            self._node(name, np.asarray(point, float), 0.0)
+        fixed_links = []
+        for one, two in network.links:
+            if one not in self.span:
+                one, two = two, one
+            if one not in self.span:
+                continue
+            if two in self.span:
+                pairs = [(float(np.linalg.norm(self.position[i] - self.position[j])), i, j) for i in set(self.span[one]) for j in set(self.span[two])]
+                distance, i, j = min(pairs)
+                self._edge(i, j, distance)
+            else:
+                fixed_links.append((one, two))
+        # A link to a fixed part belongs to the pipe end that no other link uses.
+        for one, two in fixed_links:
+            ends = sorted(set(self.span[one]), key=lambda n: (len(self.neighbours[n]) + len(self.fixed.get(n, ())), n))
+            self.fixed.setdefault(ends[0], set()).add(two)
+        # An open pipe end stays where it is, like an end at a fixed part.
+        for name in network.segments:
+            for node in self.span[name]:
+                if len(self.neighbours[node]) == 1 and node not in self.fixed:
+                    self.fixed[node] = set()
+
+    def _node(self, owner: str, position: np.ndarray, offset: float) -> None:
+        self.owner.append(owner)
+        self.position.append(position)
+        self.offset.append(offset)
+        self.neighbours.append([])
+
+    def _edge(self, i: int, j: int, length: float) -> None:
+        self.neighbours[i].append((j, length))
+        self.neighbours[j].append((i, length))
+
+
+def _nodes_near(graph: _Graph, name: str, targets: Sequence[MeshObstacle]) -> list[int]:
+    """Points of one part that touch the given obstacles; at least the closest point."""
+    first, last = graph.span[name]
+    nodes = np.arange(first, last + 1)
+    if name not in graph.network.segments:
+        return [first]
+    points, limit = np.array([graph.position[n] for n in nodes]), graph.network.segments[name][2] / np.cos(np.pi / TUBE_SIDES) + 0.03
+    found, closest = np.zeros(len(nodes), dtype=bool), (np.inf, 0)
+    for item in targets:
+        distance = surface_distance(points, item.triangles, 1.0)
+        found |= (distance < limit) | inside_mesh(points, item.triangles)
+        closest = min(closest, (float(distance.min()), int(distance.argmin())))
+    return nodes[found].tolist() if found.any() else [int(nodes[closest[1]])]
+
+
+def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Sequence[MeshObstacle], window: float, clearance: float, taken: set[int]) -> list[_Region]:
+    """Walk outward from the clashes and return the separate parts to rebuild."""
+    segments = graph.network.segments
+    free: dict[str, np.ndarray] = {}
+    low, high = _boxes(obstacles)
+
+    def is_free(name: str) -> np.ndarray:
+        if name not in free:
+            first, last = graph.span[name]
+            points, reach = np.array(graph.position[first:last + 1]), segments[name][2] + clearance
+            state = np.ones(len(points), dtype=bool)
+            near = ((low <= points.max(axis=0) + reach) & (high >= points.min(axis=0) - reach)).all(axis=1)
+            for n in np.flatnonzero(near):
+                if obstacles[n].obstacle_id != name:
+                    state &= (surface_distance(points, obstacles[n].triangles, 2 * reach) >= reach) & ~inside_mesh(points, obstacles[n].triangles)
+            free[name] = state
+        return free[name]
+
+    distance = {node: 0.0 for nodes in seeds.values() for node in nodes}
+    came: dict[int, int | None] = {node: None for node in distance}
+    queue = [(0.0, node) for node in distance]
+    heapify(queue)
+    cuts, done = [], set()
+    while queue:
+        walked, node = heappop(queue)
+        if node in done:
+            continue
+        done.add(node)
+        name, before = graph.owner[node], came[node]
+        if name in segments and before is not None and graph.owner[before] == name and walked >= window:
+            first = graph.span[name][0]
+            stub = 2 * (segments[name][2] + clearance)
+            step = 1 if node > before else -1
+            count = int(np.ceil(stub / STEP_M)) + 1
+            back = [node - step * n for n in range(count + 1)]
+            if all(graph.span[name][0] <= n <= graph.span[name][1] and n in done for n in back) and all(is_free(name)[n - first] for n in back):
+                cuts.append((node, step))
+                continue
+        if node in taken:
+            cuts.append((node, 0))
+            continue
+        for following, length in graph.neighbours[node]:
+            if following not in done and walked + length < distance.get(following, np.inf):
+                distance[following], came[following] = walked + length, node
+                heappush(queue, (walked + length, following))
+    cut_at = {node: step for node, step in cuts}
+    result, left = [], set(done)
+    while left:
+        group, stack = set(), [min(left)]
+        while stack:
+            node = stack.pop()
+            if node in group:
+                continue
+            group.add(node)
+            stack += [other for other, _ in graph.neighbours[node] if other in done and other not in group and not (node in cut_at and other in cut_at and graph.owner[node] == graph.owner[other] and _facing_away(node, other, cut_at))]
+        left -= group
+        ends, fixed = [], set()
+        possible = True
+        for node in sorted(group):
+            name = graph.owner[node]
+            if cut_at.get(node):
+                step = cut_at[node]
+                axis = (graph.position[node - step] - graph.position[node]) / np.linalg.norm(graph.position[node - step] - graph.position[node])
+                tip = graph.position[graph.span[name][1 if step > 0 else 0]]
+                kept = (tuple(map(float, graph.position[node])), tuple(map(float, tip))) if np.linalg.norm(tip - graph.position[node]) > 1e-6 else ()
+                ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis))), segments[name][2], kept))
+            elif node in cut_at:
+                possible = False
+            elif node in graph.fixed:
+                fixed |= graph.fixed[node]
+                inner = [other for other, _ in graph.neighbours[node] if graph.owner[other] == name]
+                if name not in segments or not inner:
+                    possible = False
+                    continue
+                axis = graph.position[inner[0]] - graph.position[node]
+                ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis / np.linalg.norm(axis)))), segments[name][2], ()))
+        clashing = frozenset(name for name, nodes in seeds.items() if group & set(nodes))
+        if clashing:
+            removed = frozenset(graph.owner[node] for node in group)
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group)))
+    return result
+
+
+def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
+    """Two neighbouring cuts that belong to different repairs of the same pipe."""
+    return cut_at[one] == (1 if two > one else -1) and cut_at[two] == (1 if one > two else -1)
+
+
+def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObstacle], policy: RepairPolicy, clearance: float, margin: float):
+    """One checked pipe between two ports, or the reason why there is none."""
+    reach = radius + clearance
+    step = min(policy.grid_step_m, 1.5 * reach)
+    request = RouteRequest("repair", start, goal, radius_m=radius, clearance_m=clearance, grid_step_m=step, margin_m=margin, maximum_nodes=policy.maximum_nodes)
+    if _stub_blocked(request, obstacles):
+        return None, "END_BLOCKED"
+    near = _local(obstacles, [start.position, goal.position], margin + 0.5)
+    reason = ""
+    # Thin bars can sit between two grid nodes; the second search keeps nodes far enough away.
+    for search_clearance in (clearance, sqrt(reach**2 + (step / 2) ** 2) - radius):
+        outcome = route_request(replace(request, clearance_m=search_clearance), near)
+        if outcome.points is None:
+            return None, reason or outcome.status
+        report = check_route(request, outcome.points, near)
+        if report.status != "INVALID" and all(item.length_m <= policy.maximum_penetration_m for item in report.penetrations):
+            return (outcome.points, report), ""
+        reason = "+".join(sorted({item.reason for item in report.violations})) or "LONG_CROSSING"
+    return None, reason
+
+
+def _tee_ports(tree: Sequence[PipeLine], end: _End, clearance: float, limit: int) -> list[tuple[float, int, Point, Port]]:
+    """Places on the tree where a branch can leave at a right angle, nearest first."""
+    target = np.asarray(end.port.position) + np.asarray(end.port.axis) * 2 * (end.radius_m + clearance)
+    options = []
+    for index, (points, radius) in enumerate(tree):
+        for a, b in zip(np.asarray(points[:-1], float), np.asarray(points[1:], float)):
+            length = float(np.linalg.norm(b - a))
+            along, room = (b - a) / max(length, 1e-9), radius + end.radius_m + clearance
+            if length < 2 * room:
+                continue
+            for s in np.linspace(room, length - room, max(1, int((length - 2 * room) / 0.2) + 1)):
+                centre = a + along * s
+                for direction in np.vstack([np.eye(3), -np.eye(3)]):
+                    if abs(direction @ along) < 0.01:
+                        surface = centre + direction * radius
+                        tip = surface + direction * 2 * (end.radius_m + clearance)
+                        options.append((float(np.abs(tip - target).sum()), index, tuple(map(float, centre)), Port(tuple(map(float, surface)), tuple(map(float, direction)))))
+    options.sort(key=lambda item: (item[0], item[2], item[3].axis))
+    chosen: list = []
+    for option in options:
+        if all(np.linalg.norm(np.subtract(option[2], other[2])) > 0.15 or option[3].axis != other[3].axis for other in chosen):
+            chosen.append(option)
+        if len(chosen) == limit:
+            break
+    return chosen
+
+
+def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]) -> Repair:
+    region, obstacles, policy, clearance, margin = job
+    failed = lambda reason: Repair("NOT_CLEARED", region.clashing, reasons=(reason,))
+    if not region.ends:
+        return failed("FIXED_PART_AT_CLASH")
+    if len(region.ends) == 1:
+        return failed("SINGLE_END")
+    kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
+    around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
+    around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
+    ends = sorted(region.ends, key=lambda end: (-end.radius_m, end.port.position))
+    partner = max(range(1, len(ends)), key=lambda n: (ends[n].radius_m, np.linalg.norm(np.subtract(ends[n].port.position, ends[0].port.position))))
+    first, second = ends[0], ends.pop(partner)
+    found, reason = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin)
+    if found is None:
+        return failed(reason)
+    tree: list[PipeLine] = [(found[0], first.radius_m)]
+    reports = [found[1]]
+    for end in ends[1:]:
+        reason = "NO_ROOM_FOR_TEE"
+        for _, index, centre, tee in _tee_ports(tree, end, clearance, policy.tee_positions):
+            parts = [MeshObstacle(f"tree/{n}", tube_mesh(*item), connected=n == index) for n, item in enumerate(tree)]
+            found, why = _connect(end.port, tee, end.radius_m, around + parts, policy, clearance, margin)
+            if found:
+                tree.append(((*found[0], centre), end.radius_m))
+                reports.append(found[1])
+                break
+            reason = why
+        else:
+            return failed("BRANCH_" + reason)
+    gaps = [report.minimum_gap_m for report in reports if report.minimum_gap_m is not None]
+    return Repair("CLEARED", region.clashing, region.removed, tuple(tree), kept, clearance, min(gaps, default=None),
+                  tuple(item for report in reports for item in report.penetrations))
+
+
+def repair_network(
+    network: PipeNetwork, obstacles: Sequence[MeshObstacle], clashes: Mapping[str, Sequence[str]], policy: RepairPolicy, *,
+    jobs: int = 4, report: Callable[[str], None] | None = None,
+) -> list[Repair]:
+    """Repair every clash; ``clashes`` maps a network part to the obstacle ids it cuts into.
+
+    ``obstacles`` holds the whole building including the network's own parts.
+    """
+    graph = _Graph(network)
+    by_id = {item.obstacle_id: item for item in obstacles}
+    open_seeds = {name: _nodes_near(graph, name, [by_id[other] for other in others]) for name, others in sorted(clashes.items())}
+    low, high = _boxes(obstacles)
+    repairs: list[Repair] = []
+    solved: list[frozenset[int]] = []
+    reasons: dict[str, list[str]] = {name: [] for name in open_seeds}
+    taken: set[int] = set()
+    added: list[MeshObstacle] = []
+    spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
+    pool = Pool(jobs) if jobs > 1 else None
+    try:
+        for window, margin in zip(policy.windows_m, policy.margins_m):
+            for clearance in policy.clearances_m:
+                skip: set[str] = set()
+                for _ in range(policy.rounds):
+                    seeds = {name: nodes for name, nodes in open_seeds.items() if name not in skip}
+                    if not seeds:
+                        break
+                    regions = _regions(graph, seeds, obstacles, window, clearance, taken)
+                    work = []
+                    for region in regions:
+                        points = [end.port.position for end in region.ends] or [graph.position[min(region.nodes)]]
+                        reach = margin + 1.0
+                        near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
+                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), policy, clearance, margin))
+                    results = pool.map(_rebuild, work, chunksize=1) if pool else list(map(_rebuild, work))
+                    fresh: list[PipeLine] = []
+                    for region, result in zip(regions, results):
+                        if result.status != "CLEARED":
+                            skip |= result.clashing_ids
+                            for name in result.clashing_ids:
+                                reasons[name] += result.reasons
+                            continue
+                        if _conflicts(result.new_pipes, fresh, policy.clearances_m[-1]):
+                            continue
+                        fresh += result.new_pipes
+                        taken |= region.nodes
+                        added += [MeshObstacle(f"new/{len(repairs)}/{n}", tube_mesh(*item)) for n, item in enumerate(result.new_pipes)]
+                        repairs.append(replace(result, spots=spots(region, seeds)))
+                        solved.append(region.nodes)
+                        for name in result.clashing_ids:
+                            # A long pipe can clash again elsewhere; only the nodes in this region are solved.
+                            rest = [node for node in open_seeds[name] if node not in region.nodes]
+                            open_seeds[name] = rest
+                    open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
+                    if report:
+                        report(f"window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+    finally:
+        if pool:
+            pool.close()
+            pool.join()
+    repairs = [replace(item, kept_pipes=pieces) for item, pieces in zip(repairs, _leftovers(graph, solved))]
+    if open_seeds:
+        for region in _regions(graph, open_seeds, obstacles, policy.windows_m[0], policy.clearances_m[-1], taken):
+            why = sorted({reason for name in region.clashing for reason in reasons[name][-1:]})
+            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), spots=spots(region, open_seeds)))
+    return repairs
+
+
+def _leftovers(graph: _Graph, solved: Sequence[frozenset[int]]) -> list[tuple[PipeLine, ...]]:
+    """What stays of every cut pipe once all repairs are known, listed once, with the first repair that cut it."""
+    result: list[list[PipeLine]] = [[] for _ in solved]
+    for name, (_, _, radius) in graph.network.segments.items():
+        first, last = graph.span[name]
+        spans = sorted((min(own), max(own), n) for n, nodes in enumerate(solved) if (own := [node for node in range(first, last + 1) if node in nodes]))
+        start = first
+        for low, high, n in [*spans, (last, last, spans[0][2])] if spans else []:
+            if low > start:
+                result[n].append(((tuple(map(float, graph.position[start])), tuple(map(float, graph.position[low]))), radius))
+            start = max(start, high)
+    return [tuple(pieces) for pieces in result]
+
+
+def _conflicts(pipes: Sequence[PipeLine], others: Sequence[PipeLine], clearance: float) -> bool:
+    for points, radius in pipes:
+        samples = _samples(points, 0.01)[0]
+        for item in others:
+            limit = radius + clearance
+            if surface_distance(samples, tube_mesh(*item), limit).min() < limit - 1e-9:
+                return True
+    return False

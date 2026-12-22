@@ -113,6 +113,10 @@ class MeshRoutingTests(unittest.TestCase):
         route = ((0, 0, 0), (0.4, 0, 0), (1, 0, 0), (1, 0, 1), (2, 0, 1), (2, 0, 0), (3, 0, 0))
         self.assertIn("BEND_INSIDE_WALL", {v.reason for v in check_route(request(), route, [wall]).violations})
 
+    def test_search_stops_at_the_node_limit(self) -> None:
+        outcome = route_request(request(maximum_nodes=5), [])
+        self.assertEqual((outcome.status, outcome.points), ("SEARCH_LIMIT", None))
+
 
 if __name__ == "__main__":
     unittest.main()

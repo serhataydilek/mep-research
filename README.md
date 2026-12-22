@@ -10,8 +10,10 @@ software.
 > with zero hard conflicts and zero clearance violations, confirmed by a separate
 > validator. On the real DigitalHub model, four of five requests now have an
 > accepted route; two of those cross walls and need approval, and three only meet a
-> 10 mm clearance. Trunk sizing, fittings and code compliance are not covered. See
-> [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md).
+> 10 mm clearance. In the real Medical-Dental Clinic, 91 of 126 pipe clash places are
+> repaired and clashes fall from 233 to 72. Trunk sizing, fittings and code compliance are
+> not covered. See [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md) and
+> [Phase 13](docs/PHASE_13_CLINIC_CLASH_REPAIR.md).
 
 ## Current research map
 
@@ -109,6 +111,7 @@ Generated outputs remain ignored by Git, except the final synthesis evidence. Se
 - [Research chronology](docs/research/RESEARCH_CHRONOLOGY.md), [experiment registry](docs/research/EXPERIMENT_REGISTRY.csv), [failures and lessons](docs/research/FAILURES_AND_LESSONS.md), and [current research status](docs/research/RESEARCH_STATUS.md)
 - [DigitalHub dataset and license attribution](docs/IFC_TEST_DATASETS_README.md) and [Phase 11B real-IFC clearance benchmark](docs/PHASE_11B_REAL_IFC_CLEARANCE_BENCHMARK.md)
 - [Phase 12: clash-free tree routing and mesh-exact real-IFC routes](docs/PHASE_12_CLASH_FREE_ROUTING.md)
+- [Phase 13: pipe clash repair in the Medical-Dental Clinic](docs/PHASE_13_CLINIC_CLASH_REPAIR.md)
 - [Third-party data notices](NOTICE.md)
 - [Master research and productization report](docs/MASTER_RESEARCH_AND_PRODUCTIZATION_REPORT.md)
 - [Current research baseline](docs/CURRENT_RESEARCH_BASELINE.md)

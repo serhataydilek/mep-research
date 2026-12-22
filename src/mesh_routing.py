@@ -57,6 +57,7 @@ class RouteRequest:
     margin_m: float = 1.5
     bend_cost_m: float = 0.25
     penetration_cost: float = 10.0
+    maximum_nodes: int | None = None
 
     @property
     def stub_length_m(self) -> float:
@@ -134,7 +135,7 @@ def surface_distance(points: np.ndarray, triangles: np.ndarray, cap_m: float) ->
     return np.sqrt(squared)
 
 
-def _inside(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+def inside_mesh(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     """Parity test along a slightly tilted +x ray; exact for closed meshes."""
     direction = np.array([1.0, 0.00131, 0.00217])
     a, edge1, edge2 = triangles[:, 0].astype(float), triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
@@ -201,7 +202,7 @@ def _occupancy(axes: Sequence[np.ndarray], obstacles: Sequence[MeshObstacle], re
         open_nodes = ~target[tuple(window)]
         if open_nodes.any() and len(obstacle.triangles) <= 2000:
             deep = np.zeros(open_nodes.shape, dtype=bool)
-            deep[open_nodes] = _inside(nodes[open_nodes], obstacle.triangles)
+            deep[open_nodes] = inside_mesh(nodes[open_nodes], obstacle.triangles)
             target[tuple(window)] |= deep
     return blocked, wall
 
@@ -236,6 +237,8 @@ def _search(
         if cost > best[node, came] + EPSILON:
             continue
         expanded += 1
+        if request.maximum_nodes is not None and expanded > request.maximum_nodes:
+            return None, expanded
         if node == goal:
             path, state = [], (node, came)
             while state is not None:
@@ -302,7 +305,8 @@ def route_request(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> R
     nodes, expanded = _search(axes, blocked, wall, start, goal, *unit, request)
     if nodes is None:
         blocked_end = any(mask[node] for mask in (blocked, wall) for node in (start, goal))
-        return RouteOutcome("PORT_STUB_BLOCKED" if blocked_end else "NO_PATH_IN_REGION", None, expanded)
+        limited = request.maximum_nodes is not None and expanded > request.maximum_nodes
+        return RouteOutcome("PORT_STUB_BLOCKED" if blocked_end else "SEARCH_LIMIT" if limited else "NO_PATH_IN_REGION", None, expanded)
     path = [tuple(float(axes[n][node[n]]) for n in range(3)) for node in nodes]
     if request.minimum_slope is not None:
         lengths = np.concatenate([[0.0], np.cumsum([np.linalg.norm(np.subtract(b, a)) for a, b in zip(path, path[1:])])])
@@ -376,7 +380,7 @@ def check_route(
         if obstacle.connected:
             within &= ~at_port
         if within.any():
-            inside[within] = _inside(positions[within], obstacle.triangles)
+            inside[within] = inside_mesh(positions[within], obstacle.triangles)
         # A sample on the required distance is accepted; the reported gap still subtracts slack.
         for contact in _contacts((gap < required - EPSILON) | inside):
             if obstacle.penetrable and inside[contact].any():

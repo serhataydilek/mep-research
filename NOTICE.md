@@ -40,4 +40,10 @@ for this repository's own code.
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/),
   as recorded in `validation/ifc_samples/manifest.json`
 - Changes: elements were tessellated, simplified into viewer chunks and compared for clashes.
-- Files: `viewer/medical_dental_*`
+- Files: `viewer/medical_dental_*`, `experiments/medical_dental_v1/`, and the generated page
+  `viewer/clinic/index.html`, which also shows this project's rerouted pipes
+
+## three.js
+
+- Source: <https://github.com/mrdoob/three.js>, version 0.160.0, MIT License, copyright 2010-2023 three.js authors
+- Used by: the generated page `viewer/clinic/index.html`, which embeds the library with its licence header

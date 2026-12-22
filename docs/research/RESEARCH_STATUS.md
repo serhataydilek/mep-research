@@ -12,12 +12,15 @@
   violations (292/292), accepted by an independent validator.
 - Phase 12: accepted DigitalHub routes for 4 of 5 requests, checked against IFC
   triangles from true ports. Two need approval for wall crossings; only one keeps 50 mm.
+- Phase 13: 91 of 126 pipe clash places repaired in the Medical-Dental Clinic, checked
+  against the meshes of five models. Clashes in scope fall from 233 to 72.
 
 ## Not demonstrated
 
 - A physically acceptable route from Phase 11B itself: **0/5** (superseded by Phase 12).
 - A route for DH11B-S2, whose port forces a bend inside a wall.
-- General real-IFC routing, actual multi-system real-IFC coordination,
+- General real-IFC routing, complete multi-system real-IFC coordination (Phase 13 covers
+  part of one building), duct rerouting,
   connector/fitting generation, validated penetrations, or IFC write-back.
 - Building-code, fabrication, maintenance, support, or jurisdictional approval.
 
