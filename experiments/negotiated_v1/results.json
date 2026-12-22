@@ -1,0 +1,560 @@
+{
+  "input_sha256": {
+    "config/constructability.json": "360e05399a71c736706a0a190c404f92897acde36a509576aefab13f5d07a45c",
+    "config/coordinator.json": "7582a2c355fa0107963afe51447f63f7ad98ac3a5e7f001852fc0f5b76deb839",
+    "config/mep_systems.json": "2f0247e6b2137b5c07664b9320a333e9a022a80d7edf9fe6a19075c66797d0b2",
+    "config/negotiated.json": "0a22f9557872bbddb40feb6a2d82ec0a3141e09c90f5e64b2565287e710e00a6",
+    "experiments/demands/d01_low.json": "a81de40833f17e46e63b272f1e3e2f78db0cf429f263c3e4267e99cb4721867c",
+    "experiments/demands/d02_medium.json": "6c831f3306f41eaa51f391ff0c04e6f993f65f075b409c1c6bec585000a0855e",
+    "experiments/demands/d03_high.json": "61643d34c72d0fb86a0abca9ebac1b570d42737a0c2f18c92856afbfb40ef86c",
+    "experiments/demands/manifest.json": "fc9cdbab21d3dd21e0bd6382d5b34808d6a8847d3c0d295a0d7492053e6e47d0",
+    "experiments/scenarios/manifest.json": "e327edfda33eca03c55aa774f8776121cd10591868fbbe733d86f70c6a2b58f4",
+    "experiments/scenarios/s01_low.json": "c07795f58c8f925cd13bfe55c43c1dfbff0c7a7898f3bb8132490c08589365a9",
+    "experiments/scenarios/s02_medium.json": "52ceaf2c4d4fbd0fa26bbd79f6850f92501728f295f4a7fa807ec2d1d7a6308f",
+    "experiments/scenarios/s03_high.json": "1994ae58332bf97f4735eaa3bed3843f3fdadb70667553caa49d5dc11beef670",
+    "experiments/scenarios/s04_extreme.json": "f955cf572aaa3286e94cdb30c815c633ef588d2ee248ae72771ec2eb8b8868d8"
+  },
+  "methods": {
+    "NCR-TREE": {
+      "cases": [
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s01-d01",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            706,
+            36,
+            0
+          ],
+          "connection_bends": 34,
+          "connection_length_m": 197.0,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.1,
+          "network_length_m": 178.8,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 4.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s01-d02",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            1094,
+            40,
+            4,
+            2,
+            0
+          ],
+          "connection_bends": 62,
+          "connection_length_m": 353.9,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 268.5,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 8.0
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s01-d03",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            1302,
+            50,
+            4,
+            0
+          ],
+          "connection_bends": 100,
+          "connection_length_m": 529.9,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 299.9,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 13.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s02-d01",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            130,
+            10,
+            10,
+            0
+          ],
+          "connection_bends": 30,
+          "connection_length_m": 152.6,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.1,
+          "network_length_m": 121.8,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 3.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s02-d02",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            772,
+            28,
+            18,
+            2,
+            2,
+            0
+          ],
+          "connection_bends": 70,
+          "connection_length_m": 281.0,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 197.0,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 6.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s02-d03",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            1075,
+            69,
+            35,
+            2,
+            2,
+            0
+          ],
+          "connection_bends": 124,
+          "connection_length_m": 379.0,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 248.3,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 11.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s03-d01",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            261,
+            72,
+            55,
+            39,
+            48,
+            24,
+            10,
+            10,
+            0
+          ],
+          "connection_bends": 38,
+          "connection_length_m": 211.5,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.075,
+          "network_length_m": 164.0,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 1.4
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s03-d02",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            596,
+            151,
+            98,
+            86,
+            65,
+            47,
+            10,
+            0
+          ],
+          "connection_bends": 101,
+          "connection_length_m": 374.9,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 221.6,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 5.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s03-d03",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            1122,
+            280,
+            167,
+            107,
+            86,
+            79,
+            17,
+            0
+          ],
+          "connection_bends": 204,
+          "connection_length_m": 692.1,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 312.8,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 11.4
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s04-d01",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            322,
+            95,
+            74,
+            70,
+            38,
+            30,
+            0
+          ],
+          "connection_bends": 70,
+          "connection_length_m": 226.4,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 189.0,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 2.8
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s04-d02",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            728,
+            175,
+            147,
+            101,
+            61,
+            20,
+            0
+          ],
+          "connection_bends": 111,
+          "connection_length_m": 426.0,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 252.4,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 4.0
+        },
+        {
+          "benchmark_hard_feasible_C0": true,
+          "case_id": "s04-d03",
+          "clearance_violations": 0,
+          "conflict_cells_by_iteration": [
+            839,
+            305,
+            149,
+            129,
+            97,
+            86,
+            42,
+            0
+          ],
+          "connection_bends": 203,
+          "connection_length_m": 712.2,
+          "converged": true,
+          "hard_conflicts": 0,
+          "minimum_inter_system_gap_m": 0.055,
+          "network_length_m": 338.4,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {},
+          "validation_status": "VALID",
+          "vertical_travel_m": 6.4
+        }
+      ],
+      "clearance_violations": 0,
+      "connection_bends": 1147,
+      "connection_length_m": 4536.5,
+      "feasible_cases": 12,
+      "hard_conflicts": 0,
+      "minimum_inter_system_gap_m": 0.055,
+      "network_length_m": 2792.5,
+      "requested": 292,
+      "routed": 292,
+      "valid_layouts": 12,
+      "vertical_travel_m": 80.8
+    },
+    "P-CORE-6C2B": {
+      "cases": [
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s01-d01",
+          "clearance_violations": 22,
+          "connection_bends": 29,
+          "connection_length_m": 205.1,
+          "hard_conflicts": 20,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 177.2,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 20,
+            "INTER_SYSTEM_CLEARANCE": 2
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 0.9
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s01-d02",
+          "clearance_violations": 83,
+          "connection_bends": 49,
+          "connection_length_m": 336.0,
+          "hard_conflicts": 64,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 272.9,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 64,
+            "INTER_SYSTEM_CLEARANCE": 19
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.7
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s01-d03",
+          "clearance_violations": 168,
+          "connection_bends": 91,
+          "connection_length_m": 493.1,
+          "hard_conflicts": 150,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 341.4,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 150,
+            "INTER_SYSTEM_CLEARANCE": 18,
+            "NETWORK_LOOP": 2
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 3.6
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s02-d01",
+          "clearance_violations": 4,
+          "connection_bends": 34,
+          "connection_length_m": 149.0,
+          "hard_conflicts": 4,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 135.6,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 4
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.0
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s02-d02",
+          "clearance_violations": 58,
+          "connection_bends": 57,
+          "connection_length_m": 266.4,
+          "hard_conflicts": 44,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 220.8,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 44,
+            "INTER_SYSTEM_CLEARANCE": 14
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.0
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s02-d03",
+          "clearance_violations": 150,
+          "connection_bends": 78,
+          "connection_length_m": 358.8,
+          "hard_conflicts": 114,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 279.2,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 114,
+            "INTER_SYSTEM_CLEARANCE": 36
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.4
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s03-d01",
+          "clearance_violations": 17,
+          "connection_bends": 33,
+          "connection_length_m": 151.8,
+          "hard_conflicts": 15,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 133.2,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 15,
+            "INTER_SYSTEM_CLEARANCE": 2
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 0.3
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s03-d02",
+          "clearance_violations": 40,
+          "connection_bends": 79,
+          "connection_length_m": 262.2,
+          "hard_conflicts": 36,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 210.3,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 36,
+            "INTER_SYSTEM_CLEARANCE": 4
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 2.5
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s03-d03",
+          "clearance_violations": 117,
+          "connection_bends": 112,
+          "connection_length_m": 443.4,
+          "hard_conflicts": 85,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 327.9,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 85,
+            "INTER_SYSTEM_CLEARANCE": 32
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 2.1
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s04-d01",
+          "clearance_violations": 18,
+          "connection_bends": 61,
+          "connection_length_m": 214.7,
+          "hard_conflicts": 16,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 197.8,
+          "requested": 13,
+          "routed": 13,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 16,
+            "INTER_SYSTEM_CLEARANCE": 2,
+            "NETWORK_LOOP": 1
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 0.9
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s04-d02",
+          "clearance_violations": 78,
+          "connection_bends": 76,
+          "connection_length_m": 327.0,
+          "hard_conflicts": 66,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 249.3,
+          "requested": 24,
+          "routed": 24,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 66,
+            "INTER_SYSTEM_CLEARANCE": 12,
+            "NETWORK_LOOP": 1
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.0
+        },
+        {
+          "benchmark_hard_feasible_C0": false,
+          "case_id": "s04-d03",
+          "clearance_violations": 171,
+          "connection_bends": 105,
+          "connection_length_m": 455.4,
+          "hard_conflicts": 133,
+          "minimum_inter_system_gap_m": -0.175,
+          "network_length_m": 345.2,
+          "requested": 36,
+          "routed": 36,
+          "validation_reason_counts": {
+            "INTER_SYSTEM_CLASH": 133,
+            "INTER_SYSTEM_CLEARANCE": 38,
+            "NETWORK_LOOP": 1
+          },
+          "validation_status": "INVALID",
+          "vertical_travel_m": 1.3
+        }
+      ],
+      "clearance_violations": 926,
+      "connection_bends": 804,
+      "connection_length_m": 3662.9,
+      "feasible_cases": 0,
+      "hard_conflicts": 747,
+      "minimum_inter_system_gap_m": -0.175,
+      "network_length_m": 2890.8,
+      "requested": 292,
+      "routed": 292,
+      "valid_layouts": 0,
+      "vertical_travel_m": 17.7
+    }
+  },
+  "schema_version": 1
+}

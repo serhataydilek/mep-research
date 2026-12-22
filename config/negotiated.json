@@ -1,0 +1,9 @@
+{
+  "method_id": "NCR-TREE",
+  "max_iterations": 40,
+  "bend_cost": 2.0,
+  "trunk_reuse_cost": 0.5,
+  "parallel_run_cost": 2.0,
+  "initial_pressure": 0.5,
+  "pressure_growth": 2.0
+}
