@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 from .physical_network_routing import PhysicalNetworkRoute
 from .spatial_evidence import SpatialEvidence
@@ -168,6 +169,124 @@ def export_multi_system_fixtures(directory:Path,root:Path=ROOT,diagnostics_direc
    (diagnostics_directory/'multi_system_coordinated_routing.json').write_text(coordinated.to_canonical_json(),encoding='utf-8')
    (diagnostics_directory/'multi_system_coordinated_diagnostics.json').write_text(diagnostics_to_json(diagnostics),encoding='utf-8')
  return written
+
+PHASE10R_FIXTURE = "phase10r_failing_fixture.json"
+PHASE10R_KIND = "PHASE10R_VISUAL_FEASIBILITY_DEBUG"
+PHASE10R_EXPORT_VERSION = "PHASE10R_DEBUG_EXPORT_V1"
+PHASE10R_CONFIGURATION_FILES = (
+    "config/mep_systems.json",
+    "experiments/demands/d01_low.json",
+    "experiments/demands/manifest.json",
+    "experiments/scenarios/manifest.json",
+    "experiments/scenarios/s01_low.json",
+)
+
+
+def _clearance_envelopes(cells, spec, service, extra_m: float) -> list[dict]:
+    """Swept service AABBs grown by this route's half of the inter-system gap."""
+    from .route_geometry import compress_path_cells, swept_segment_aabb
+
+    keys = ("min_x_m", "max_x_m", "min_y_m", "max_y_m", "min_z_m", "max_z_m")
+    return [
+        dict(zip(keys, map(_r, swept_segment_aabb(
+            segment, service.planar_half_extent_m, service.vertical_half_extent_m, extra_m
+        ))))
+        for segment in compress_path_cells(list(cells), spec)
+    ]
+
+
+def validate_phase10r_fixture(data: dict) -> dict:
+    """Reject a debug fixture whose geometry, identities or read-only claims are inconsistent."""
+    if not isinstance(data, dict) or data.get("schema_version") != 3 or data.get("kind") != PHASE10R_KIND:
+        raise ValueError("Invalid Phase 10R fixture schema.")
+    if data.get("debug_export_version") != PHASE10R_EXPORT_VERSION:
+        raise ValueError("Unsupported Phase 10R debug export version.")
+    # The remaining record rules are those of the multi-system fixture it extends.
+    validate_multi_system_fixture({**data, "schema_version": 2, "kind": "MULTI_SYSTEM"})
+    if data["failure_case"].get("read_only") is not True:
+        raise ValueError("Phase 10R fixture must be read-only.")
+    if not data["source_identity"].get("git_commit"):
+        raise ValueError("Phase 10R fixture requires its source commit.")
+    grids = {grid["system"]: grid for grid in data["coordinate_mapping"]["grids"]}
+    for edge in data["edges"]:
+        if edge["system"] not in grids or len(edge["grid_cells"]) != edge["grid_cell_count"]:
+            raise ValueError(f"Edge {edge['physical_edge_id']} grid cells are inconsistent.")
+        if edge["status"] != "ROUTED":
+            continue
+        grid = grids[edge["system"]]
+        for cell, point in zip(
+            (edge["grid_cells"][0], edge["grid_cells"][-1]),
+            (edge["world_polyline_m"][0], edge["world_polyline_m"][-1]),
+        ):
+            expected = [_r(grid["origin_m"][axis] + (cell[axis] + 0.5) * grid["voxel_size_m"]) for axis in range(3)]
+            if point != expected:
+                raise ValueError(f"Edge {edge['physical_edge_id']} world geometry does not match its grid cells.")
+    return data
+
+
+def export_phase10r_failing_fixture(path: Path, root: Path = ROOT) -> dict:
+    """Write the read-only s01/d01 fixture whose uncoordinated routes conflict."""
+    from .multi_system_diagnostics import diagnose_multi_system_conflicts, diagnostics_to_json
+    from .multi_system_routing import EndpointCellMode, route_multi_system
+
+    problem, evidence, policy, frame = controlled_s01_inputs(root)
+    mode = EndpointCellMode.BENCHMARK_CONTROLLED_ENTRY
+    result = route_multi_system(problem, evidence, policy, endpoint_frame_id=frame, endpoint_cell_mode=mode)
+    diagnostics = diagnose_multi_system_conflicts(result, evidence, policy)
+    data = export_multi_system_fixture(result, diagnostics, evidence, problem, path)
+
+    specs = {system: evidence.grid_for(system).spec for system in result.systems}
+    for record, edge in zip(data["edges"], result.edges, strict=True):
+        extra = max(
+            policy.inter_system_clearance(edge.system, other).value_m / 2
+            for other in result.systems if other != edge.system
+        )
+        cells = edge.route.grid_cells
+        record["grid_cells"] = [list(cell) for cell in cells]
+        record["clearance_envelope_extra_m"] = extra
+        record["clearance_envelopes"] = _clearance_envelopes(
+            cells, specs[edge.system], policy.envelope_for(edge.system), extra
+        )
+    commit = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    data.update({
+        "schema_version": 3,
+        "kind": PHASE10R_KIND,
+        "debug_export_version": PHASE10R_EXPORT_VERSION,
+        "coordinate_mapping": {
+            "kind": "VOXEL_CELL_CENTER_TO_WORLD",
+            "grids": [
+                {
+                    "system": system,
+                    "origin_m": [_r(spec.origin_x), _r(spec.origin_y), _r(spec.origin_z)],
+                    "dimensions_cells": [spec.nx, spec.ny, spec.nz],
+                    "voxel_size_m": spec.voxel_size_m,
+                    "world_point_formula": "origin_m + (cell_index + 0.5) * voxel_size_m",
+                }
+                for system, spec in specs.items()
+            ],
+        },
+        "failure_case": {
+            "selection": f"s01/d01 {mode.value}",
+            "grid_level_verdict": diagnostics["summary"]["grid_level_verdict"],
+            "conflict_record_count": len(data["conflicts"]),
+            "read_only": True,
+            "manual_waypoint_editing": "OUT_OF_SCOPE_PHASE_10S",
+        },
+        "source_identity": {
+            "git_commit": commit,
+            "configuration_sha256": {
+                name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in PHASE10R_CONFIGURATION_FILES
+            },
+            "routing_result_sha256": hashlib.sha256(result.to_canonical_json().encode("utf-8")).hexdigest(),
+            "diagnostics_sha256": data["diagnostics_sha256"],
+        },
+    })
+    validate_phase10r_fixture(data)
+    write_fixture(data, path)
+    return data
+
 
 def main()->int:
  parser=argparse.ArgumentParser(description='Regenerate the deterministic s01 viewer fixtures.')
