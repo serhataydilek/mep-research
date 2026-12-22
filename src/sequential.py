@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .clearance_policy import ClearancePolicy, benchmark_v1_policy, legacy_reservation_margin_m
+from .clearance_policy import ClearancePolicy, default_benchmark_policy, legacy_reservation_margin_m
 from .demand import generate_benchmark_cases, load_service_definitions
 from .route_geometry import compress_path_cells, swept_segment_aabb
 from .routing import astar_3d, route_metrics
@@ -36,7 +36,7 @@ def clone_grid(grid: OccupancyGrid) -> OccupancyGrid:
     """Create a B1-only occupancy copy; Phase 3A grids are never mutated."""
     return OccupancyGrid(
         grid.scenario_id, grid.system, grid.spec, bytearray(grid.cells),
-        grid.shaft_bounds, dict(grid.obstacle_counts),
+        grid.shaft_bounds, dict(grid.obstacle_counts), grid.clearance_m,
     )
 
 
@@ -58,7 +58,7 @@ def block_prior_routes(
     target = target_system or next((name for name, definition in definitions.items() if definition == target_definition), None)
     if target is None:
         raise ValueError("Target definition is not present in the supplied service definitions.")
-    policy = clearance_policy or benchmark_v1_policy({"routing": {"clearance_m": 0.05}}, definitions)
+    policy = clearance_policy or default_benchmark_policy(definitions, derived_grid.clearance_m)
     for route in prior_routes:
         planar_margin, vertical_margin = legacy_reservation_margin_m(policy, route["system"], target)
         for segment in compress_path_cells(route["path_cells"], derived_grid.spec):

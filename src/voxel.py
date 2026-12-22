@@ -77,6 +77,7 @@ class OccupancyGrid:
     cells: bytearray
     shaft_bounds: tuple[float, float, float, float, float, float]
     obstacle_counts: dict[str, int]
+    clearance_m: float | None = None  # configured value the grid was built with, when known
 
     def state_at(self, i: int, j: int, k: int) -> int:
         return self.cells[self.spec.linear_index(i, j, k)]
@@ -182,7 +183,7 @@ def build_occupancy_grid(
         "perimeter_wall": sum(kind == "perimeter_wall" for kind, _ in obstacles),
         "shaft_wall": sum(kind == "shaft_wall" for kind, _ in obstacles),
         "structural_column": sum(kind == "structural_column" for kind, _ in obstacles),
-    })
+    }, float(config["routing"]["clearance_m"]))
     policy = clearance_policy or benchmark_v1_policy(config, {system: definition})
     planar_margin, vertical_margin = legacy_obstacle_margin_m(policy, system, "STRUCTURAL_COLUMN")
     for k in range(spec.nz):

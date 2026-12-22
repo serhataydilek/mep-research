@@ -14,7 +14,7 @@ from math import floor
 from pathlib import Path
 from typing import Any
 
-from .clearance_policy import ClearancePolicy, benchmark_v1_policy
+from .clearance_policy import ClearancePolicy, default_benchmark_policy
 from .demand import SYSTEM_ORDER, load_service_definitions
 from .route_geometry import Segment, compress_path_cells, nominal_half_extents, swept_segment_aabb
 from .routing import run_b0_benchmark
@@ -71,7 +71,7 @@ def _evaluate_route_pair(
     segments_b = compress_path_cells(route_b["path_cells"], spec)
     planar_a, vertical_a = nominal_half_extents(definitions[route_a["system"]])
     planar_b, vertical_b = nominal_half_extents(definitions[route_b["system"]])
-    policy = clearance_policy or benchmark_v1_policy({"routing": {"clearance_m": 0.05}}, definitions)
+    policy = clearance_policy or default_benchmark_policy(definitions)
     half_clearance = policy.inter_system_clearance(route_a["system"], route_b["system"]).value_m / 2
     hard_aabbs_a = [swept_segment_aabb(segment, planar_a, vertical_a) for segment in segments_a]
     hard_aabbs_b = [swept_segment_aabb(segment, planar_b, vertical_b) for segment in segments_b]
@@ -150,7 +150,9 @@ def evaluate_route_result_conflicts(
         same_system_pair_count = 0
         same_system_overlapping_pair_count = 0
         same_system_shared_centerline_cell_count = 0
-        spec = grids[(case["scenario_id"], SYSTEM_ORDER[0])].spec
+        grid = grids[(case["scenario_id"], SYSTEM_ORDER[0])]
+        spec = grid.spec
+        policy = clearance_policy or default_benchmark_policy(definitions, grid.clearance_m)
         for route_a, route_b in combinations(successful, 2):
             if route_a["system"] == route_b["system"]:
                 same_system_pair_count += 1
@@ -158,7 +160,7 @@ def evaluate_route_result_conflicts(
                 same_system_shared_centerline_cell_count += shared
                 same_system_overlapping_pair_count += shared > 0
                 continue
-            record = _evaluate_route_pair(case["case_id"], route_a, route_b, spec, definitions, clearance_policy)
+            record = _evaluate_route_pair(case["case_id"], route_a, route_b, spec, definitions, policy)
             inter_records.append(record)
             if record["hard_envelope_conflict"]:
                 route_burdens[(route_a["system"], route_a["connection_id"])]["hard"].add((route_b["system"], route_b["connection_id"]))

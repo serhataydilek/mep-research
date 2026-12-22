@@ -14,7 +14,7 @@
 
 ## Architecture and robustness blockers
 
-- `clash.py` and `sequential.py` each hardcode `CLEARANCE_M = 0.05`, while scenario configuration also holds `routing.clearance_m`. Matching values preserve v1.0 consistency but are a desynchronization risk. Future policy has one versioned authoritative source.
+- The frozen methods only know a 0.05 m inter-system clearance (`src/clearance_policy.py`). A grid built with another `routing.clearance_m` is now rejected instead of being scored with 0.05 m, unless the caller passes a policy. NCR-TREE and its validator use the configured value.
 - `verify_route_result()` uses route records as the expected identity set when `connection_requests` is absent. The controlled pipeline keeps all records, but production validation must receive immutable demand/topology separately and never let a candidate solution define its own obligations.
 - Dense uniform grids are memory-sensitive; a real model can exceed the current 25,000,000-cell safety limit. Use sparse/tiled/corridor-bounded representation and multi-resolution planning.
 - C0 checks selected proxy constraints, not building code, sizing, supports, access, fitting geometry, or fabrication tolerances.

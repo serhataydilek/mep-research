@@ -273,6 +273,18 @@ def _envelope_from_definition(system: str, definition: Mapping[str, Any]) -> Ser
     raise ValueError(f"Unsupported envelope type for {system}: {envelope_type!r}.")
 
 
+def default_benchmark_policy(
+    service_definitions: Mapping[str, Mapping[str, Any]], grid_clearance_m: float | None = None,
+) -> ClearancePolicy:
+    """Policy used when a caller passes none; it only knows the frozen inter-system value."""
+    if grid_clearance_m is not None and abs(grid_clearance_m - LEGACY_INTER_SYSTEM_CLEARANCE_M) > 1e-9:
+        raise ValueError(
+            f"Grid was built with clearance {grid_clearance_m} m, but the default inter-system clearance is "
+            f"{LEGACY_INTER_SYSTEM_CLEARANCE_M} m. Pass a clearance_policy explicitly."
+        )
+    return benchmark_v1_policy({"routing": {"clearance_m": LEGACY_INTER_SYSTEM_CLEARANCE_M}}, service_definitions)
+
+
 def benchmark_v1_policy(config: Mapping[str, Any], service_definitions: Mapping[str, Mapping[str, Any]]) -> ClearancePolicy:
     """Describe one scenario's legacy benchmark values without mutating inputs."""
     routing = config.get("routing")
