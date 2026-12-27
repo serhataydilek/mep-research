@@ -44,18 +44,25 @@ face normals. An axis is accepted when every vertex lies within 1 mm of one of t
 as in a box, the longest wins. The outline is round when all outer vertices lie within 2 % of one radius.
 Order of sources: exact solid, then placed ports, then mesh.
 
-- [ ] **Step 1: Write the failing tests.** For each, compare ends within 1 mm and sizes within 2 %:
+- [x] **Step 1: Write the failing tests.** For each, compare ends within 1 mm and sizes within 2 %:
   - `test_full_and_hollow_pipe_have_the_same_axis` (24-sided tube, with and without an inner wall)
   - `test_short_wide_pipe` (0.05 m long, 0.2 m diameter)
   - `test_turned_rectangular_duct` (0.6 x 0.3 m, 2 m long, turned 30 degrees)
   - `test_bent_pipe_is_not_straight`: result `None`, reason `"NOT_STRAIGHT"`
   - `test_pipe_in_feet`: an IFC2X3 model with foot units returns metres
-- [ ] **Step 2: Run them.** `pytest tests/test_ifc_network.py -q`. Expected: import error.
-- [ ] **Step 3: Implement** the three names above.
-- [ ] **Step 4: Run the tests.** Expected: pass.
-- [ ] **Step 5: Measure all ten files** with a script in the scratch folder. Expected: at least 95 % of straight pieces in each.
+- [x] **Step 2: Run them.** `pytest tests/test_ifc_network.py -q`. Expected: import error.
+- [x] **Step 3: Implement** the three names above.
+- [x] **Step 4: Run the tests.** Expected: pass.
+- [x] **Step 5: Measure all ten files** with a script in the scratch folder. Expected: at least 95 % of straight pieces in each.
   The clinic's 209 flexible ducts count as `NOT_STRAIGHT`, not as failures. Every mesh fit agrees with the exact solid, where both exist, within 1 mm.
-- [ ] **Step 6: Commit** `Read straight pipes and ducts from any IFC shape`.
+- [x] **Step 6: Commit** `Read straight pipes and ducts from any IFC shape`.
+
+**Result (2026-12-27).** All ten files pass the 95 % line; the only pieces not read are 209 flexible ducts, 8 bent conduits and
+9 straight clinic pipes with extra rings along their length. Sizes and lengths match the exact solids within 0.05 mm.
+
+**Changed from the plan:** the solid of a rectangular duct is not used for its direction. In DigitalHub v1 it points along the
+duct in 16 of 434 cases, and the longest side in 269; port pairs settle all 434. `Straight` therefore has a new field
+`direction_known`. It is false for the 658 rectangular ducts of the clinic, whose ports have no position.
 
 ### Task 2: Links from ports or geometry
 
@@ -69,7 +76,9 @@ Order of sources: exact solid, then placed ports, then mesh.
 A geometry link needs a pipe **end** within the tolerance of a fitting's surface, or two ends that meet with axes in one line.
 Geometry links are used only for parts that have no port link.
 
-- [ ] **Step 1: Write the failing tests:** `test_ifc4_nested_ports_are_linked`, `test_pipe_end_at_elbow_is_linked`,
+Links also settle the direction of ducts with `direction_known = False`: the ends are the two faces that the linked parts touch.
+
+- [ ] **Step 1: Write the failing tests:** `test_linked_parts_settle_the_direction_of_a_duct`, `test_ifc4_nested_ports_are_linked`, `test_pipe_end_at_elbow_is_linked`,
   `test_crossing_pipes_are_not_linked`, `test_port_link_wins_over_geometry`.
 - [ ] **Step 2: Run them.** Expected: 4 failures.
 - [ ] **Step 3: Implement** both functions.
