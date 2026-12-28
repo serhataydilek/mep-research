@@ -24,6 +24,51 @@
   "name": "BimCraft plant room"
  },
  "dataset": "BimCraft plant room",
+ "drains": {
+  "clashes": [],
+  "drops": [],
+  "falls": [],
+  "inferred_joints": [],
+  "low_points": [],
+  "moved": [],
+  "outlets": [],
+  "policy": {
+   "clearance_m": 0.025,
+   "farthest_m": 0.6,
+   "least_clearance_m": 0.01,
+   "least_fall": [
+    [
+     null,
+     0.01
+    ]
+   ],
+   "least_fall_source": "the usual least fall of 1 cm per metre",
+   "shortest_upright_m": 0.1,
+   "steepest_fall": 0.05,
+   "step_m": 0.025
+  },
+  "sidesteps": [],
+  "summary": {
+   "bends_added": 0,
+   "branches": 0,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 0,
+   "clashes_before": 0,
+   "clashes_with_ducts": 0,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.0,
+   "length_m": 0,
+   "length_with_fall_after_m": 0,
+   "length_with_fall_before_m": 0,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 0,
+   "pieces_by_fall_after": {},
+   "pieces_by_fall_before": {},
+   "sidesteps": 0
+  }
+ },
  "ducts": {
   "adjusted": [],
   "clashes": [],
@@ -101,6 +146,7 @@
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 0,
   "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 0,
   "fittings": 0,

@@ -331,7 +331,8 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     service = lambda name: written.services.get(name, ("", ""))[1]
     air = whole(pair for pair, (kind, _) in outside.items() if kind == "air") if ducts else 0
     wet = whole(pair for pair, (kind, _) in outside.items() if kind in DRAINS or kind == "air" and service(pair[1]) in DRAINS) if drains else 0
-    counts = Counter(service(name) in DRAINS for name in (*moved_parts, *pieces_of))
+    drained = {item["part_id"] for item in (results.get("drains") or {}).get("moved", ())}  # some of them have no service of their own
+    counts = Counter(pieces_of.get(name, name) in drained for name in (*moved_parts, *pieces_of))
     return Readback(whole(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_moved),
                     air, ducts.get("clashes_after", 0) - drains.get("duct_clashes_solved", 0), counts[False], wet, drains.get("clashes_after", 0), counts[True])
 

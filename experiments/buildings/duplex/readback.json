@@ -1,17 +1,20 @@
 {
  "broken": [],
  "changed": [],
- "clashes": 12,
+ "clashes": 11,
  "dataset": "Duplex Apartment",
+ "drain_clashes": 0,
  "duct_clashes": 0,
- "expected_clashes": 12,
+ "expected_clashes": 11,
+ "expected_drain_clashes": 0,
  "expected_duct_clashes": 0,
  "files": {
   "Duplex_A_20110907.ifc": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
   "Duplex_Electrical_20121207.ifc": "d47b014ed5b3428496683ee75e4664013f6df8237ea571b8d13f877cea0b7a94",
-  "Duplex_MEP_20110907.ifc": "299ed6faa8604fd365f0b06bd2e18d53830a2179ed6f39d85eb111bb6c588f9a",
-  "Duplex_Plumbing_20121113.ifc": "abfaf5c0979b6b4b05182aec7ada8945374bdb414db76c763724d549b41b212b"
+  "Duplex_MEP_20110907.ifc": "1944954c633b46f5451a4dc2d85e5842a8eb13614b6f3899132f74f7e668b4cc",
+  "Duplex_Plumbing_20121113.ifc": "e84b93fbc0be28721da46b1c8aec38e4adc6a267fd1526955712e85a78bc90f7"
  },
+ "moved_drains": 69,
  "moved_ducts": 0,
  "new_parts": 132,
  "ok": true,

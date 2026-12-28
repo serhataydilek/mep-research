@@ -5,13 +5,13 @@ on. All numbers come from `experiments/buildings/*/results.json`, and the last c
 `readback.json` beside it.
 
 <!-- table: written by src/compatibility_table.py -->
-| Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes of movable pipes before | After | Places repaired | Duct clashes before | After | Other clashes, only counted | Written as IFC and read back |
-|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
-| BimCraft plant room | BimCraft dev | IFC4 | 19 of 19 (100 %) | 35 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 | 0 | 0 | 0 new parts, 0 clashes, also opened in web-ifc 0.0.81 |
-| DigitalHub | Autodesk Revit 2019 (DEU) | IFC4 | 1967 of 1967 (100 %) | 4106 stored, 16 from positions | 0 | 4 | 2 | 1 of 2 | 1 | 1 | 0 | 29 new parts, 2 clashes, also opened in web-ifc 0.0.81 |
-| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 12 | 4 of 7 | 0 | 0 | 9 | 132 new parts, 12 clashes, also opened in web-ifc 0.0.81 |
-| Infra-Plumbing scene | IFC manager for sketchup 5.6.0 | IFC4 | 0 of 24 (0 %) | 0 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 | 0 | 0 | 0 new parts, 0 clashes, also opened in web-ifc 0.0.81 |
-| Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 287 | 20 | 104 of 111 | 768 | 89 | 159 | 1255 new parts, 20 clashes, 2194 ducts changed or added, 89 duct clashes, also opened in web-ifc 0.0.81 |
+| Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes of movable pipes before | After | Places repaired | Duct clashes before | After | Drain clashes before | After | Drains with enough fall | Other clashes, only counted | Written as IFC and read back |
+|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| BimCraft plant room | BimCraft dev | IFC4 | 19 of 19 (100 %) | 35 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 | 0 | 0 | 0 | no drains | 0 | 0 new parts, 0 clashes, also opened in web-ifc 0.0.81 |
+| DigitalHub | Autodesk Revit 2019 (DEU) | IFC4 | 1967 of 1967 (100 %) | 4106 stored, 16 from positions | 0 | 4 | 2 | 1 of 2 | 1 | 1 | 1 | 1 | 143 of 143 m, before 143 m | 0 | 29 new parts, 2 clashes, also opened in web-ifc 0.0.81 |
+| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 11 | 4 of 7 | 0 | 0 | 0 | 0 | 18 of 24 m, before 0 m | 9 | 132 new parts, 11 clashes, 69 drains changed or added, 0 drain clashes, also opened in web-ifc 0.0.81 |
+| Infra-Plumbing scene | IFC manager for sketchup 5.6.0 | IFC4 | 0 of 24 (0 %) | 0 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 | 0 | 0 | 0 | no drains | 0 | 0 new parts, 0 clashes, also opened in web-ifc 0.0.81 |
+| Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 287 | 18 | 104 of 111 | 768 | 89 | 184 | 86 | 506 of 668 m, before 2 m | 4 | 1255 new parts, 18 clashes, 2194 ducts changed or added, 77 duct clashes, 1336 drains changed or added, 86 drain clashes, also opened in web-ifc 0.0.81 |
 <!-- end of table -->
 
 Pieces and links are counted in every file, so a pipe that two files share counts twice. Every piece that
@@ -34,11 +34,12 @@ and is still treated as an obstacle.
   no file says so. A run that ends in the side of an upright duct keeps its height at that end.
 - **Clashes of ducts and drains:** the duct is moved first. What is left is tried again with the drain.
 - **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
-  outlet, moved up or down by up to 0.6 m from there, and led past a beam with a drop of two 45° bends or past an
+  outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two 45° bends or past an
   obstacle beside an upright pipe with a sidestep. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Fixtures, floor drains
   and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
 - **Least fall:** a setting, `least_fall` with its source in `least_fall_source`, 1 % if nothing is set. The clinic uses
   table 704.1 of the International Plumbing Code. The results list the fall of every piece before and after.
+  A pipe that is less than 0.05 percentage points too flat still counts as enough, for example 0.98 % instead of 1 %.
 - **Vent low points:** places where water can stay in a vent are listed, before and after the repair. A vent that the pipe repair
   leads below a beam can get one; it then needs a drain or another route.
 - **Duct and drain clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.

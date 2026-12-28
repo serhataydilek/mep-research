@@ -3,12 +3,15 @@
  "changed": [],
  "clashes": 0,
  "dataset": "BimCraft plant room",
+ "drain_clashes": 0,
  "duct_clashes": 0,
  "expected_clashes": 0,
+ "expected_drain_clashes": 0,
  "expected_duct_clashes": 0,
  "files": {
   "bimcraft.ifc": "8bee3feaef6402d6bb4f61d676ab363c93a707d3ce95dd79a2a68326ee4e76ce"
  },
+ "moved_drains": 0,
  "moved_ducts": 0,
  "new_parts": 0,
  "ok": true,

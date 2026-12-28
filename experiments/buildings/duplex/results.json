@@ -76,6 +76,690 @@
   "name": "Duplex Apartment"
  },
  "dataset": "Duplex Apartment",
+ "drains": {
+  "clashes": [],
+  "drops": [],
+  "falls": [
+   {
+    "after": 0.01,
+    "before": 0.00499,
+    "needed": 0.01,
+    "part_id": "0Rt1BXEtP6E8c0r6LHZfsp",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01098,
+    "before": 0.00501,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki41",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00504,
+    "before": 0.00504,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki45",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.01,
+    "before": -0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4K",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4L",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00999,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4O",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00994,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4Q",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01002,
+    "before": -0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4U",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01002,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4V",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": -0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki4h",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki59",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5A",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.03558,
+    "before": 0.00498,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5F",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01001,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5H",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5I",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00998,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5N",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5S",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.00495,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5X",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01001,
+    "before": 0.00012,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5c",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00999,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5g",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01001,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5l",
+    "verdict": "ok"
+   },
+   {
+    "after": -0.0,
+    "before": -0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5n",
+    "verdict": "level"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5o",
+    "verdict": "too flat"
+   },
+   {
+    "after": -0.0,
+    "before": -0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5t",
+    "verdict": "level"
+   },
+   {
+    "after": -6e-05,
+    "before": -6e-05,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5u",
+    "verdict": "level"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5y",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.01,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki5z",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.0,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki6n",
+    "verdict": "level"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki6p",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.0,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki6q",
+    "verdict": "level"
+   },
+   {
+    "after": 0.00175,
+    "before": 0.00175,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki6x",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5ki6y",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5kiAM",
+    "verdict": "too flat"
+   },
+   {
+    "after": 2e-05,
+    "before": 2e-05,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5kiAW",
+    "verdict": "level"
+   },
+   {
+    "after": 0.005,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "2h405XijT83A$BX7w5kiAY",
+    "verdict": "too flat"
+   },
+   {
+    "after": 0.00999,
+    "before": 0.005,
+    "needed": 0.01,
+    "part_id": "3SbUSoADD5J9EhkdXSkfxp",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": -0.00022,
+    "needed": 0.01,
+    "part_id": "3vbdROJTj6exgKEqnbQlxa",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.00495,
+    "needed": 0.01,
+    "part_id": "3vbdROJTj6exgKEqnbQlxl",
+    "verdict": "ok"
+   }
+  ],
+  "inferred_joints": [],
+  "low_points": [],
+  "moved": [
+   {
+    "end_m": -0.01016,
+    "part_id": "0Rt1BXEtP6E8c0r6LHZfsp",
+    "start_m": -0.03236
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "1zKaZ_JrfEMueroYicWc12",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki41",
+    "start_m": 0.01499
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki44",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki45",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.01403,
+    "part_id": "2h405XijT83A$BX7w5ki46",
+    "start_m": -0.00313
+   },
+   {
+    "end_m": 0.01499,
+    "part_id": "2h405XijT83A$BX7w5ki47",
+    "start_m": 0.01499
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki49",
+    "start_m": 0.01403
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki4H",
+    "start_m": -0.00533
+   },
+   {
+    "end_m": -0.00493,
+    "part_id": "2h405XijT83A$BX7w5ki4I",
+    "start_m": -0.00493
+   },
+   {
+    "end_m": -0.00655,
+    "part_id": "2h405XijT83A$BX7w5ki4J",
+    "start_m": -0.00655
+   },
+   {
+    "end_m": -0.00655,
+    "part_id": "2h405XijT83A$BX7w5ki4K",
+    "start_m": -0.00493
+   },
+   {
+    "end_m": -0.00313,
+    "part_id": "2h405XijT83A$BX7w5ki4L",
+    "start_m": -0.00376
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki4N",
+    "start_m": -0.00493
+   },
+   {
+    "end_m": 0.01499,
+    "part_id": "2h405XijT83A$BX7w5ki4O",
+    "start_m": 0.01403
+   },
+   {
+    "end_m": 0.01403,
+    "part_id": "2h405XijT83A$BX7w5ki4P",
+    "start_m": 0.01403
+   },
+   {
+    "end_m": -0.00941,
+    "part_id": "2h405XijT83A$BX7w5ki4Q",
+    "start_m": -0.01016
+   },
+   {
+    "end_m": -0.00533,
+    "part_id": "2h405XijT83A$BX7w5ki4S",
+    "start_m": -0.00533
+   },
+   {
+    "end_m": -0.00941,
+    "part_id": "2h405XijT83A$BX7w5ki4T",
+    "start_m": -0.00941
+   },
+   {
+    "end_m": -0.00941,
+    "part_id": "2h405XijT83A$BX7w5ki4U",
+    "start_m": -0.00533
+   },
+   {
+    "end_m": -0.00655,
+    "part_id": "2h405XijT83A$BX7w5ki4V",
+    "start_m": -0.00941
+   },
+   {
+    "end_m": -0.00376,
+    "part_id": "2h405XijT83A$BX7w5ki4h",
+    "start_m": 0.0
+   },
+   {
+    "end_m": -0.01016,
+    "part_id": "2h405XijT83A$BX7w5ki4i",
+    "start_m": -0.01016
+   },
+   {
+    "end_m": -0.00313,
+    "part_id": "2h405XijT83A$BX7w5ki4j",
+    "start_m": -0.00313
+   },
+   {
+    "end_m": -0.2112,
+    "part_id": "2h405XijT83A$BX7w5ki51",
+    "start_m": -0.2112
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki58",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki59",
+    "start_m": 0.02315
+   },
+   {
+    "end_m": 0.02315,
+    "part_id": "2h405XijT83A$BX7w5ki5A",
+    "start_m": 0.02139
+   },
+   {
+    "end_m": 0.02139,
+    "part_id": "2h405XijT83A$BX7w5ki5B",
+    "start_m": 0.0
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki5D",
+    "start_m": -0.2112
+   },
+   {
+    "end_m": -0.2112,
+    "part_id": "2h405XijT83A$BX7w5ki5E",
+    "start_m": -0.2112
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki5F",
+    "start_m": 0.0
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki5G",
+    "start_m": -0.20637
+   },
+   {
+    "end_m": -0.20637,
+    "part_id": "2h405XijT83A$BX7w5ki5H",
+    "start_m": -0.2099
+   },
+   {
+    "end_m": -0.20723,
+    "part_id": "2h405XijT83A$BX7w5ki5I",
+    "start_m": -0.2099
+   },
+   {
+    "end_m": -0.20559,
+    "part_id": "2h405XijT83A$BX7w5ki5K",
+    "start_m": -0.20559
+   },
+   {
+    "end_m": -0.20723,
+    "part_id": "2h405XijT83A$BX7w5ki5L",
+    "start_m": -0.20723
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki5M",
+    "start_m": -0.20559
+   },
+   {
+    "end_m": -0.20559,
+    "part_id": "2h405XijT83A$BX7w5ki5N",
+    "start_m": -0.20723
+   },
+   {
+    "end_m": -0.2099,
+    "part_id": "2h405XijT83A$BX7w5ki5S",
+    "start_m": -0.2112
+   },
+   {
+    "end_m": -0.20637,
+    "part_id": "2h405XijT83A$BX7w5ki5U",
+    "start_m": -0.20637
+   },
+   {
+    "end_m": -0.2099,
+    "part_id": "2h405XijT83A$BX7w5ki5V",
+    "start_m": -0.2099
+   },
+   {
+    "end_m": -0.21975,
+    "part_id": "2h405XijT83A$BX7w5ki5X",
+    "start_m": -0.23521
+   },
+   {
+    "end_m": 0.02319,
+    "part_id": "2h405XijT83A$BX7w5ki5a",
+    "start_m": 0.02319
+   },
+   {
+    "end_m": 0.02319,
+    "part_id": "2h405XijT83A$BX7w5ki5c",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki5d",
+    "start_m": 0.025
+   },
+   {
+    "end_m": -0.20428,
+    "part_id": "2h405XijT83A$BX7w5ki5e",
+    "start_m": -0.20428
+   },
+   {
+    "end_m": -0.2,
+    "part_id": "2h405XijT83A$BX7w5ki5g",
+    "start_m": -0.20428
+   },
+   {
+    "end_m": -0.2,
+    "part_id": "2h405XijT83A$BX7w5ki5h",
+    "start_m": -0.2
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki5j",
+    "start_m": -0.2
+   },
+   {
+    "end_m": -0.20428,
+    "part_id": "2h405XijT83A$BX7w5ki5l",
+    "start_m": -0.20723
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5ki5v",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.02068,
+    "part_id": "2h405XijT83A$BX7w5ki5w",
+    "start_m": 0.0
+   },
+   {
+    "end_m": 0.02319,
+    "part_id": "2h405XijT83A$BX7w5ki5z",
+    "start_m": 0.02068
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "2h405XijT83A$BX7w5ki6s",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "2h405XijT83A$BX7w5kiAI",
+    "start_m": 0.025
+   },
+   {
+    "end_m": 0.02068,
+    "part_id": "2h405XijT83A$BX7w5kiAj",
+    "start_m": 0.02068
+   },
+   {
+    "end_m": 0.02139,
+    "part_id": "2h405XijT83A$BX7w5kiAk",
+    "start_m": 0.02139
+   },
+   {
+    "end_m": 0.02315,
+    "part_id": "2h405XijT83A$BX7w5kiAl",
+    "start_m": 0.02315
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "3SbUSoADD5J9EhkdXSkf_n",
+    "start_m": 0.025
+   },
+   {
+    "end_m": -0.00376,
+    "part_id": "3SbUSoADD5J9EhkdXSkfxp",
+    "start_m": -0.00655
+   },
+   {
+    "end_m": -0.00376,
+    "part_id": "3SbUSoADD5J9EhkdXSkfxy",
+    "start_m": -0.00376
+   },
+   {
+    "end_m": -0.21624,
+    "part_id": "3SbUSoADD5J9EhkdXSkfzh",
+    "start_m": -0.21624
+   },
+   {
+    "end_m": 0.0,
+    "part_id": "3SbUSoADD5J9EhkdXSkfzn",
+    "start_m": -0.21624
+   },
+   {
+    "end_m": 0.025,
+    "part_id": "3vbdROJTj6exgKEqnbQl_x",
+    "start_m": 0.025
+   },
+   {
+    "end_m": -0.2112,
+    "part_id": "3vbdROJTj6exgKEqnbQlpZ",
+    "start_m": -0.2112
+   },
+   {
+    "end_m": -0.21975,
+    "part_id": "3vbdROJTj6exgKEqnbQlxa",
+    "start_m": -0.21624
+   },
+   {
+    "end_m": -0.21975,
+    "part_id": "3vbdROJTj6exgKEqnbQlxk",
+    "start_m": -0.21975
+   },
+   {
+    "end_m": -0.2112,
+    "part_id": "3vbdROJTj6exgKEqnbQlxl",
+    "start_m": -0.21975
+   }
+  ],
+  "outlets": [
+   {
+    "moved_m": -0.03236,
+    "part_id": "0Rt1BXEtP6E8c0r6LHZfsp",
+    "position_m": [
+     -0.389,
+     -9.568,
+     -0.608
+    ]
+   },
+   {
+    "moved_m": -0.23521,
+    "part_id": "2h405XijT83A$BX7w5ki5X",
+    "position_m": [
+     -0.126,
+     -10.267,
+     -0.603
+    ]
+   }
+  ],
+  "policy": {
+   "clearance_m": 0.025,
+   "farthest_m": 0.6,
+   "least_clearance_m": 0.01,
+   "least_fall": [
+    [
+     null,
+     0.01
+    ]
+   ],
+   "least_fall_source": "the usual least fall of 1 cm per metre",
+   "shortest_upright_m": 0.1,
+   "steepest_fall": 0.05,
+   "step_m": 0.025
+  },
+  "sidesteps": [],
+  "summary": {
+   "bends_added": 0,
+   "branches": 18,
+   "branches_with_unknown_outlet": 11,
+   "clashes_after": 0,
+   "clashes_before": 0,
+   "clashes_with_ducts": 0,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.23521,
+   "length_m": 23.88,
+   "length_with_fall_after_m": 18.13,
+   "length_with_fall_before_m": 0,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 69,
+   "pieces_by_fall_after": {
+    "level": 6,
+    "ok": 24,
+    "too flat": 8
+   },
+   "pieces_by_fall_before": {
+    "level": 15,
+    "too flat": 23
+   },
+   "sidesteps": 0
+  }
+ },
  "ducts": {
   "adjusted": [],
   "clashes": [],
@@ -2637,7 +3321,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "The only repair found made a new clash beside heating or cooling equipment, so it was withdrawn.",
+   "explanation": "The only repair found made a new clash beside heating or cooling equipment, so it was withdrawn. 1 of these clashes went away because the drain was moved.",
    "fittings": [],
    "kept_pipes": [],
    "minimum_gap_m": null,
@@ -2806,13 +3490,14 @@
   "bends": 40,
   "bends_added": 11,
   "bends_removed": 29,
-  "clashes_after": 12,
+  "clashes_after": 11,
   "clashes_before": 19,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 9,
   "clashes_out_of_scope_by_service": {
    "pressure": 9
   },
+  "clashes_solved_by_drains": 1,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 7,
   "fittings": 55,

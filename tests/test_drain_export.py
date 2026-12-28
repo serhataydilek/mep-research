@@ -90,6 +90,17 @@ class DrainExportTests(unittest.TestCase):
                         if ports:
                             self.assertEqual(errors(self.after), errors(self.before))
 
+    def test_moved_part_without_a_service_counts_as_a_drain(self) -> None:
+        model = DrainModel("IFC4")
+        for part in model.file.by_type("IfcPipeFitting"):
+            part.Name = part.Name.replace("Sanitary", "Generic")
+        vent = model.add("IfcPipeSegment", "Pipe Types:Vent", (6, 0, 0.06), (6, 0, 2), 0.05)
+        model.join(model.file.by_type("IfcPipeFitting")[1], vent)  # a fitting between a vent and a drain can be either
+        answer = self.round_trip(model)
+        self.assertTrue(answer.ok, answer)
+        self.assertIn("unknown", {self.written.services[item["part_id"]][1] for item in self.results["drains"]["moved"]})
+        self.assertEqual((answer.moved_drains, answer.moved_ducts), (len(self.results["drains"]["moved"]), 0))
+
     def test_sloped_pipe_stays_a_plain_pipe_and_loses_what_is_no_longer_true(self) -> None:
         self.round_trip(DrainModel("IFC4"))
         level = self.part(2)

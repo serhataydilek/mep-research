@@ -72,6 +72,617 @@
   "name": "DigitalHub"
  },
  "dataset": "DigitalHub",
+ "drains": {
+  "clashes": [
+   {
+    "class": "IfcFlowFitting",
+    "element_id": "332o6Ols1FoxttAWqlQ$SJ",
+    "explanation": "The drain would only be clear below the ceiling, so it needs a lower ceiling or another route.",
+    "part_id": "13pKJiczr64fqA9_0X9iv0",
+    "position_m": [
+     13.792,
+     13.763,
+     3.304
+    ],
+    "reason": "NEEDS_LOWER_CEILING"
+   }
+  ],
+  "drops": [],
+  "falls": [
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "0GCqCT$XrEvxTPrCQs3p1j",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "0GCqCT$XrEvxTPrCQs3pLY",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "0LQonmvQz0Dfu1KZaZ$OWJ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01675,
+    "before": 0.01675,
+    "needed": 0.01,
+    "part_id": "0LQonmvQz0Dfu1KZaZ$OWP",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "0LkX_9uyH4Wej71SqufDBQ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "0LkX_9uyH4Wej71SqufDGs",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9i2k",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01397,
+    "before": 0.01397,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9ihs",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9ivv",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9iyZ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9izn",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.0,
+    "before": 0.0,
+    "needed": 0.01,
+    "part_id": "13pKJiczr64fqA9_0X9jZn",
+    "verdict": "level"
+   },
+   {
+    "after": 0.01002,
+    "before": 0.01002,
+    "needed": 0.01,
+    "part_id": "17NhiNZZj8futAwelCY0hK",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01002,
+    "before": 0.01002,
+    "needed": 0.01,
+    "part_id": "17NhiNZZj8futAwelCY0jS",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01501,
+    "before": 0.01501,
+    "needed": 0.01,
+    "part_id": "1UpJeJrVD4fuuztpHsZjwB",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.015,
+    "before": 0.015,
+    "needed": 0.01,
+    "part_id": "1UpJeJrVD4fuuztpHsZjwb",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BB3w",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BB5N",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBYi",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBqZ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBr6",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBr9",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBsS",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBsw",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BBtn",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "1Z8lfY0eD2TxAJdwT6BCRj",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.63788,
+    "before": 0.63788,
+    "needed": 0.01,
+    "part_id": "25i_ZTfujCR9UymkNVSt_l",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0123,
+    "before": 1.0123,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWmmF",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWmo4",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWmoL",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWsYZ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWsYg",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWsZH",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWsls",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWt2Z",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWt4Q",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.03492,
+    "before": 0.03492,
+    "needed": 0.01,
+    "part_id": "2D_jCc3KnFaAfYWg6MWtYz",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.00984,
+    "before": 0.00984,
+    "needed": 0.01,
+    "part_id": "2UK9EuqMj0HOetl3_go5E_",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.70546,
+    "before": 0.70546,
+    "needed": 0.01,
+    "part_id": "2YgTTWSK1CGxWNNthkG9tV",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DWf",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DX2",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXN",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXS",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXW",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXj",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXp",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXs",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXv",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DXw",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DgQ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DiY",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DjQ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DkI",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DkQ",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DsF",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.36397,
+    "before": 0.36397,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DsG",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DsI",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.58008,
+    "before": 0.58008,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DsM",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01002,
+    "before": 0.01002,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8DsR",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.63788,
+    "before": 0.63788,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8Dsz",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.70546,
+    "before": 0.70546,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8Dt0",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8E92",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01676,
+    "before": 0.01676,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8E9F",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01002,
+    "before": 0.01002,
+    "needed": 0.01,
+    "part_id": "37fQjlRFnBxAG9S0ji8E9a",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.01773,
+    "before": 1.01773,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WW1o",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01502,
+    "before": 0.01502,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WW3z",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.011,
+    "before": 0.011,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WW6L",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.011,
+    "before": 0.011,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WW7u",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WWD6",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.03492,
+    "before": 0.03492,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WWDo",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.015,
+    "before": 0.015,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WWNK",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WWsT",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.015,
+    "before": 0.015,
+    "needed": 0.01,
+    "part_id": "3MAuuRcTTA$PwY8cM9WX_P",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.36397,
+    "before": 0.36397,
+    "needed": 0.01,
+    "part_id": "3bPOUddwD6LACcVc24873L",
+    "verdict": "ok"
+   },
+   {
+    "after": 1.0,
+    "before": 1.0,
+    "needed": 0.01,
+    "part_id": "3bPOUddwD6LACcVc24875q",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01,
+    "before": 0.01,
+    "needed": 0.01,
+    "part_id": "3bPOUddwD6LACcVc2487b_",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.58008,
+    "before": 0.58008,
+    "needed": 0.01,
+    "part_id": "3bPOUddwD6LACcVc2487cb",
+    "verdict": "ok"
+   },
+   {
+    "after": 0.01661,
+    "before": 0.01661,
+    "needed": 0.01,
+    "part_id": "3i_rrG__b9VRNzwDLql61x",
+    "verdict": "ok"
+   }
+  ],
+  "inferred_joints": [],
+  "low_points": [],
+  "moved": [],
+  "outlets": [],
+  "policy": {
+   "clearance_m": 0.025,
+   "farthest_m": 0.6,
+   "least_clearance_m": 0.01,
+   "least_fall": [
+    [
+     null,
+     0.01
+    ]
+   ],
+   "least_fall_source": "the usual least fall of 1 cm per metre",
+   "shortest_upright_m": 0.1,
+   "steepest_fall": 0.05,
+   "step_m": 0.025
+  },
+  "sidesteps": [],
+  "summary": {
+   "bends_added": 0,
+   "branches": 9,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 1,
+   "clashes_before": 1,
+   "clashes_with_ducts": 1,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.0,
+   "length_m": 142.88,
+   "length_with_fall_after_m": 142.75,
+   "length_with_fall_before_m": 142.75,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 0,
+   "pieces_by_fall_after": {
+    "level": 1,
+    "ok": 77
+   },
+   "pieces_by_fall_before": {
+    "level": 1,
+    "ok": 77
+   },
+   "sidesteps": 0
+  }
+ },
  "ducts": {
   "adjusted": [],
   "clashes": [
@@ -737,6 +1348,7 @@
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 0,
   "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 2,
   "fittings": 13,

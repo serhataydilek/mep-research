@@ -11,8 +11,9 @@ software.
 > validator. On the real DigitalHub model, four of five requests now have an
 > accepted route; two of those cross walls and need approval, and three only meet a
 > 10 mm clearance. In the real Medical-Dental Clinic, 104 of 111 pipe clash places are
-> repaired and clashes fall from 287 to 20, with elbows, tees and reducers of real size.
-> Its ducts move up or down, and their clashes fall from 768 to 89.
+> repaired and clashes fall from 287 to 18, with elbows, tees and reducers of real size.
+> Its ducts move up or down, and their clashes fall from 768 to 77. Its drains get their fall
+> back (506 of 668 m, 2 m before), and their clashes fall from 184 to 86.
 > The repaired building can be written as IFC files. Trunk sizing and code compliance are
 > not covered. See [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md) and
 > [Phase 13](docs/PHASE_13_CLINIC_CLASH_REPAIR.md).
