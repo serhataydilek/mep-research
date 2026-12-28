@@ -55,6 +55,7 @@ A stage counts as done only when it works on **every** test building, not on one
    *Result:* every fitting passes the check. The clinic repairs add 249 bends instead of 382, 35 % fewer; the goal of half is not reached.
 4. **IFC output.** Write the repaired model in its own schema. *Done when* a separate check reads it back with
    the same clash count and no broken connection, and it opens in a second IFC program.
+   Detailed plan: [IFC output](superpowers/plans/2026-12-28-ifc-output.md).
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
