@@ -37,6 +37,7 @@ from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
     is_valve, uncertain_joints,
 )
+from .duct_joints import loose_contacts
 from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, at_its_end, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 from .pipe_fittings import STRAIGHT_COSINE, read_sizes
@@ -847,11 +848,26 @@ def outside_pairs(report: Report, *, jobs: int = 4, found: Clashes | None = None
             results = pool.starmap(surface_clashes, tasks, chunksize=1)
     outside = {pair: place for result in results for pair, place in result.items()}
     connections = _connections(report, outside, _neighbours((link.first, link.second) for link in report.links))
+    counted |= {frozenset(pair) for pair in loose_contacts(report)}
+    air = lambda name: report.services.get(name, ("", ""))[1] == "air" and report.services[name][0] in ("IfcFlowSegment", "IfcFlowFitting", "IfcFlowController")
     services: dict[Pair, tuple[str, list[float]]] = {}
     for piece, name in sorted(outside.keys() - connections):
-        if frozenset((piece, name)) not in counted and (name, piece) not in services:
-            services[piece, name] = report.services[piece][1], outside[piece, name]
+        # Nothing else moves a drain or a meter, so a clash with a duct is always one of the duct.
+        first, second = (name, piece) if air(name) and not air(piece) else (piece, name)
+        if frozenset((piece, name)) not in counted and (second, first) not in services:
+            services.setdefault((first, second), (report.services[first][1], outside[piece, name]))
     return services
+
+
+def _solved_by_ducts(clashes: Iterable[frozenset[str]], changed: Mapping[str, Sequence[np.ndarray]], bodies: Mapping[str, Any]) -> set[frozenset[str]]:
+    """Clashes of pipes that are gone after a duct was moved."""
+    solved = set()
+    for pair in clashes:
+        if pair & changed.keys():
+            one, two = ([body] if isinstance(body := changed.get(name, bodies[name]), np.ndarray) else body for name in sorted(pair))
+            if not any(surface_clashes({"one": first}, {"two": second}) for first in one for second in two):
+                solved.add(pair)
+    return solved
 
 
 def _joined_parts(parts: Collection[str], joined: Mapping[str, set[str]], found: Clashes) -> set[str]:
@@ -994,10 +1010,18 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     outside = Counter(service for service, _ in pairs.values())
     places = [{"place_id": n, **place} for n, place in enumerate(places)]
     if settings.move_ducts:
-        from .duct_moves import repair_ducts  # it is built on this module
+        from .duct_moves import changed_ducts, repair_ducts  # they are built on this module
 
         ducts = repair_ducts(report, places, {pair: place for pair, (service, place) in pairs.items() if service == "air"}, jobs=jobs)
         outside.pop("air", None)
+        solved = _solved_by_ducts(after, changed_ducts(report, ducts), {**{name: item[2] for name, item in report.elements.items()}, **new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}})
+        for place in places:
+            gone = [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in solved]
+            if gone:
+                place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because the duct was moved.".strip()
+        after -= solved
+    else:
+        solved = set()
     outside = dict(sorted(outside.items()))
     guessed = sum(part["derived_size"] for part in fittings)
     notes = [Finding("info", "SIZES_GUESSED", f"{guessed} of {len(fittings)} new fittings have a guessed size, because the building has no fitting of that size.")] if guessed else []
@@ -1016,7 +1040,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "new_pipe_length_m": round(sum(float(np.linalg.norm(np.diff(pipe["points_m"], axis=0), axis=1).sum()) for place in places for pipe in place["new_pipes"]), 2),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
-            "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
+            "clashes_before": len(original), "clashes_after": len(after), "clashes_solved_by_ducts": len(solved), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
             "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },

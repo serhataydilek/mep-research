@@ -21,7 +21,8 @@ import numpy as np
 
 from .building_repair import Report, ifc_id
 from .duct_moves import follow, followers, hose_lift, moves_from, offset_line
-from .duct_runs import Moves, Stretch, hose_ends, joint_on, read_runs
+from .duct_joints import heights_on, joint_on
+from .duct_runs import Moves, Stretch, hose_ends, read_runs
 from .ifc_network import Straight
 
 UP = np.array([0.0, 0.0, 1.0])
@@ -63,6 +64,10 @@ class DuctWriter:
                 self.move(name, self.moves.stretches[name][0].height_m)
             else:
                 self.cut(name)
+        changed = {self.writer.index[name].id() for name in self.names}
+        for name in self.names:
+            for relation in self.model.get_inverse(self.writer.index[name]):
+                self.writer.name_dependents(relation, changed, "belongs to a duct that was moved, and stays at its old place.")
         make = {"length": "IfcLengthMeasure", "text": "IfcText", "yes": "IfcBoolean"}
         for values, parts in self.notes.items():
             properties = [self.model.createIfcPropertySingleValue(name, None, self.model.create_entity(make[kind], value / self.writer.scale if kind == "length" else value)) for name, kind, value in values]
@@ -84,8 +89,14 @@ class DuctWriter:
         part, mesh = self.writer.index[name], self.report.elements[name][2]
         old = self.writer.old(name)
         if kind == "upright":
-            middle = (mesh[..., 2].min() + mesh[..., 2].max()) / 2
-            height_at = lambda point: second if point[2] > middle else first
+            joints = [heights_on(self.report, name, other) for other in self.beside(name)]
+            bottom, top = float(mesh[..., 2].min()), float(mesh[..., 2].max())
+
+            def height_at(point: np.ndarray) -> float:
+                """A port on the side of the duct stays where it is."""
+                side = min(joints, key=lambda joint: max(joint[1] - point[2], point[2] - joint[2]), default=("top" if top - point[2] < point[2] - bottom else "bottom", 0, 0))[0]
+                return {"top": second, "bottom": first, "side": 0.0}[side]
+
             line = self.report.straights[name]
             low, high = sorted((np.array(line.start), np.array(line.end)), key=lambda point: point[2])
             axis = low + first * UP, high + second * UP
@@ -100,6 +111,11 @@ class DuctWriter:
         if kind == "upright" or not self.lift(part, lambda points: hose_lift(points, (one, two), first, second)):
             self.shape(name, part, old, self.meshes[name][0], axis)
         self.untrue(part, None)
+
+    def beside(self, name: str) -> list[str]:
+        """What is joined to a part."""
+        links = [{link.first, link.second} for link in (*self.report.links, *self.report.uncertain)]
+        return sorted({other for pair in links if name in pair for other in pair - {name} if other in self.report.elements})
 
     def lift(self, part: Any, height_at: Callable[[np.ndarray], np.ndarray]) -> bool:
         """Move the points of a surface that belongs to this part alone.  A new surface would mean thousands of new entities."""

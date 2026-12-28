@@ -2,9 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import ifcopenshell
 import ifcopenshell.util.element
+import ifcopenshell.util.placement
 import ifcopenshell.util.system
 import numpy as np
 
@@ -160,6 +162,76 @@ class DuctExportTests(unittest.TestCase):
         self.assertEqual({key: value for key, value in values.items() if key != "id"}, {"System Name": "Supply Air 1", "Width": 1.3})
         self.assertLess(ifcopenshell.util.element.get_pset(level, "MEP_Repair")["Moved Up"], 0)
 
+    def test_grille_without_ports_stays_on_its_duct(self) -> None:
+        answer = self.round_trip(building("IFC4", grille=True, ports=False))
+        self.assertEqual((answer.ok, self.results["ducts"]["summary"]["clashes_after"], self.results["ducts"]["summary"]["offsets"]), (True, 0, 1), answer)
+
+    def test_check_finds_a_duct_that_left_its_grille(self) -> None:
+        """Even if the repair itself had not seen that they touch."""
+        with mock.patch("src.duct_runs.loose_contacts", return_value=frozenset()):
+            answer = self.round_trip(building("IFC4", grille=True, ports=False))
+        self.assertFalse(answer.ok)
+        self.assertTrue(answer.broken)
+
+    def test_insulation_that_stays_behind_is_named(self) -> None:
+        model = building("IFC4")
+        cover = model.add("IfcCovering", "Duct Insulation", (0.5, 0, 2.9), (7, 0, 2.9), 0.25)
+        model.file.createIfcRelCoversBldgElements(model.guid(), model.owner, None, None, next(part for part in model.parts if part.Name.endswith(":2")), [cover])
+        model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+        answer = self.round_trip(model)
+        self.assertEqual(([item.code for item in self.warnings], self.results["ducts"]["summary"]["clashes_after"]), (["PART_LEFT_BEHIND"], 0))
+        self.assertIn(cover.GlobalId, self.warnings[0].text)
+        self.assertTrue(answer.ok, answer)
+
+    def test_tap_in_the_side_of_a_riser(self) -> None:
+        for ports in (True, False):
+            with self.subTest(ports=ports):
+                model = DuctModel("IFC4", ports)
+                riser = model.duct((0, 0, 0), (0, 0, 6))
+                model.join(model.add("IfcFan", "Exhaust Fan:Supply Air", (0, 0, -0.6), (0, 0, 0), 0.3), riser)
+                tap = model.corner((0.2, 0, 2.7), (0.2, 0, 3.1))
+                model.join(tap, model.duct((0.4, 0, 2.9), (7, 0, 2.9)))
+                if ports:
+                    port = model.file.create_entity("IfcDistributionPort", model.guid(), model.owner, "Port", ObjectPlacement=model.file.createIfcLocalPlacement(model.floor, model.axes((200, 0, 2900))), FlowDirection="SOURCEANDSINK")
+                    riser.IsNestedBy[0].RelatedObjects = [*riser.IsNestedBy[0].RelatedObjects, port]
+                    model.file.createIfcRelConnectsPorts(model.guid(), model.owner, None, None, port, model.port_of[tap.id()][0])
+                model.add("IfcBeam", "Beam", (4, -2, 3.09), (4, 2, 3.09), 0.1)
+                model.close()
+                answer = self.round_trip(model)
+                self.assertTrue(answer.ok, answer)
+                self.assertEqual((self.results["ducts"]["summary"]["clashes_after"], self.results["ducts"]["adjusted"]), (0, []))
+
+    def test_pipe_clash_that_goes_with_the_duct_is_not_counted_any_more(self) -> None:
+        model = building("IFC4")
+        model.pipe((2, -1, 3.06), (2, 0.35, 3.06), 0.03)
+        model.pipe((1, 0.35, 3.06), (3, 0.35, 3.06), 0.03)
+        model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+        answer = self.round_trip(model)
+        summary, (place,) = self.results["summary"], self.results["places"]
+        self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["clashes_solved_by_ducts"]), (1, 0, 1))
+        self.assertIn("duct", place["explanation"])
+        self.assertTrue(answer.ok, answer)
+
+    def test_part_that_cuts_two_pieces_of_a_duct_is_counted_once(self) -> None:
+        model = DuctModel("IFC4")
+        ducts = [model.duct((0, 0, 0), (0, 0, 2.7)), model.corner((0, 0, 2.7), (0, 0, 3.1)), model.duct((0.2, 0, 2.9), (11.8, 0, 2.9)), model.corner((12, 0, 3.1), (12, 0, 2.7)), model.duct((12, 0, 2.7), (12, 0, 0))]
+        model.joined(*ducts)
+        f = model.file
+        model.add(model.grille, "Air Grille:Supply", (3, 0, 2.6), (3, 0, 2.75), 0.1)
+        truss = model.add("IfcBeam", "Truss", (1.5, 0, 0), (1.5, 0, 9), 0.05)
+        shape = truss.Representation.Representations[0]
+        post = f.createIfcExtrudedAreaSolid(shape.Items[0].SweptArea, None, shape.Items[0].ExtrudedDirection, 9000.0)
+        turn = ifcopenshell.util.placement.get_axis2placement(truss.ObjectPlacement.RelativePlacement)[:3, :3]
+        post.Position = model.axes(np.linalg.inv(turn) @ np.array([9000.0, 0, 0]))
+        shape.Items = [shape.Items[0], post]
+        for x in (5, 6, 7, 8):
+            model.add("IfcBeam", "Beam", (x, -2, 3.09), (x, 2, 3.09), 0.1)
+        model.close()
+        answer = self.round_trip(model)
+        self.assertGreater(self.results["ducts"]["summary"]["offsets"], 0)
+        self.assertEqual((answer.duct_clashes, answer.expected_duct_clashes), (1, 1))
+        self.assertTrue(answer.ok, answer)
+
     def test_check_finds_what_is_wrong(self) -> None:
         def lift(model) -> None:
             part = next(part for part in model.by_type("IfcDuctSegment") if part.Name.endswith(":2"))
@@ -172,7 +244,16 @@ class DuctExportTests(unittest.TestCase):
         def loosen(model) -> None:
             model.remove(model.by_type("IfcRelConnectsPorts")[0])
 
-        for change, grille in ((lift, False), (lose, True), (loosen, False)):
+        def flip(model) -> None:
+            offset = next(part for part in model.by_type("IfcDuctFitting") if part.Name.startswith("Offset"))
+            points = {point.id(): point for face in offset.Representation.Representations[0].Items[0].Outer.CfsFaces for bound in face.Bounds for point in bound.Bound.Polygon}
+            frame = ifcopenshell.util.placement.get_local_placement(offset.ObjectPlacement)
+            world = np.array([(frame @ [*point.Coordinates, 1])[:3] for point in points.values()])
+            world[:, 2] = world[:, 2].min() + world[:, 2].max() - world[:, 2]
+            for point, place in zip(points.values(), world):
+                point.Coordinates = [float(value) for value in (np.linalg.inv(frame) @ [*place, 1])[:3]]
+
+        for change, grille in ((lift, False), (lose, True), (loosen, False), (flip, True)):
             with self.subTest(change.__name__):
                 self.assertFalse(self.round_trip(building("IFC4", grille=grille), change).ok)
 

@@ -19,8 +19,8 @@ import ifcopenshell.util.system
 import numpy as np
 
 from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, ifc_id, inspect_building, named_parts, outside_pairs
-from .duct_moves import follow, moves_from
-from .duct_runs import read_runs
+from .duct_joints import loose_contacts
+from .duct_moves import changed_ducts
 from .mesh_detours import mesh_gap
 from .mesh_routing import surface_distance
 
@@ -211,11 +211,31 @@ def _box_moved(one: np.ndarray, two: np.ndarray) -> bool:
     return max(np.abs(one.min(axis=(0, 1)) - two.min(axis=(0, 1))).max(), np.abs(one.max(axis=(0, 1)) - two.max(axis=(0, 1))).max()) > MOVED_M
 
 
-def _compare_ducts(original: Report, results: Mapping[str, Any], written: Report) -> tuple[set[str], set[str], list[str], set[str]]:
-    """Changed ducts, new pieces of cut ducts, what differs from the results, and joints that are lost."""
+def _same_surface(one: np.ndarray, two: np.ndarray) -> bool:
+    """Whether the corners of two bodies lie on each other's surface."""
+    if np.abs(np.array([one.min(axis=(0, 1)) - two.min(axis=(0, 1)), one.max(axis=(0, 1)) - two.max(axis=(0, 1))])).max() >= SAME_BOX_M:
+        return False
+    corners = lambda mesh: np.unique(mesh.reshape(-1, 3).round(5), axis=0)
+    return bool(surface_distance(corners(one), two, 0.1).max() < SAME_BOX_M and surface_distance(corners(two), one, 0.1).max() < SAME_BOX_M)
+
+
+def _still_touch(original: Report, written: Report, one: str, two: str, changed: Collection[str], pieces: Mapping[str, Sequence[str]]) -> bool:
+    """Whether two parts still touch, at the same place as before where one of them did not move."""
+    bodies = {name: [written.elements[piece][2] for piece in pieces.get(name, [name]) if piece in written.elements] for name in (one, two)}
+    for stays, other in ((one, two), (two, one)):
+        if stays not in changed:
+            corners = np.unique(original.elements[stays][2].reshape(-1, 3), axis=0)
+            corners = corners[surface_distance(corners, original.elements[other][2], 1.0) <= JOINED_M]
+            if len(corners):
+                return any(surface_distance(corners, body, 1.0).min() <= JOINED_M + SAME_BOX_M for body in bodies[other])
+    return any(mesh_gap(first, second, 2 * JOINED_M) <= JOINED_M + SAME_BOX_M for first in bodies[one] for second in bodies[two])
+
+
+def _compare_ducts(original: Report, results: Mapping[str, Any], written: Report) -> tuple[set[str], dict[str, str], list[str], set[str]]:
+    """Changed ducts, new pieces with the duct they come from, what differs from the results, and joints that are lost."""
     if not (ducts := results.get("ducts")) or not ducts["moved"] and not ducts["adjusted"]:
-        return set(), set(), [], set()
-    expected = follow(original, read_runs(original), moves_from(ducts))
+        return set(), {}, [], set()
+    expected = changed_ducts(original, ducts)
     stated = {item["part_id"] for item in (*ducts["moved"], *ducts["adjusted"])}
     wrong = [f"{name} should have moved, but the results do not say so." if name in expected else f"{name} is reported as moved without a new place." for name in sorted(stated ^ expected.keys())]
     fresh = {name: item for name, item in written.elements.items() if name not in original.elements and written.services.get(name, ("", ""))[1] in ("air", "unknown")}
@@ -226,9 +246,8 @@ def _compare_ducts(original: Report, results: Mapping[str, Any], written: Report
             continue
         pieces[name] = [name]
         left = list(meshes)
-        same = lambda one, two: np.abs(np.array([one.min(axis=(0, 1)) - two.min(axis=(0, 1)), one.max(axis=(0, 1)) - two.max(axis=(0, 1))])).max() < SAME_BOX_M
         for part in (name, *sorted(fresh)):
-            if len(left) and (part == name or part in fresh) and (found := next((n for n, mesh in enumerate(left) if same(mesh, written.elements[part][2])), None)) is not None:
+            if len(left) and (part == name or part in fresh) and (found := next((n for n, mesh in enumerate(left) if _same_surface(mesh, written.elements[part][2])), None)) is not None:
                 left.pop(found)
                 if part != name:
                     fresh.pop(part)
@@ -251,7 +270,10 @@ def _compare_ducts(original: Report, results: Mapping[str, Any], written: Report
                 inner = {part: after.get(part, set()) & set(pieces[name]) for part in pieces[name]}
                 if len(_groups(inner)) > 1:
                     lost.add(name)
-    return set(expected), {part for parts in pieces.values() for part in parts[1:]}, wrong, lost
+    for one, two in loose_contacts(original):  # parts that touch without a stored connection
+        if {one, two} & expected.keys() and not _still_touch(original, written, one, two, expected, pieces):
+            lost |= {one, two}
+    return set(expected), {part: name for name, parts in pieces.items() for part in parts[1:]}, wrong, lost
 
 
 def read_back(original: Report, results: Mapping[str, Any], written: Report, source: Path, folder: Path) -> Readback:
@@ -259,7 +281,7 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     replaced = {name for place in results["places"] for name in place["removed_ids"]}
     moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
     ducts, duct_pieces, wrong_ducts, lost = _compare_ducts(original, results, written)
-    new = new_parts(original, results, written) - duct_pieces
+    new = new_parts(original, results, written) - duct_pieces.keys()
     before, after = _links(original, replaced), _links(written, new)
     broken = _broken(before, after, replaced, moved)
     broken |= _broken(_links(original, replaced, stored_only=True), _links(written, new, stored_only=True), replaced, moved)
@@ -274,8 +296,9 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
             wrong += [f"{name} was not moved to its new place." for name in part["part_ids"] if name in original.elements
                       and (name not in written.elements or _box_moved(original.elements[name][2] @ turn[:, :3].T + turn[:, 3], written.elements[name][2]))]
     found, left = find_clashes(written), results.get("ducts", {}).get("summary", {}).get("clashes_after", 0)
-    air = sum(service == "air" for service, _ in outside_pairs(written, jobs=1, found=found).values()) if "ducts" in results else 0
-    return Readback(len(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_ducts),
+    whole = lambda pairs: len({frozenset(duct_pieces.get(name, name) for name in pair) for pair in pairs})  # the pieces of a cut duct count as one
+    air = whole(pair for pair, (service, _) in outside_pairs(written, jobs=1, found=found).items() if service == "air") if "ducts" in results else 0
+    return Readback(whole(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_ducts),
                     air, left, len(ducts) + len(duct_pieces))
 
 

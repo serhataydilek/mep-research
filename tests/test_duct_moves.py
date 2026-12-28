@@ -193,6 +193,135 @@ class RepairDuctsTests(unittest.TestCase):
             self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["offsets"], result["clashes"]), (0, [], [], []))
 
 
+class NothingIsTornOffTests(unittest.TestCase):
+    """Parts that touch a duct without a stored connection, and parts on the side of an upright duct."""
+
+    def beam(self, ducts, x=3, low=3.1, high=9):
+        ducts.part("beam", "IfcBeam", (x, -1, low), (x + 0.2, 1, high))
+
+    def result(self, ducts):
+        answer = repair_ducts(ducts.report, [], jobs=1)
+        return answer, follow(ducts.report, read_runs(ducts.report), moves_from(answer))
+
+    def height_at(self, meshes, name, x):
+        """How far the level duct moved at one place."""
+        for mesh in meshes.get(name, []):
+            if mesh[..., 0].min() <= x <= mesh[..., 0].max():
+                return round(float(mesh[..., 2].min()) - 2.85, 3)
+        return 0.0
+
+    def test_equipment_at_the_end_of_a_duct_in_another_file(self) -> None:
+        for start in (6.0, 5.9, 6.015):
+            for service in (None, "air", "pressure"):
+                with self.subTest(start=start, service=service):
+                    ducts = Ducts()
+                    ducts.duct("level", (0, 0, 3), (6, 0, 3))
+                    ducts.part("unit", "IfcEnergyConversionDevice", (start, -0.5, 2.5), (7, 0.5, 3.5), service, file="units.ifc")
+                    self.beam(ducts)
+                    answer, meshes = self.result(ducts)
+                    self.assertEqual((answer["summary"]["clashes_before"], answer["summary"]["clashes_after"]), (1, 0))
+                    self.assertEqual(self.height_at(meshes, "level", 5.99), 0.0)
+
+    def test_duct_that_continues_in_another_file(self) -> None:
+        ducts = Ducts()
+        ducts.duct("one", (0, 0, 3), (3, 0, 3))
+        ducts.duct("two", (3, 0, 3), (6, 0, 3), file="more.ifc")
+        self.beam(ducts, 1)
+        _, meshes = self.result(ducts)
+        self.assertEqual((self.height_at(meshes, "one", 2.99), self.height_at(meshes, "two", 3.01)), (0.0, 0.0))
+
+    def test_grille_without_a_connection(self) -> None:
+        for top, file in ((2.85, "ducts.ifc"), (2.85, "grilles.ifc"), (2.87, "grilles.ifc")):
+            with self.subTest(top=top, file=file):
+                ducts = Ducts().between_risers()
+                ducts.part("grille", "IfcFlowTerminal", (1, -0.1, 2.7), (1.2, 0.1, top), "air", file)
+                self.beam(ducts)
+                answer, meshes = self.result(ducts)
+                self.assertEqual([item["element_id"] for item in answer["clashes"]], ["beam"])
+                self.assertEqual(self.height_at(meshes, "level", 1.1), 0.0)
+
+    def test_grille_that_hangs_on_a_hose_does_not_hold_the_duct_above_it(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("grille", "IfcFlowTerminal", (1, -0.1, 2.7), (1.2, 0.1, 2.84), "air")
+        ducts.fitting("boot", (1.1, 0.4, 2.7))
+        ducts.link("grille", "boot")
+        self.assertEqual([end.kind for run in read_runs(ducts.report) for end in run.ends if "level" in run.parts], ["upright", "upright"])
+
+    def test_branch_in_the_side_of_an_upright_duct(self) -> None:
+        for low, high in ((2.1, 9), (0, 1.9)):
+            with self.subTest(low=low):
+                ducts = Ducts()
+                ducts.duct("up", (0, 0, 0), (0, 0, 6))
+                ducts.part("fan", "IfcFlowMovingDevice", (-0.3, -0.3, -0.6), (0.3, 0.3, 0), "air")
+                ducts.duct("level", (0.15, 0, 2), (6, 0, 2))
+                ducts.link("fan", "up", "level")
+                self.beam(ducts, 3, low, high)
+                answer, meshes = self.result(ducts)
+                self.assertEqual((answer["summary"]["clashes_after"], answer["adjusted"]), (0, []))
+                self.assertNotIn("up", meshes)
+
+    def test_upright_duct_does_not_get_shorter_than_what_hangs_on_its_side(self) -> None:
+        for linked in (True, False):
+            with self.subTest(linked=linked):
+                ducts = Ducts().between_risers()
+                ducts.part("grille", "IfcFlowTerminal", (0.15, -0.1, 2.55), (0.2, 0.1, 2.7), "air")
+                if linked:
+                    ducts.link("up", "grille")
+                self.beam(ducts, 3, 3.0)
+                _, meshes = self.result(ducts)
+                self.assertGreaterEqual(round(float(meshes["up"][0][..., 2].max()) if "up" in meshes else 2.85, 3), 2.7)
+
+    def test_another_upright_duct_at_the_same_end_holds_the_run(self) -> None:
+        ducts = Ducts()
+        ducts.duct("low", (0, 0, 0), (0, 0, 2.85))
+        ducts.duct("high", (0, 0, 2.85), (0, 0, 6))
+        ducts.duct("level", (0.15, 0, 2.7), (6, 0, 2.7))
+        ducts.link("low", "high")
+        ducts.link("low", "level")
+        self.beam(ducts, 3, 2.8)
+        _, meshes = self.result(ducts)
+        self.assertNotIn("low", meshes)
+
+    def test_hose_with_two_joints_at_its_near_end(self) -> None:
+        ducts = Ducts().between_risers()
+        self.beam(ducts, 5, 3.1, 3.6)
+        hose = np.concatenate([box_mesh((2, 0.15 + n / 4, 2.9), (2.2, 0.4 + n / 4, 3.1)) for n in range(4)])
+        ducts.report.elements["hose"], ducts.report.services["hose"], ducts.report.file_of["hose"] = ("IfcFlowSegment", "hose", hose), ("IfcFlowSegment", "air", ""), "ducts.ifc"
+        ducts.fitting("grille", (2.1, 1.3, 3.0), kind="IfcFlowTerminal")
+        ducts.part("collar", "IfcFlowFitting", (1.95, 0.15, 2.85), (2.25, 0.2, 3.15), "air")
+        ducts.link("level", "collar", "hose", "grille")
+        ducts.link("level", "hose")
+        _, meshes = self.result(ducts)
+        far = meshes["hose"][0][np.isclose(meshes["hose"][0][..., 1], 1.15)] if "hose" in meshes else np.array([[0, 0, 2.9]])
+        self.assertAlmostEqual(float(far[:, 2].min()), 2.9)
+
+    def test_duct_that_touches_a_ceiling_stays_on_its_side(self) -> None:
+        for low, high in ((2.83, 2.87), (2.80, 2.84), (2.80, 2.851)):
+            with self.subTest(low=low, high=high):
+                ducts = Ducts().between_risers()
+                self.beam(ducts)
+                ducts.part("ceiling", "IfcCovering", (0.5, -5, low), (5.5, 5, high))
+                answer, meshes = self.result(ducts)
+                self.assertGreaterEqual(min([float(mesh[..., 2].min()) for mesh in meshes.get("level", [])], default=2.85), 2.84)
+                self.assertTrue(answer["clashes"][0]["reason"])
+
+    def test_insulation_around_a_duct_is_no_ceiling(self) -> None:
+        ducts = Ducts().between_risers()
+        self.beam(ducts)
+        ducts.report.elements["insulation"] = "IfcCovering", "Duct Insulation", np.concatenate([box_mesh((0.15, -0.2, 2.8), (5.85, 0.2, 3.2)), box_mesh((0.15, -0.15, 2.85), (5.85, 0.15, 3.15))[:, ::-1]])
+        ducts.report.file_of["insulation"] = "ducts.ifc"
+        answer, meshes = self.result(ducts)
+        self.assertEqual((answer["summary"]["clashes_after"], answer["summary"]["largest_move_m"]), (0, 0.075))
+
+    def test_clash_of_a_duct_and_a_drain_belongs_to_the_duct(self) -> None:
+        for name in ("a drain", "z drain"):
+            with self.subTest(name):
+                ducts = Ducts().between_risers()
+                ducts.part(name, "IfcFlowSegment", (3, -1, 3.1), (3.1, 1, 3.2), "drain", file="pipes.ifc")
+                answer, _ = self.result(ducts)
+                self.assertEqual((answer["summary"]["clashes_before"], answer["summary"]["clashes_after"]), (1, 0))
+
+
 class DuctPageTests(unittest.TestCase):
     def test_page_shows_moved_ducts_at_both_places(self) -> None:
         ducts = Ducts().between_risers()

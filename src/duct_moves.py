@@ -16,7 +16,8 @@ from typing import Any
 import numpy as np
 
 from .building_repair import Pair, Report, _neighbours, describe, outside_pairs, surface_clashes
-from .duct_runs import NEVER_STOPS, Heights, Moves, Offset, Run, RunPolicy, Stretch, between, hose_ends, joint_on, read_runs, search
+from .duct_joints import between, heights_on, insulation, joint_on
+from .duct_runs import NEVER_STOPS, Heights, Moves, Offset, Run, RunPolicy, Stretch, at_far_end, hose_ends, read_runs, search
 from .ifc_network import Straight
 from .mesh_detours import moved, tube_mesh
 
@@ -149,19 +150,14 @@ def followers(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, tu
     for part, ends in ends_of.items():
         ends.sort()
         if kinds[part] == "upright":
-            middle = _middle(report, part)
-            top = next((height for at, height in ends if _middle(report, at) > middle), 0.0)
-            bottom = next((height for at, height in ends if _middle(report, at) <= middle), 0.0)
+            on_top = lambda at: heights_on(report, part, at)[0] == "top"
         else:
-            bottom, top = ends[0][1], next((height for at, height in ends if at != ends[0][0]), 0.0)
+            on_top = lambda at: at_far_end(report, part, ends[0][0], at)
+        top = next((height for at, height in ends if on_top(at)), 0.0)
+        bottom = next((height for at, height in ends if not on_top(at)), 0.0)
         if bottom or top:
             found[part] = kinds[part], bottom, top
     return found
-
-
-def _middle(report: Report, part: str) -> float:
-    z = report.elements[part][2][..., 2]
-    return float(z.min() + z.max()) / 2
 
 
 def _contacts(report: Report, pieces: Mapping[str, np.ndarray], everything: Mapping[str, np.ndarray], jobs: int) -> set[Pair]:
@@ -192,7 +188,8 @@ def new_clashes(report: Report, meshes: Meshes, *, jobs: int = 4) -> set[Pair]:
     others = {f"{name}/": item[2] for name, item in report.elements.items() if name not in meshes and not item[0].startswith(NEVER_STOPS)}
     after = {tuple(sorted(pair)) if set(pair) <= set(meshes) else pair for pair in _contacts(report, pieces, {**others, **pieces}, jobs)}
     before = lambda one, two: surface_clashes({one: report.elements[one][2]}, {two: report.elements[two][2]}, report.straights)
-    return {pair for pair in after if not before(*pair)}
+    own = insulation(report)
+    return {pair for pair in after if pair not in own and not before(*pair)}
 
 
 def _still_there(report: Report, clashes: Collection[Pair], meshes: Meshes) -> set[Pair]:
@@ -276,6 +273,11 @@ def repair_ducts(report: Report, places: Sequence[Mapping[str, Any]], clashes: M
         "clashes": [{"part_id": pair[0], "element_id": pair[1], "class": report.elements[pair[1]][0], "position_m": list(place), "reason": reason, "explanation": explain(reason, blocked, after, policy) if reason else ""}
                     for pair, place in sorted(clashes.items()) for reason, blocked in [result.left.get(pair, ("", ()))]],
     }
+
+
+def changed_ducts(report: Report, ducts: Mapping[str, Any]) -> dict[str, list[np.ndarray]]:
+    """The new shape of every duct that the results change."""
+    return follow(report, read_runs(report), moves_from(ducts)) if ducts["moved"] else {}
 
 
 def moves_from(ducts: Mapping[str, Any]) -> Moves:

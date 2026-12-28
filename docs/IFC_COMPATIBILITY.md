@@ -29,7 +29,10 @@ and is still treated as an obstacle.
 - **Ducts:** a run of ducts moves up or down, up to 0.6 m, as a whole or only for a stretch between two bends of at most
   45°. Upright ducts get longer or shorter and flexible ones follow. Grilles, fans and other equipment stay where they
   are. A duct never passes through a ceiling, slab or roof. Pipes are repaired first, and ducts respect their new places.
-  Every new shape is checked against all other parts, and a move that would cause a new clash is not made.
+  Every new shape is checked against all other parts except walls and what is joined to it, and a move that would cause
+  a new clash is not made. A duct that touches a grille, a unit or another duct counts as joined to it there, even if
+  no file says so. A run that ends in the side of an upright duct keeps its height at that end.
+- **Clashes of ducts and drains** belong to the duct, because drains are never moved.
 - **Duct clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
 - **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
 - **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or
@@ -48,7 +51,8 @@ and is still treated as an obstacle.
 - **Pipes with a socket** (Infra-Plumbing) are reported as not straight, because their width changes.
 - **Flexible ducts** and bent conduits are not understood as straight pieces. A flexible duct can still follow its ends.
 - **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
-  walls do not stop a duct. Hangers, insulation, pressure loss and the height of the room have to be checked by hand.
+  walls do not stop a duct. Hangers, pressure loss and the height of the room have to be checked by hand.
+  Insulation stays at its old place, and the program names it.
 - **Duct clashes come from one building.** Only the clinic has ducts that cut into the structure or into other services.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
@@ -90,7 +94,7 @@ files are not changed. Files without repairs are copied.
 - **Ducts:** a moved duct keeps its id. An upright duct gets a new length and a hose a new shape. Where a duct changes its
   height, its longest piece keeps the id, the other pieces are new, and each change of height is one new fitting with
   both bends. `MEP_Repair` says how far each part moved. Heights and lengths that are not true any more are removed.
-  The check compares every moved duct with the results, and counts the duct clashes of the written files again.
+  The check compares the surface of every moved duct with the results, looks whether ducts still touch what they touched, and counts the duct clashes of the written files again.
 - **Second program:** with `--web-ifc path/to/node_modules/web-ifc` the files are also opened in
   [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every file
   must open, and every new part must be at the same place there.

@@ -16,6 +16,7 @@ from typing import Literal
 import numpy as np
 
 from .building_repair import Pair, Report, _neighbours, surface_clashes
+from .duct_joints import between, heights_on, insulation, joint_on, loose_contacts
 from .height_search import improve, lowest, retry
 from .ifc_network import Straight
 from .mesh_routing import inside_mesh
@@ -40,6 +41,7 @@ class RunEnd:
     part: str  # the part that does not belong to the run
     kind: EndKind
     at: str  # the part of the run that it is joined to
+    room_m: float = np.inf  # how much shorter an upright duct can get at this end before something on its side is in the way
 
 
 @dataclass(frozen=True)
@@ -110,6 +112,23 @@ def read_runs(report: Report) -> list[Run]:
     rigid = ducts - kinds.keys()
     joined = _neighbours((link.first, link.second) for link in report.links)
     unsure = _neighbours((link.first, link.second) for link in report.uncertain)
+    loose = _neighbours(loose_contacts(report))
+
+    def end(other: str, at: str) -> RunEnd:
+        """An upright duct can only follow at its ends, and only if nothing else is fixed there."""
+        kind = kinds.get(other, "fixed")
+        if kind != "upright":
+            return RunEnd(other, kind, at)
+        side, _, _ = heights_on(report, other, at)
+        room, top, bottom = np.inf, report.elements[other][2][..., 2].max(), report.elements[other][2][..., 2].min()
+        for more in (joined.get(other, set()) | unsure.get(other, set()) | loose.get(other, set())) & report.elements.keys() - {at}:
+            there, low, high = heights_on(report, other, more)
+            if side == "side" or there == side and (more not in rigid or more not in joined.get(other, ())):
+                return RunEnd(other, "fixed", at)
+            if there == "side":
+                room = min(room, float(top - high if side == "top" else low - bottom))
+        return RunEnd(other, "fixed", at) if side == "side" else RunEnd(other, kind, at, max(room, 0.0))
+
     runs, seen = [], set()
     for first in sorted(rigid):
         if first in seen:
@@ -120,8 +139,8 @@ def read_runs(report: Report) -> list[Run]:
                 parts.add(name)
                 todo += joined.get(name, set()) & rigid
         seen |= parts
-        ends = {RunEnd(other, kinds.get(other, "fixed"), name) for name in parts for other in joined.get(name, set()) - rigid}
-        ends |= {RunEnd(other, "fixed", name) for name in parts for other in unsure.get(name, set()) - parts}
+        ends = {end(other, name) for name in parts for other in joined.get(name, set()) - rigid}
+        ends |= {RunEnd(other, "fixed", name) for name in parts for other in (unsure.get(name, set()) | loose.get(name, set())) - parts}
         runs.append(Run(frozenset(parts), tuple(sorted(ends, key=lambda end: (end.part, end.at, end.kind)))))
     return runs
 
@@ -218,18 +237,6 @@ def offset_size(rise: float, depth: float) -> tuple[float, float]:
     return float(rise / np.tan(angle) + 2 * depth * np.tan(angle / 2)), float(angle)
 
 
-def joint_on(report: Report, part: str, other: str) -> tuple[float, float]:
-    """Where along a straight part another one is joined to it."""
-    line = report.straights[part]
-    start, along = np.array(line.start), np.subtract(line.end, line.start)
-    length = float(np.linalg.norm(along))
-    points = np.unique(report.elements[other][2].reshape(-1, 3), axis=0) if other in report.elements else start[None]
-    mesh = report.elements[part][2].reshape(-1, 3)
-    beside = np.maximum(mesh.min(axis=0) - points, points - mesh.max(axis=0)).max(axis=1)
-    at = (points[beside <= max(0.05, float(beside.min()) + 0.01)] - start) @ along / length
-    return float(np.clip(at.min(), 0, length)), float(np.clip(at.max(), 0, length))
-
-
 def hose_ends(report: Report, hose: str, first: str) -> tuple[np.ndarray, np.ndarray]:
     """The middle of a flexible duct where it joins the first part, and at its other end."""
     points = np.unique(report.elements[hose][2].reshape(-1, 3), axis=0)
@@ -243,6 +250,15 @@ def hose_ends(report: Report, hose: str, first: str) -> tuple[np.ndarray, np.nda
         away = np.linalg.norm(points - found[0], axis=1)
         found.append(points[away >= away.max() - 0.05].mean(axis=0))
     return found[0], max(found[1:], key=lambda point: float(np.linalg.norm(point - found[0])))
+
+
+def at_far_end(report: Report, hose: str, first: str, other: str) -> bool:
+    """Whether a part is joined to the end of a flexible duct that is away from the first part."""
+    if other == first:
+        return False
+    near, far = hose_ends(report, hose, first)
+    points = report.elements[other][2].reshape(-1, 3)
+    return bool(np.linalg.norm(points - far, axis=1).min() < np.linalg.norm(points - near, axis=1).min())
 
 
 def _depth(line: Straight) -> float:
@@ -284,12 +300,16 @@ class Heights:
         self.by_difference = index[:, None] - index[None] + 2 * self.steps
         self.known = {frozenset(pair) for pair in clashes}
         self.cut: dict[Pair, bool] = {}
+        self.insulation = insulation(report)
         self.joined = _neighbours((link.first, link.second) for link in [*report.links, *report.uncertain])
         elements = self.report.elements
         self.names = np.array(sorted(name for name, item in elements.items() if not item[0].startswith(NEVER_STOPS)))
         self.low = np.array([elements[name][2].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.high = np.array([elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.rigid = {name for run in runs for name in run.parts}
+        self.held_at: dict[str, set[str]] = defaultdict(set)  # what touches a part and stays
+        for end in (end for run in runs for end in run.ends):
+            self.held_at[end.at].add(end.part)
         self._cut()
         self.alone = np.zeros((len(self.run_of), len(self.shifts)))
         self.pairs: dict[tuple[int, int], np.ndarray] = {}
@@ -305,7 +325,7 @@ class Heights:
         if line is None or not self.policy.offsets or self.report.services[part][0] != "IfcFlowSegment" or abs(line.end[2] - line.start[2]) > 0.002:
             return []
         (rise, kind), length = division, float(np.linalg.norm(np.subtract(line.end, line.start)))
-        taken = sorted([(0.0, 0.0), (length, length), *(joint_on(self.report, part, other) for other in self.joined.get(part, ()))])
+        taken = sorted([(0.0, 0.0), (length, length), *(joint_on(self.report, part, other) for other in self.joined.get(part, set()) | self.held_at[part])])
         free, reached = [], 0.0
         usual, least = offset_size(rise, _depth(line))[0], offset_size(self.policy.step_m, _depth(line))[0]
         taken = sorted([*taken, *(item for item in self._obstacles(part, line, kind) if kind == "all" or item[1] - item[0] < 0.5)])
@@ -394,7 +414,7 @@ class Heights:
         return float(heights.min()), float(heights.max())
 
     def _hold(self) -> None:
-        ends: dict[str, list[tuple[int, bool]]] = defaultdict(list)
+        ends: dict[str, list[tuple[int, bool]]] = defaultdict(list)  # nodes with whether they are at the upper or far end
         kinds = {}
         self.end_at: dict[str, str] = {}
         self.follower: dict[str, set[int]] = defaultdict(set)  # nodes that an upright or flexible duct follows
@@ -407,7 +427,11 @@ class Heights:
                 kinds[end.part] = end.kind
                 self.end_at.setdefault(end.part, end.at)
                 self.follower[end.part].add(node)
-                on_top = sum(self._reach(end.at)) > sum(self._reach(end.part))
+                if end.kind == "upright":
+                    on_top = heights_on(self.report, end.part, end.at)[0] == "top"
+                    self.alone[node, (self.shifts if on_top else -self.shifts) < -end.room_m - 1e-6] = IMPOSSIBLE
+                else:
+                    on_top = at_far_end(self.report, end.part, self.end_at[end.part], end.at)
                 if (node, on_top) not in ends[end.part]:
                     ends[end.part].append((node, on_top))
         for name, nodes in ends.items():
@@ -415,18 +439,18 @@ class Heights:
             if kinds[name] == "flexible":
                 one, two = hose_ends(self.report, name, self.end_at[name])
                 limit = 0.5 * float(np.linalg.norm(two - one))
-                bad = lambda change, same: np.abs(change) > limit
+                bad = lambda change, same: change != 0 if same else np.abs(change) > limit
             else:
                 bad = lambda change, same: change != 0 if same else (high - low + change < self.policy.shortest_upright_m - 1e-6) & (change < -1e-9)
                 for node, on_top in nodes:
                     self.alone[node] += NEW_CLASH * self._grows_into(name, on_top)
-            if len(nodes) == 1:
-                node, on_top = nodes[0]
-                self.alone[node] += IMPOSSIBLE * bad(self.shifts if on_top else -self.shifts, False)
+            if len({on_top for _, on_top in nodes}) == 1:  # the other end stays
+                for node, on_top in nodes:
+                    self.alone[node] += IMPOSSIBLE * bad(self.shifts if on_top else -self.shifts, False)
             for index, (one, first) in enumerate(nodes):
                 for two, second in nodes[index + 1:]:
                     change = self.differences if first else -self.differences
-                    self._pair(one, two, (IMPOSSIBLE * bad(change, first == second and kinds[name] == "upright"))[self.by_difference])
+                    self._pair(one, two, (IMPOSSIBLE * bad(change, first == second))[self.by_difference])
         for zone in self.zones:
             depth = _depth(self.report.straights[zone.part])
             rise = np.abs(self.shifts[:, None] - self.shifts[None])
@@ -473,11 +497,20 @@ class Heights:
                 blocked = blocked_shifts(cell.mesh, other, 0.0)
             for low, high in blocked:
                 if self.report.elements[name][0].startswith(NOT_BEYOND):
-                    low, high = -np.inf if high <= 0 else low, np.inf if low >= 0 else high
+                    low, high = self._closed(cell, name, low, high)
                 cost[(shifts > low + 1e-6) & (shifts < high - 1e-6)] = 1 if known else price
         if not known:
             cost[np.abs(shifts) < 1e-9] = 0
         return cost
+
+    def _closed(self, cell: _Cell, name: str, low: float, high: float) -> tuple[float, float]:
+        """A ceiling or slab blocks everything beyond it, also when the duct touches it already."""
+        if high <= 0 or low >= 0:
+            return (-np.inf, high) if high <= 0 else (low, np.inf)
+        height = float(np.ptp(cell.mesh[..., 2]))
+        if low < -height and high > height:  # it reaches above and below the duct: a covering on a wall, or a slab around the duct
+            return (low, high) if self.report.elements[name][0].startswith("IfcCovering") else (-np.inf, np.inf)
+        return (low, np.inf) if low + high > 0 else (-np.inf, high)
 
     def _cuts(self, part: str, other: str) -> bool:
         if (part, other) not in self.cut:
@@ -505,7 +538,7 @@ class Heights:
 
     def _near(self, cell: _Cell) -> list[str]:
         left_out = {cell.part, *self.joined.get(cell.part, ()), *(end.part for end in self.runs[self.run_of[cell.node]].ends if end.kind != "fixed")}
-        return [name for name in self._around(cell.mesh) if name not in left_out]
+        return [name for name in self._around(cell.mesh) if name not in left_out and (cell.part, name) not in self.insulation]
 
     # -- search
 
@@ -589,14 +622,6 @@ class Heights:
             if any(stretch.height_m for stretch in joined):
                 stretches[part] = tuple(joined)
         return Moves(stretches, tuple(offsets))
-
-
-def between(mesh: np.ndarray, line: Straight, start: float, end: float) -> np.ndarray:
-    """The part of a straight duct between two places on its line."""
-    along = np.subtract(line.end, line.start)
-    along = along / np.linalg.norm(along)
-    at = (mesh - np.array(line.start)) @ along
-    return mesh + (np.clip(at, start, end) - at)[..., None] * along
 
 
 def run_groups(count: int, near: Collection[tuple[int, int]]) -> list[int]:
