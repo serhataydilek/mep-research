@@ -139,7 +139,7 @@ delete `src/clinic_coordination.py` after moving its functions; move its tests; 
 - [x] **Step 2: Move the code,** then run the clinic with its settings file. Expected: 233, 72 and 91 of 126, as before.
 - [x] **Step 3: Run DigitalHub and Duplex** without a settings file. Expected for DigitalHub: heating pipes against ducts 0 clashes, against sanitary fixtures 4.
 - [x] **Step 4: Build the 3D page** for all three and check each in Chromium at 1280 and 390 px: no console errors.
-- [ ] **Step 5: Run the full test suite and commit** `Run the clash repair on any building`.
+- [x] **Step 5: Run the full test suite and commit** `Run the clash repair on any building`.
 
 ### Task 6: Compatibility table
 
@@ -150,4 +150,10 @@ delete `src/clinic_coordination.py` after moving its functions; move its tests; 
   unknown services, clashes before and after, limits found.
 - [x] **Step 3: Add two freely licensed models** from programs other than Revit, with source, licence and checksum. If none can be found,
   say so in the document and ask the project owner for files.
-- [ ] **Step 4: Run the full test suite and commit** `Publish the IFC compatibility table`.
+- [x] **Step 4: Run the full test suite and commit** `Publish the IFC compatibility table`.
+
+## Result (2026-12-28)
+
+All six tasks are done. The new program first gave the clinic result of 233, 72 and 91 of 126 exactly. A review
+then found that parts lying completely inside a footing or duct were missed. They are counted now, so the clinic
+result is 281 clashes before, 99 after, and 89 of 140 places repaired. See `docs/IFC_COMPATIBILITY.md` for all buildings.

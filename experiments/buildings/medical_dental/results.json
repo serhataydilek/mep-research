@@ -7,7 +7,7 @@
     "links": {},
     "parts": 2467,
     "parts_ignored": 0,
-    "program": "Autodesk Revit Architecture 2011 2011",
+    "program": "Autodesk Revit Architecture 2011",
     "schema": "IFC2X3",
     "segments": 0,
     "segments_not_read": {},
@@ -20,7 +20,7 @@
     "links": {},
     "parts": 2118,
     "parts_ignored": 2,
-    "program": "Autodesk Revit 2013 2013",
+    "program": "Autodesk Revit 2013",
     "schema": "IFC2X3",
     "segments": 0,
     "segments_not_read": {},
@@ -35,7 +35,7 @@
     },
     "parts": 3704,
     "parts_ignored": 0,
-    "program": "Autodesk Revit MEP 2013 2013",
+    "program": "Autodesk Revit MEP 2013",
     "schema": "IFC2X3",
     "segments": 1548,
     "segments_not_read": {
@@ -56,7 +56,7 @@
     },
     "parts": 6587,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2013 2013",
+    "program": "Autodesk Revit 2013",
     "schema": "IFC2X3",
     "segments": 2893,
     "segments_not_read": {
@@ -76,7 +76,7 @@
     "links": {},
     "parts": 1078,
     "parts_ignored": 0,
-    "program": "Autodesk Revit Architecture 2011 2011",
+    "program": "Autodesk Revit Architecture 2011",
     "schema": "IFC2X3",
     "segments": 0,
     "segments_not_read": {},
@@ -89,6 +89,11 @@
  },
  "dataset": "Medical-Dental Clinic",
  "findings": [
+  {
+   "code": "SHAPES_MISSING",
+   "level": "warning",
+   "text": "The shapes of some parts of Clinic_Architectural.ifc cannot be built, so these parts are not checked: 1 IfcMember."
+  },
   {
    "code": "DUPLICATE_PARTS",
    "level": "warning",
@@ -110,12 +115,423 @@
    "text": "9 rectangular ducts do not show in which direction they run."
   },
   {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 36 places parts look joined, but the files do not say so. These parts stay in place."
+  },
+  {
    "code": "LINKS_FROM_GEOMETRY",
    "level": "info",
    "text": "14 of 10235 links between parts are not stored in the files and were read from positions."
   }
  ],
  "places": [
+  {
+   "clashing_ids": [
+    "0JOJOcXlH7qgd$uUgrFX99",
+    "0JOJOcXlH7qgd$uUgrFXEf",
+    "0JOJOcXlH7qgd$uUgrFXEg",
+    "0JOJOcXlH7qgd$uUgrFXEj",
+    "0JOJOcXlH7qgd$uUgrFXEl",
+    "0JOJOcXlH7qgd$uUgrFXFG",
+    "0JOJOcXlH7qgd$uUgrFXFN",
+    "0JOJOcXlH7qgd$uUgrFXFT",
+    "2IOF7Zv$b9uevTdq375160",
+    "2IOF7Zv$b9uevTdq37517K",
+    "2qP2gQMUjBpxic1dRcuKeC",
+    "2qP2gQMUjBpxic1dRcuKg9",
+    "2qP2gQMUjBpxic1dRcuKgK",
+    "2qP2gQMUjBpxic1dRcuKgL",
+    "2qP2gQMUjBpxic1dRcuKgN",
+    "2qP2gQMUjBpxic1dRcuKgP",
+    "2qP2gQMUjBpxic1dRcuKgU",
+    "2qP2gQMUjBpxic1dRcuKgV",
+    "2qP2gQMUjBpxic1dRcuKly",
+    "2qP2gQMUjBpxic1dRcuKlz"
+   ],
+   "clearance_m": 0.025,
+   "kept_pipes": [
+    {
+     "points_m": [
+      [
+       -32.45373,
+       43.95334,
+       3.22
+      ],
+      [
+       -32.45373,
+       45.06478,
+       3.22
+      ]
+     ],
+     "radius_m": 0.00953
+    },
+    {
+     "points_m": [
+      [
+       -21.00917,
+       45.79587,
+       3.22
+      ],
+      [
+       -18.7679,
+       45.79587,
+       3.22
+      ]
+     ],
+     "radius_m": 0.00953
+    },
+    {
+     "points_m": [
+      [
+       -38.43869,
+       45.79587,
+       3.22
+      ],
+      [
+       -36.38485,
+       45.79587,
+       3.22
+      ]
+     ],
+     "radius_m": 0.00953
+    }
+   ],
+   "minimum_gap_m": 0.04456,
+   "new_pipes": [
+    {
+     "points_m": [
+      [
+       -36.38485,
+       45.79587,
+       3.22
+      ],
+      [
+       -36.01604,
+       45.79587,
+       3.22
+      ],
+      [
+       -36.01604,
+       45.79587,
+       3.42
+      ],
+      [
+       -21.12818,
+       45.79587,
+       3.42
+      ],
+      [
+       -21.12818,
+       45.79587,
+       3.22
+      ],
+      [
+       -21.00917,
+       45.79587,
+       3.22
+      ]
+     ],
+     "radius_m": 0.00953
+    },
+    {
+     "points_m": [
+      [
+       -32.45373,
+       45.06478,
+       3.22
+      ],
+      [
+       -32.45373,
+       45.42556,
+       3.22
+      ],
+      [
+       -32.45373,
+       45.42556,
+       3.42
+      ],
+      [
+       -32.52547,
+       45.42556,
+       3.42
+      ],
+      [
+       -32.52547,
+       45.78635,
+       3.42
+      ],
+      [
+       -32.52547,
+       45.79587,
+       3.42
+      ]
+     ],
+     "radius_m": 0.00953
+    }
+   ],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFX99",
+     "position_m": [
+      -27.031,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXEf",
+     "position_m": [
+      -23.25,
+      45.807,
+      3.223
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXEg",
+     "position_m": [
+      -23.268,
+      45.796,
+      3.195
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXEj",
+     "position_m": [
+      -23.993,
+      45.807,
+      3.187
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXEl",
+     "position_m": [
+      -23.265,
+      45.785,
+      3.187
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXFG",
+     "position_m": [
+      -23.99,
+      45.796,
+      3.195
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXFN",
+     "position_m": [
+      -24.007,
+      45.785,
+      3.223
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "0JOJOcXlH7qgd$uUgrFXFT",
+     "position_m": [
+      -23.629,
+      45.796,
+      3.17
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2IOF7Zv$b9uevTdq375160",
+     "position_m": [
+      -32.454,
+      45.508,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2IOF7Zv$b9uevTdq37517K",
+     "position_m": [
+      -21.645,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowFitting",
+     "element_id": "28YHm_uEPF$w9_7O_8K2zM",
+     "part_id": "2IOF7Zv$b9uevTdq37517K",
+     "position_m": [
+      -21.575,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKeC",
+     "position_m": [
+      -31.625,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKg9",
+     "position_m": [
+      -30.805,
+      45.807,
+      3.137
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgK",
+     "position_m": [
+      -30.072,
+      45.796,
+      3.17
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgL",
+     "position_m": [
+      -30.054,
+      45.807,
+      3.223
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgN",
+     "position_m": [
+      -30.069,
+      45.785,
+      3.137
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgP",
+     "position_m": [
+      -30.437,
+      45.796,
+      3.12
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgU",
+     "position_m": [
+      -30.802,
+      45.796,
+      3.17
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKgV",
+     "position_m": [
+      -30.82,
+      45.785,
+      3.223
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKly",
+     "position_m": [
+      -32.478,
+      45.793,
+      3.209
+     ]
+    },
+    {
+     "class": "IfcFlowFitting",
+     "element_id": "28YHm_uEPF$w9_7O_8K20$",
+     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
+     "position_m": [
+      -35.54,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22M",
+     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
+     "position_m": [
+      -35.754,
+      45.796,
+      3.22
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K22O",
+     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
+     "position_m": [
+      -35.499,
+      45.796,
+      3.22
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 0,
+   "reasons": [],
+   "removed_ids": [
+    "0JOJOcXlH7qgd$uUgrFX99",
+    "0JOJOcXlH7qgd$uUgrFXEf",
+    "0JOJOcXlH7qgd$uUgrFXEg",
+    "0JOJOcXlH7qgd$uUgrFXEj",
+    "0JOJOcXlH7qgd$uUgrFXEl",
+    "0JOJOcXlH7qgd$uUgrFXFG",
+    "0JOJOcXlH7qgd$uUgrFXFN",
+    "0JOJOcXlH7qgd$uUgrFXFT",
+    "2IOF7Zv$b9uevTdq375160",
+    "2IOF7Zv$b9uevTdq37517K",
+    "2qP2gQMUjBpxic1dRcuKeC",
+    "2qP2gQMUjBpxic1dRcuKg9",
+    "2qP2gQMUjBpxic1dRcuKgK",
+    "2qP2gQMUjBpxic1dRcuKgL",
+    "2qP2gQMUjBpxic1dRcuKgN",
+    "2qP2gQMUjBpxic1dRcuKgP",
+    "2qP2gQMUjBpxic1dRcuKgU",
+    "2qP2gQMUjBpxic1dRcuKgV",
+    "2qP2gQMUjBpxic1dRcuKly",
+    "2qP2gQMUjBpxic1dRcuKlz"
+   ],
+   "services": [
+    "Hot Water"
+   ],
+   "status": "CLEARED"
+  },
   {
    "clashing_ids": [
     "0Jzn6t_8v2DhC9kNhL9lBr"
@@ -210,7 +626,7 @@
      "length_m": 0.1193
     }
    ],
-   "place_id": 0,
+   "place_id": 1,
    "reasons": [],
    "removed_ids": [
     "0Jzn6t_8v2DhC9kNhL9lBr"
@@ -392,7 +808,7 @@
      "length_m": 0.1446
     }
    ],
-   "place_id": 1,
+   "place_id": 2,
    "reasons": [],
    "removed_ids": [
     "0Jzn6t_8v2DhC9kNhL9lCX",
@@ -588,7 +1004,7 @@
      "length_m": 0.1446
     }
    ],
-   "place_id": 2,
+   "place_id": 3,
    "reasons": [],
    "removed_ids": [
     "0Jzn6t_8v2DhC9kNhL9lKC",
@@ -710,7 +1126,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 3,
+   "place_id": 4,
    "reasons": [],
    "removed_ids": [
     "0Jzn6t_8v2DhC9kNhL9luh",
@@ -849,7 +1265,7 @@
      "length_m": 0.1443
     }
    ],
-   "place_id": 4,
+   "place_id": 5,
    "reasons": [],
    "removed_ids": [
     "0M0YHhVDj40gGGHX5yD4g8",
@@ -943,7 +1359,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 5,
+   "place_id": 6,
    "reasons": [],
    "removed_ids": [
     "0Rj85J29L55uI7dAt1JRil",
@@ -1046,7 +1462,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 6,
+   "place_id": 7,
    "reasons": [],
    "removed_ids": [
     "0Rj85J29L55uI7dAt1JRjw"
@@ -1129,7 +1545,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 7,
+   "place_id": 8,
    "reasons": [],
    "removed_ids": [
     "0Y1xTXHQHEUP8N$pZpAi8R"
@@ -1142,6 +1558,7 @@
   {
    "clashing_ids": [
     "0Y1xTXHQHEUP8N$pZpAi8R",
+    "0Y1xTXHQHEUP8N$pZpAi9K",
     "1rIhm_6sT4EP_dP2PR8usD"
    ],
    "clearance_m": 0.025,
@@ -1234,6 +1651,16 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF3e",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAi9K",
+     "position_m": [
+      -47.658,
+      18.052,
+      -0.565
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF3e",
      "part_id": "1rIhm_6sT4EP_dP2PR8usD",
      "position_m": [
       -48.0,
@@ -1243,7 +1670,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 8,
+   "place_id": 9,
    "reasons": [],
    "removed_ids": [
     "0Y1xTXHQHEUP8N$pZpAi8R",
@@ -1338,7 +1765,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 9,
+   "place_id": 10,
    "reasons": [],
    "removed_ids": [
     "0p$kzMfPn4OOKfrOm7KAPr",
@@ -1438,7 +1865,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 10,
+   "place_id": 11,
    "reasons": [],
    "removed_ids": [
     "0qrK4Jv$TEOO$n4y5JPgFN"
@@ -1542,7 +1969,7 @@
      "length_m": 0.0948
     }
    ],
-   "place_id": 11,
+   "place_id": 12,
    "reasons": [],
    "removed_ids": [
     "12YtnfBhn16eH6_7erGtSW",
@@ -1669,7 +2096,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 12,
+   "place_id": 13,
    "reasons": [],
    "removed_ids": [
     "12YtnfBhn16eH6_7erGtev",
@@ -1764,7 +2191,7 @@
      "length_m": 0.1146
     }
    ],
-   "place_id": 13,
+   "place_id": 14,
    "reasons": [],
    "removed_ids": [
     "0OikU$_vDCwPcQCV$wweXf",
@@ -1881,7 +2308,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 14,
+   "place_id": 15,
    "reasons": [],
    "removed_ids": [
     "1De0jo1SrBzPBaAVhmk461",
@@ -1981,7 +2408,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 15,
+   "place_id": 16,
    "reasons": [],
    "removed_ids": [
     "1Gr5pCPCDBK80TlQFtvMgi"
@@ -2115,7 +2542,7 @@
      "length_m": 0.0946
     }
    ],
-   "place_id": 16,
+   "place_id": 17,
    "reasons": [],
    "removed_ids": [
     "1Gr5pCPCDBK80TlQFtvMnG",
@@ -2219,7 +2646,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 17,
+   "place_id": 18,
    "reasons": [],
    "removed_ids": [
     "1Gr5pCPCDBK80TlQFtvMrR"
@@ -2591,7 +3018,7 @@
      "length_m": 0.1438
     }
    ],
-   "place_id": 18,
+   "place_id": 19,
    "reasons": [],
    "removed_ids": [
     "1Hu6LujXzFMwiInI4Zr21A",
@@ -2706,7 +3133,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 19,
+   "place_id": 20,
    "reasons": [],
    "removed_ids": [
     "1PsOyHCkD0UhEhAgc1yEKA",
@@ -2806,7 +3233,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 20,
+   "place_id": 21,
    "reasons": [],
    "removed_ids": [
     "1U_lj70KzCFA1L0btltUv_"
@@ -2889,7 +3316,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 21,
+   "place_id": 22,
    "reasons": [],
    "removed_ids": [
     "1U_lj70KzCFA1L0btltUv_"
@@ -2992,7 +3419,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 22,
+   "place_id": 23,
    "reasons": [],
    "removed_ids": [
     "1U_lj70KzCFA1L0btltUvh",
@@ -3094,7 +3521,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 23,
+   "place_id": 24,
    "reasons": [],
    "removed_ids": [
     "1cfGSXJYX07OrhGGLrxqq2"
@@ -3106,6 +3533,7 @@
   },
   {
    "clashing_ids": [
+    "1e9f3_XRzEKRNpIXkaJSK$",
     "1e9f3_XRzEKRNpIXkaJSK_",
     "1e9f3_XRzEKRNpIXkaJSNu"
    ],
@@ -3189,6 +3617,16 @@
     {
      "class": "IfcColumn",
      "element_id": "2sNe4zweD6$gxBqyrJS0p9",
+     "part_id": "1e9f3_XRzEKRNpIXkaJSK$",
+     "position_m": [
+      0.123,
+      26.336,
+      -0.516
+     ]
+    },
+    {
+     "class": "IfcColumn",
+     "element_id": "2sNe4zweD6$gxBqyrJS0p9",
      "part_id": "1e9f3_XRzEKRNpIXkaJSK_",
      "position_m": [
       0.141,
@@ -3214,7 +3652,7 @@
      "length_m": 0.1445
     }
    ],
-   "place_id": 24,
+   "place_id": 25,
    "reasons": [],
    "removed_ids": [
     "1e9f3_XRzEKRNpIXkaJSK$",
@@ -3314,7 +3752,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 25,
+   "place_id": 26,
    "reasons": [],
    "removed_ids": [
     "1e9f3_XRzEKRNpIXkaJSUX"
@@ -3326,6 +3764,7 @@
   },
   {
    "clashing_ids": [
+    "1l9cg6txb7YQBuTkjGDM0p",
     "1l9cg6txb7YQBuTkjGDM1H",
     "1r69XRoJnBMQFRmQ3J8BRt"
    ],
@@ -3454,6 +3893,16 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeFT3",
+     "part_id": "1l9cg6txb7YQBuTkjGDM0p",
+     "position_m": [
+      -39.871,
+      49.997,
+      -0.498
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFT3",
      "part_id": "1l9cg6txb7YQBuTkjGDM1H",
      "position_m": [
       -39.885,
@@ -3473,7 +3922,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 26,
+   "place_id": 27,
    "reasons": [],
    "removed_ids": [
     "1l9cg6txb7YQBuTkjGDM0p",
@@ -3577,7 +4026,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 27,
+   "place_id": 28,
    "reasons": [],
    "removed_ids": [
     "1ptnbk45LAh8iAwIej9cgf"
@@ -3660,7 +4109,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 28,
+   "place_id": 29,
    "reasons": [],
    "removed_ids": [
     "1ptnbk45LAh8iAwIej9cj3"
@@ -3798,7 +4247,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 29,
+   "place_id": 30,
    "reasons": [],
    "removed_ids": [
     "0OikU$_vDCwPcQCV$wwedm",
@@ -3952,7 +4401,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 30,
+   "place_id": 31,
    "reasons": [],
    "removed_ids": [
     "1ptnbk45LAh8iAwIej9czb",
@@ -4054,7 +4503,7 @@
      "length_m": 0.0946
     }
    ],
-   "place_id": 31,
+   "place_id": 32,
    "reasons": [],
    "removed_ids": [
     "1puuVHrH92fv5kOMmIAsGh",
@@ -4154,7 +4603,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 32,
+   "place_id": 33,
    "reasons": [],
    "removed_ids": [
     "1r69XRoJnBMQFRmQ3J8BUO"
@@ -4247,7 +4696,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 33,
+   "place_id": 34,
    "reasons": [],
    "removed_ids": [
     "1xBrkxgDjBW8pyqiLAabmJ",
@@ -4347,7 +4796,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 34,
+   "place_id": 35,
    "reasons": [],
    "removed_ids": [
     "1xBrkxgDjBW8pyqiLAabrN"
@@ -4502,7 +4951,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 35,
+   "place_id": 36,
    "reasons": [],
    "removed_ids": [
     "22s1YpEkv3KeRU08p3uEWa",
@@ -4623,7 +5072,7 @@
      "length_m": 0.1438
     }
    ],
-   "place_id": 36,
+   "place_id": 37,
    "reasons": [],
    "removed_ids": [
     "22s1YpEkv3KeRU08p3uEaa",
@@ -4725,7 +5174,7 @@
      "length_m": 0.145
     }
    ],
-   "place_id": 37,
+   "place_id": 38,
    "reasons": [],
    "removed_ids": [
     "0K_m_cKWX9qx67j2AQJObG",
@@ -4738,6 +5187,129 @@
    ],
    "services": [
     "Hot Water"
+   ],
+   "status": "CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "283DPC8Zj5$9YSiOYKX486",
+    "2bvWibPF5DfhiWPX8n4qch",
+    "2bvWibPF5DfhiWPX8n4qdm"
+   ],
+   "clearance_m": 0.025,
+   "kept_pipes": [
+    {
+     "points_m": [
+      [
+       -18.60096,
+       35.77599,
+       -0.51268
+      ],
+      [
+       -16.35849,
+       35.77599,
+       -0.51268
+      ]
+     ],
+     "radius_m": 0.00635
+    },
+    {
+     "points_m": [
+      [
+       -15.29773,
+       35.77599,
+       0.19485
+      ],
+      [
+       -15.29773,
+       35.77599,
+       0.88808
+      ]
+     ],
+     "radius_m": 0.00635
+    }
+   ],
+   "minimum_gap_m": 0.02332,
+   "new_pipes": [
+    {
+     "points_m": [
+      [
+       -16.35849,
+       35.77599,
+       -0.51268
+      ],
+      [
+       -15.93286,
+       35.77599,
+       -0.51268
+      ],
+      [
+       -15.93286,
+       35.77599,
+       0.13215
+      ],
+      [
+       -15.29773,
+       35.77599,
+       0.13215
+      ],
+      [
+       -15.29773,
+       35.77599,
+       0.19485
+      ]
+     ],
+     "radius_m": 0.00635
+    }
+   ],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFoa",
+     "part_id": "283DPC8Zj5$9YSiOYKX486",
+     "position_m": [
+      -15.312,
+      35.783,
+      -0.517
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFoa",
+     "part_id": "2bvWibPF5DfhiWPX8n4qch",
+     "position_m": [
+      -15.88,
+      35.776,
+      -0.513
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFoa",
+     "part_id": "2bvWibPF5DfhiWPX8n4qdm",
+     "position_m": [
+      -15.298,
+      35.776,
+      -0.305
+     ]
+    }
+   ],
+   "penetrations": [
+    {
+     "class": "IfcSlab",
+     "element_id": "2XnCNfbvb5mfgxvK1MPFfM",
+     "length_m": 0.145
+    }
+   ],
+   "place_id": 39,
+   "reasons": [],
+   "removed_ids": [
+    "283DPC8Zj5$9YSiOYKX486",
+    "2bvWibPF5DfhiWPX8n4qch",
+    "2bvWibPF5DfhiWPX8n4qdm"
+   ],
+   "services": [
+    "Cold Water"
    ],
    "status": "CLEARED"
   },
@@ -4834,7 +5406,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 38,
+   "place_id": 40,
    "reasons": [],
    "removed_ids": [
     "2AJsZH81fDT8_aKlrMvRiY",
@@ -4850,7 +5422,9 @@
    "clashing_ids": [
     "2F86O5QEHDQg2jQM9OV51r",
     "2Qz7OX8xX1MhXevdvsGFh7",
-    "3bk_i8Lfr11RKC4uTQA9KF"
+    "3bk_i8Lfr11RKC4uTQA9KE",
+    "3bk_i8Lfr11RKC4uTQA9KF",
+    "3bk_i8Lfr11RKC4uTQA9KI"
    ],
    "clearance_m": 0.025,
    "kept_pipes": [
@@ -4997,6 +5571,16 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "28YHm_uEPF$w9_7O_8K20W",
+     "part_id": "3bk_i8Lfr11RKC4uTQA9KE",
+     "position_m": [
+      -37.83,
+      46.278,
+      3.056
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K20W",
      "part_id": "3bk_i8Lfr11RKC4uTQA9KF",
      "position_m": [
       -36.169,
@@ -5013,10 +5597,20 @@
       46.282,
       3.07
      ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K20W",
+     "part_id": "3bk_i8Lfr11RKC4uTQA9KI",
+     "position_m": [
+      -37.807,
+      46.248,
+      3.077
+     ]
     }
    ],
    "penetrations": [],
-   "place_id": 39,
+   "place_id": 41,
    "reasons": [],
    "removed_ids": [
     "2F86O5QEHDQg2jQM9OV51r",
@@ -5103,7 +5697,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 40,
+   "place_id": 42,
    "reasons": [],
    "removed_ids": [
     "2H3wYxUIPBpw3mjj9GlAA7"
@@ -5228,7 +5822,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 41,
+   "place_id": 43,
    "reasons": [],
    "removed_ids": [
     "2H3wYxUIPBpw3mjj9GlAA7",
@@ -5313,7 +5907,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 42,
+   "place_id": 44,
    "reasons": [],
    "removed_ids": [
     "2H3wYxUIPBpw3mjj9GlAAu"
@@ -5460,7 +6054,7 @@
      "length_m": 0.1445
     }
    ],
-   "place_id": 43,
+   "place_id": 45,
    "reasons": [],
    "removed_ids": [
     "2H3wYxUIPBpw3mjj9GlAFK",
@@ -5564,7 +6158,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 44,
+   "place_id": 46,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3750e4",
@@ -5649,7 +6243,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 45,
+   "place_id": 47,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3750e4"
@@ -5802,7 +6396,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 46,
+   "place_id": 48,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3750i_",
@@ -5904,231 +6498,12 @@
     }
    ],
    "penetrations": [],
-   "place_id": 47,
+   "place_id": 49,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3750l6",
     "2IOF7Zv$b9uevTdq3751L4",
     "2UyPRdQ0L0cPqTncwAUlO9"
-   ],
-   "services": [
-    "Hot Water"
-   ],
-   "status": "CLEARED"
-  },
-  {
-   "clashing_ids": [
-    "2IOF7Zv$b9uevTdq375160",
-    "2IOF7Zv$b9uevTdq37517K",
-    "2qP2gQMUjBpxic1dRcuKlz"
-   ],
-   "clearance_m": 0.025,
-   "kept_pipes": [
-    {
-     "points_m": [
-      [
-       -32.45373,
-       43.95334,
-       3.22
-      ],
-      [
-       -32.45373,
-       45.06478,
-       3.22
-      ]
-     ],
-     "radius_m": 0.00953
-    },
-    {
-     "points_m": [
-      [
-       -21.00917,
-       45.79587,
-       3.22
-      ],
-      [
-       -18.7679,
-       45.79587,
-       3.22
-      ]
-     ],
-     "radius_m": 0.00953
-    },
-    {
-     "points_m": [
-      [
-       -38.43869,
-       45.79587,
-       3.22
-      ],
-      [
-       -36.38485,
-       45.79587,
-       3.22
-      ]
-     ],
-     "radius_m": 0.00953
-    }
-   ],
-   "minimum_gap_m": 0.04456,
-   "new_pipes": [
-    {
-     "points_m": [
-      [
-       -36.38485,
-       45.79587,
-       3.22
-      ],
-      [
-       -36.01604,
-       45.79587,
-       3.22
-      ],
-      [
-       -36.01604,
-       45.79587,
-       3.42
-      ],
-      [
-       -21.12818,
-       45.79587,
-       3.42
-      ],
-      [
-       -21.12818,
-       45.79587,
-       3.22
-      ],
-      [
-       -21.00917,
-       45.79587,
-       3.22
-      ]
-     ],
-     "radius_m": 0.00953
-    },
-    {
-     "points_m": [
-      [
-       -32.45373,
-       45.06478,
-       3.22
-      ],
-      [
-       -32.45373,
-       45.42556,
-       3.22
-      ],
-      [
-       -32.45373,
-       45.42556,
-       3.42
-      ],
-      [
-       -32.52547,
-       45.42556,
-       3.42
-      ],
-      [
-       -32.52547,
-       45.78635,
-       3.42
-      ],
-      [
-       -32.52547,
-       45.79587,
-       3.42
-      ]
-     ],
-     "radius_m": 0.00953
-    }
-   ],
-   "original_clashes": [
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "28YHm_uEPF$w9_7O_8K22O",
-     "part_id": "2IOF7Zv$b9uevTdq375160",
-     "position_m": [
-      -32.454,
-      45.508,
-      3.22
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "28YHm_uEPF$w9_7O_8K22O",
-     "part_id": "2IOF7Zv$b9uevTdq37517K",
-     "position_m": [
-      -21.645,
-      45.796,
-      3.22
-     ]
-    },
-    {
-     "class": "IfcFlowFitting",
-     "element_id": "28YHm_uEPF$w9_7O_8K2zM",
-     "part_id": "2IOF7Zv$b9uevTdq37517K",
-     "position_m": [
-      -21.575,
-      45.796,
-      3.22
-     ]
-    },
-    {
-     "class": "IfcFlowFitting",
-     "element_id": "28YHm_uEPF$w9_7O_8K20$",
-     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
-     "position_m": [
-      -35.54,
-      45.796,
-      3.22
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "28YHm_uEPF$w9_7O_8K22M",
-     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
-     "position_m": [
-      -35.754,
-      45.796,
-      3.22
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "28YHm_uEPF$w9_7O_8K22O",
-     "part_id": "2qP2gQMUjBpxic1dRcuKlz",
-     "position_m": [
-      -35.499,
-      45.796,
-      3.22
-     ]
-    }
-   ],
-   "penetrations": [],
-   "place_id": 48,
-   "reasons": [],
-   "removed_ids": [
-    "0JOJOcXlH7qgd$uUgrFX99",
-    "0JOJOcXlH7qgd$uUgrFXEf",
-    "0JOJOcXlH7qgd$uUgrFXEg",
-    "0JOJOcXlH7qgd$uUgrFXEj",
-    "0JOJOcXlH7qgd$uUgrFXEl",
-    "0JOJOcXlH7qgd$uUgrFXFG",
-    "0JOJOcXlH7qgd$uUgrFXFN",
-    "0JOJOcXlH7qgd$uUgrFXFT",
-    "2IOF7Zv$b9uevTdq375160",
-    "2IOF7Zv$b9uevTdq37517K",
-    "2qP2gQMUjBpxic1dRcuKeC",
-    "2qP2gQMUjBpxic1dRcuKg9",
-    "2qP2gQMUjBpxic1dRcuKgK",
-    "2qP2gQMUjBpxic1dRcuKgL",
-    "2qP2gQMUjBpxic1dRcuKgN",
-    "2qP2gQMUjBpxic1dRcuKgP",
-    "2qP2gQMUjBpxic1dRcuKgU",
-    "2qP2gQMUjBpxic1dRcuKgV",
-    "2qP2gQMUjBpxic1dRcuKly",
-    "2qP2gQMUjBpxic1dRcuKlz"
    ],
    "services": [
     "Hot Water"
@@ -6214,7 +6589,7 @@
      "length_m": 0.1147
     }
    ],
-   "place_id": 49,
+   "place_id": 50,
    "reasons": [],
    "removed_ids": [
     "0OikU$_vDCwPcQCV$wweW6",
@@ -6316,7 +6691,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 50,
+   "place_id": 51,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3750g$",
@@ -6416,7 +6791,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 51,
+   "place_id": 52,
    "reasons": [],
    "removed_ids": [
     "2IOF7Zv$b9uevTdq3751Tw"
@@ -6571,7 +6946,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 52,
+   "place_id": 53,
    "reasons": [],
    "removed_ids": [
     "2Ztg$AVBDDkhZXGGcJXZJE",
@@ -6660,7 +7035,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 53,
+   "place_id": 54,
    "reasons": [],
    "removed_ids": [
     "2Ztg$AVBDDkhZXGGcJXZVN"
@@ -6758,7 +7133,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 54,
+   "place_id": 55,
    "reasons": [],
    "removed_ids": [
     "2bvWibPF5DfhiWPX8n4qSu"
@@ -6770,6 +7145,7 @@
   },
   {
    "clashing_ids": [
+    "2bvWibPF5DfhiWPX8n4qcN",
     "2bvWibPF5DfhiWPX8n4qcc",
     "2bvWibPF5DfhiWPX8n4qch"
    ],
@@ -6828,6 +7204,16 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeFQU",
+     "part_id": "2bvWibPF5DfhiWPX8n4qcN",
+     "position_m": [
+      -19.118,
+      35.79,
+      -0.52
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFQU",
      "part_id": "2bvWibPF5DfhiWPX8n4qcc",
      "position_m": [
       -19.114,
@@ -6847,124 +7233,12 @@
     }
    ],
    "penetrations": [],
-   "place_id": 55,
+   "place_id": 56,
    "reasons": [],
    "removed_ids": [
     "2bvWibPF5DfhiWPX8n4qcN",
     "2bvWibPF5DfhiWPX8n4qcc",
     "2bvWibPF5DfhiWPX8n4qch"
-   ],
-   "services": [
-    "Cold Water"
-   ],
-   "status": "CLEARED"
-  },
-  {
-   "clashing_ids": [
-    "2bvWibPF5DfhiWPX8n4qch",
-    "2bvWibPF5DfhiWPX8n4qdm"
-   ],
-   "clearance_m": 0.025,
-   "kept_pipes": [
-    {
-     "points_m": [
-      [
-       -18.60096,
-       35.77599,
-       -0.51268
-      ],
-      [
-       -16.35849,
-       35.77599,
-       -0.51268
-      ]
-     ],
-     "radius_m": 0.00635
-    },
-    {
-     "points_m": [
-      [
-       -15.29773,
-       35.77599,
-       0.19485
-      ],
-      [
-       -15.29773,
-       35.77599,
-       0.88808
-      ]
-     ],
-     "radius_m": 0.00635
-    }
-   ],
-   "minimum_gap_m": 0.02332,
-   "new_pipes": [
-    {
-     "points_m": [
-      [
-       -16.35849,
-       35.77599,
-       -0.51268
-      ],
-      [
-       -15.93286,
-       35.77599,
-       -0.51268
-      ],
-      [
-       -15.93286,
-       35.77599,
-       0.13215
-      ],
-      [
-       -15.29773,
-       35.77599,
-       0.13215
-      ],
-      [
-       -15.29773,
-       35.77599,
-       0.19485
-      ]
-     ],
-     "radius_m": 0.00635
-    }
-   ],
-   "original_clashes": [
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeFoa",
-     "part_id": "2bvWibPF5DfhiWPX8n4qch",
-     "position_m": [
-      -15.88,
-      35.776,
-      -0.513
-     ]
-    },
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeFoa",
-     "part_id": "2bvWibPF5DfhiWPX8n4qdm",
-     "position_m": [
-      -15.298,
-      35.776,
-      -0.305
-     ]
-    }
-   ],
-   "penetrations": [
-    {
-     "class": "IfcSlab",
-     "element_id": "2XnCNfbvb5mfgxvK1MPFfM",
-     "length_m": 0.145
-    }
-   ],
-   "place_id": 56,
-   "reasons": [],
-   "removed_ids": [
-    "283DPC8Zj5$9YSiOYKX486",
-    "2bvWibPF5DfhiWPX8n4qch",
-    "2bvWibPF5DfhiWPX8n4qdm"
    ],
    "services": [
     "Cold Water"
@@ -7366,105 +7640,20 @@
   },
   {
    "clashing_ids": [
-    "3$InleOV1FrOSW2lfrnd3G"
+    "3$InleOV1FrOSW2lfrnd3K"
    ],
    "clearance_m": 0.025,
    "kept_pipes": [
     {
      "points_m": [
       [
-       -47.18538,
-       11.79492,
+       -47.10124,
+       10.36414,
        -0.6
       ],
       [
-       -47.18538,
-       12.19393,
-       -0.6
-      ]
-     ],
-     "radius_m": 0.08414
-    }
-   ],
-   "minimum_gap_m": 0.03878,
-   "new_pipes": [
-    {
-     "points_m": [
-      [
-       -47.18538,
-       12.19393,
-       -0.6
-      ],
-      [
-       -47.18538,
-       12.60898,
-       -0.6
-      ],
-      [
-       -47.18538,
-       12.60898,
-       -0.75
-      ],
-      [
-       -47.18538,
-       15.06863,
-       -0.75
-      ],
-      [
-       -47.18538,
-       15.06863,
-       -0.6
-      ],
-      [
-       -47.18538,
-       15.3361,
-       -0.6
-      ]
-     ],
-     "radius_m": 0.08414
-    }
-   ],
-   "original_clashes": [
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeFEx",
-     "part_id": "3$InleOV1FrOSW2lfrnd3G",
-     "position_m": [
-      -47.185,
-      13.734,
-      -0.56
-     ]
-    }
-   ],
-   "penetrations": [],
-   "place_id": 61,
-   "reasons": [],
-   "removed_ids": [
-    "3$InleOV1FrOSW2lfrnd3G"
-   ],
-   "services": [
-    "Mechanical Pipe"
-   ],
-   "status": "CLEARED"
-  },
-  {
-   "clashing_ids": [
-    "3$InleOV1FrOSW2lfrnd3G",
-    "3$InleOV1FrOSW2lfrnd3K",
-    "3$InleOV1FrOSW2lfrnd3Q"
-   ],
-   "clearance_m": 0.025,
-   "kept_pipes": [
-    {
-     "points_m": [
-      [
-       -47.18538,
-       15.3361,
-       -0.6
-      ],
-      [
-       -47.18538,
-       17.78001,
+       -42.20715,
+       10.36414,
        -0.6
       ]
      ],
@@ -7479,116 +7668,6 @@
       ],
       [
        -36.41414,
-       10.36414,
-       -0.6
-      ]
-     ],
-     "radius_m": 0.08414
-    }
-   ],
-   "minimum_gap_m": 0.03643,
-   "new_pipes": [
-    {
-     "points_m": [
-      [
-       -47.18538,
-       11.79492,
-       -0.6
-      ],
-      [
-       -47.18538,
-       11.52815,
-       -0.6
-      ],
-      [
-       -47.18538,
-       11.52815,
-       -0.75
-      ],
-      [
-       -47.18538,
-       10.36414,
-       -0.75
-      ],
-      [
-       -45.72034,
-       10.36414,
-       -0.75
-      ],
-      [
-       -45.72034,
-       10.36414,
-       -0.6
-      ],
-      [
-       -45.45323,
-       10.36414,
-       -0.6
-      ]
-     ],
-     "radius_m": 0.08414
-    }
-   ],
-   "original_clashes": [
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeF8_",
-     "part_id": "3$InleOV1FrOSW2lfrnd3G",
-     "position_m": [
-      -47.185,
-      10.744,
-      -0.56
-     ]
-    },
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeF8_",
-     "part_id": "3$InleOV1FrOSW2lfrnd3K",
-     "position_m": [
-      -46.551,
-      10.364,
-      -0.56
-     ]
-    },
-    {
-     "class": "IfcFooting",
-     "element_id": "3saVcraO9CJRqkF0xoeF8_",
-     "part_id": "3$InleOV1FrOSW2lfrnd3Q",
-     "position_m": [
-      -47.182,
-      10.368,
-      -0.605
-     ]
-    }
-   ],
-   "penetrations": [],
-   "place_id": 62,
-   "reasons": [],
-   "removed_ids": [
-    "3$InleOV1FrOSW2lfrnd3G",
-    "3$InleOV1FrOSW2lfrnd3K",
-    "3$InleOV1FrOSW2lfrnd3Q"
-   ],
-   "services": [
-    "Mechanical Pipe"
-   ],
-   "status": "CLEARED"
-  },
-  {
-   "clashing_ids": [
-    "3$InleOV1FrOSW2lfrnd3K"
-   ],
-   "clearance_m": 0.025,
-   "kept_pipes": [
-    {
-     "points_m": [
-      [
-       -45.45323,
-       10.36414,
-       -0.6
-      ],
-      [
-       -42.20715,
        10.36414,
        -0.6
       ]
@@ -7647,7 +7726,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 63,
+   "place_id": 61,
    "reasons": [],
    "removed_ids": [
     "3$InleOV1FrOSW2lfrnd3K"
@@ -7766,7 +7845,7 @@
      "length_m": 0.0948
     }
    ],
-   "place_id": 64,
+   "place_id": 62,
    "reasons": [],
    "removed_ids": [
     "3$InleOV1FrOSW2lfrnd18",
@@ -7868,7 +7947,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 65,
+   "place_id": 63,
    "reasons": [],
    "removed_ids": [
     "3$InleOV1FrOSW2lfrnd7E"
@@ -8037,7 +8116,7 @@
      "length_m": 0.1445
     }
    ],
-   "place_id": 66,
+   "place_id": 64,
    "reasons": [],
    "removed_ids": [
     "3$InleOV1FrOSW2lfrnd2p",
@@ -8164,7 +8243,7 @@
      "length_m": 0.0948
     }
    ],
-   "place_id": 67,
+   "place_id": 65,
    "reasons": [],
    "removed_ids": [
     "3DMxVkJc51Ke$KihMWpeQh",
@@ -8178,6 +8257,7 @@
   },
   {
    "clashing_ids": [
+    "3Eb1Tc81fCY8Bpa$iWdaeq",
     "3Eb1Tc81fCY8Bpa$iWdaer",
     "3Eb1Tc81fCY8Bpa$iWdahu"
    ],
@@ -8251,6 +8331,16 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF0m",
+     "part_id": "3Eb1Tc81fCY8Bpa$iWdaeq",
+     "position_m": [
+      -27.188,
+      27.513,
+      -0.517
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF0m",
      "part_id": "3Eb1Tc81fCY8Bpa$iWdaer",
      "position_m": [
       -27.174,
@@ -8276,7 +8366,7 @@
      "length_m": 0.1493
     }
    ],
-   "place_id": 68,
+   "place_id": 66,
    "reasons": [],
    "removed_ids": [
     "3Eb1Tc81fCY8Bpa$iWdaeq",
@@ -8448,7 +8538,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 69,
+   "place_id": 67,
    "reasons": [],
    "removed_ids": [
     "3Eb1Tc81fCY8Bpa$iWdaf3",
@@ -8592,7 +8682,7 @@
      "length_m": 0.095
     }
    ],
-   "place_id": 70,
+   "place_id": 68,
    "reasons": [],
    "removed_ids": [
     "3MeTRXUbP8k8IDObZy8b54",
@@ -8680,7 +8770,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 71,
+   "place_id": 69,
    "reasons": [],
    "removed_ids": [
     "3MeTRXUbP8k8IDObZy8cjP"
@@ -8778,7 +8868,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 72,
+   "place_id": 70,
    "reasons": [],
    "removed_ids": [
     "3R0ffRhk18E8jkSQUc9t29"
@@ -8871,7 +8961,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 73,
+   "place_id": 71,
    "reasons": [],
    "removed_ids": [
     "3R0ffRhk18E8jkSQUc9t2r",
@@ -8981,7 +9071,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 74,
+   "place_id": 72,
    "reasons": [],
    "removed_ids": [
     "3R0ffRhk18E8jkSQUc9tiB",
@@ -9103,7 +9193,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 75,
+   "place_id": 73,
    "reasons": [],
    "removed_ids": [
     "12F3Lxc1b8TQwkZq4Ya_Nu",
@@ -9266,7 +9356,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 76,
+   "place_id": 74,
    "reasons": [],
    "removed_ids": [
     "2qP2gQMUjBpxic1dRcuKsG",
@@ -9382,7 +9472,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 77,
+   "place_id": 75,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y646x"
@@ -9480,7 +9570,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 78,
+   "place_id": 76,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y647T"
@@ -9628,7 +9718,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 79,
+   "place_id": 77,
    "reasons": [],
    "removed_ids": [
     "12F3Lxc1b8TQwkZq4Ya_Hc",
@@ -9731,7 +9821,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 80,
+   "place_id": 78,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y64Qc"
@@ -9814,7 +9904,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 81,
+   "place_id": 79,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y64Qc"
@@ -9917,7 +10007,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 82,
+   "place_id": 80,
    "reasons": [],
    "removed_ids": [
     "1U_lj70KzCFA1L0btltV4V",
@@ -10019,7 +10109,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 83,
+   "place_id": 81,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y64Hz",
@@ -10114,7 +10204,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 84,
+   "place_id": 82,
    "reasons": [],
    "removed_ids": [
     "3fb0kioR114wnWie4Y64VX",
@@ -10214,7 +10304,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 85,
+   "place_id": 83,
    "reasons": [],
    "removed_ids": [
     "3k4kwDZ3L8Mw24D4mwUtKg"
@@ -10312,7 +10402,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 86,
+   "place_id": 84,
    "reasons": [],
    "removed_ids": [
     "3k4kwDZ3L8Mw24D4mwUte$"
@@ -10395,7 +10485,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 87,
+   "place_id": 85,
    "reasons": [],
    "removed_ids": [
     "3k4kwDZ3L8Mw24D4mwUte$"
@@ -10520,7 +10610,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 88,
+   "place_id": 86,
    "reasons": [],
    "removed_ids": [
     "31bgBM89T8$hd80GrNuzj0",
@@ -10622,7 +10712,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 89,
+   "place_id": 87,
    "reasons": [],
    "removed_ids": [
     "3u9DOlJebDl9MeZM6OymSc"
@@ -10715,7 +10805,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 90,
+   "place_id": 88,
    "reasons": [],
    "removed_ids": [
     "3u9DOlJebDl9MeZM6OymSc"
@@ -10823,7 +10913,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 91,
+   "place_id": 89,
    "reasons": [
     "CLASH"
    ],
@@ -10836,6 +10926,7 @@
   {
    "clashing_ids": [
     "0Jzn6t_8v2DhC9kNhL9lm3",
+    "0Jzn6t_8v2DhC9kNhL9loJ",
     "0Jzn6t_8v2DhC9kNhL9loK",
     "0Jzn6t_8v2DhC9kNhL9lt$",
     "0Jzn6t_8v2DhC9kNhL9ltu",
@@ -10854,6 +10945,16 @@
       -14.078,
       45.085,
       -0.313
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFuy",
+     "part_id": "0Jzn6t_8v2DhC9kNhL9loJ",
+     "position_m": [
+      -15.081,
+      45.085,
+      -0.369
      ]
     },
     {
@@ -10898,9 +10999,40 @@
     }
    ],
    "penetrations": [],
-   "place_id": 92,
+   "place_id": 90,
    "reasons": [
     "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Vent"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0Jzn6t_8v2DhC9kNhL9lo5"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFuy",
+     "part_id": "0Jzn6t_8v2DhC9kNhL9lo5",
+     "position_m": [
+      -15.095,
+      45.094,
+      -0.409
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 91,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
    ],
    "removed_ids": [],
    "services": [
@@ -10929,13 +11061,86 @@
     }
    ],
    "penetrations": [],
-   "place_id": 93,
+   "place_id": 92,
    "reasons": [
     "FIXED_PART_AT_CLASH"
    ],
    "removed_ids": [],
    "services": [
     "Vent"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0Y1xTXHQHEUP8N$pZpAiAR"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAiAR",
+     "position_m": [
+      -46.523,
+      10.495,
+      -0.53
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 93,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0Y1xTXHQHEUP8N$pZpAiAV",
+    "0Y1xTXHQHEUP8N$pZpAioa"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAiAV",
+     "position_m": [
+      -47.695,
+      10.5,
+      -0.513
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAioa",
+     "position_m": [
+      -48.0,
+      10.498,
+      -0.513
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 94,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
    ],
    "status": "NOT_CLEARED"
   },
@@ -10960,7 +11165,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 94,
+   "place_id": 95,
    "reasons": [
     "FIXED_PART_AT_CLASH"
    ],
@@ -10972,7 +11177,7 @@
   },
   {
    "clashing_ids": [
-    "0Y1xTXHQHEUP8N$pZpAioa"
+    "0Y1xTXHQHEUP8N$pZpAirn"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -10982,23 +11187,81 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF8_",
-     "part_id": "0Y1xTXHQHEUP8N$pZpAioa",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAirn",
      "position_m": [
-      -48.0,
-      10.498,
-      -0.513
+      -47.394,
+      10.512,
+      -0.5
      ]
     }
    ],
    "penetrations": [],
-   "place_id": 95,
+   "place_id": 96,
    "reasons": [
-    "END_BLOCKED"
+    "FITTING_ON_A_FIXED_PART"
    ],
    "removed_ids": [],
    "services": [
     "Cold Water"
    ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0Y1xTXHQHEUP8N$pZpAiro"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAiro",
+     "position_m": [
+      -47.189,
+      10.487,
+      -0.5
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 97,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0Y1xTXHQHEUP8N$pZpAirp"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "0Y1xTXHQHEUP8N$pZpAirp",
+     "position_m": [
+      -46.856,
+      10.5,
+      -0.513
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 98,
+   "reasons": [
+    "UNCERTAIN_JOINT"
+   ],
+   "removed_ids": [],
+   "services": [],
    "status": "NOT_CLEARED"
   },
   {
@@ -11022,7 +11285,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 96,
+   "place_id": 99,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11086,7 +11349,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 97,
+   "place_id": 100,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11117,7 +11380,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 98,
+   "place_id": 101,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11148,7 +11411,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 99,
+   "place_id": 102,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -11179,7 +11442,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 100,
+   "place_id": 103,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11210,7 +11473,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 101,
+   "place_id": 104,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11222,8 +11485,43 @@
   },
   {
    "clashing_ids": [
+    "1De0jo1SrBzPBaAVhmk47U"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFoa",
+     "part_id": "1De0jo1SrBzPBaAVhmk47U",
+     "position_m": [
+      -15.272,
+      35.428,
+      -0.5
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 105,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Vent"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "1Gr5pCPCDBK80TlQFtvMe6",
+    "1Gr5pCPCDBK80TlQFtvMe8",
     "1Gr5pCPCDBK80TlQFtvMeA",
     "1Gr5pCPCDBK80TlQFtvMek",
+    "1Gr5pCPCDBK80TlQFtvMel",
+    "1Gr5pCPCDBK80TlQFtvMem",
     "3Eb1Tc81fCY8Bpa$iWdbQR"
    ],
    "clearance_m": null,
@@ -11231,6 +11529,26 @@
    "minimum_gap_m": null,
    "new_pipes": [],
    "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFDx",
+     "part_id": "1Gr5pCPCDBK80TlQFtvMe6",
+     "position_m": [
+      -40.169,
+      17.666,
+      -0.513
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFDx",
+     "part_id": "1Gr5pCPCDBK80TlQFtvMe8",
+     "position_m": [
+      -40.445,
+      18.016,
+      -0.513
+     ]
+    },
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeFDx",
@@ -11254,6 +11572,26 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeFDx",
+     "part_id": "1Gr5pCPCDBK80TlQFtvMel",
+     "position_m": [
+      -40.498,
+      18.307,
+      -0.513
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFDx",
+     "part_id": "1Gr5pCPCDBK80TlQFtvMem",
+     "position_m": [
+      -40.445,
+      17.724,
+      -0.565
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFDx",
      "part_id": "3Eb1Tc81fCY8Bpa$iWdbQR",
      "position_m": [
       -39.885,
@@ -11263,7 +11601,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 102,
+   "place_id": 106,
    "reasons": [
     "SEARCH_LIMIT"
    ],
@@ -11294,7 +11632,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 103,
+   "place_id": 107,
    "reasons": [
     "CLASH"
    ],
@@ -11325,7 +11663,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 104,
+   "place_id": 108,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11356,7 +11694,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 105,
+   "place_id": 109,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11420,7 +11758,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 106,
+   "place_id": 110,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -11451,7 +11789,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 107,
+   "place_id": 111,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11493,7 +11831,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 108,
+   "place_id": 112,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11524,7 +11862,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 109,
+   "place_id": 113,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -11536,7 +11874,7 @@
   },
   {
    "clashing_ids": [
-    "1l9cg6txb7YQBuTkjGDMzs"
+    "1l9cg6txb7YQBuTkjGDM3Y"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -11546,16 +11884,100 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeFAO",
+     "part_id": "1l9cg6txb7YQBuTkjGDM3Y",
+     "position_m": [
+      -34.027,
+      10.704,
+      -0.499
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 114,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "1l9cg6txb7YQBuTkjGDM3Z"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFAO",
+     "part_id": "1l9cg6txb7YQBuTkjGDM3Z",
+     "position_m": [
+      -34.033,
+      10.499,
+      -0.499
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 115,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "1l9cg6txb7YQBuTkjGDM_v",
+    "1l9cg6txb7YQBuTkjGDMzs",
+    "1l9cg6txb7YQBuTkjGDMzt"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFAO",
+     "part_id": "1l9cg6txb7YQBuTkjGDM_v",
+     "position_m": [
+      -34.03,
+      10.195,
+      -0.513
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFAO",
      "part_id": "1l9cg6txb7YQBuTkjGDMzs",
      "position_m": [
       -34.03,
       9.871,
       -0.305
      ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFAO",
+     "part_id": "1l9cg6txb7YQBuTkjGDMzt",
+     "position_m": [
+      -34.018,
+      9.891,
+      -0.52
+     ]
     }
    ],
    "penetrations": [],
-   "place_id": 110,
+   "place_id": 116,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11586,7 +12008,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 111,
+   "place_id": 117,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11617,7 +12039,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 112,
+   "place_id": 118,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11648,7 +12070,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 113,
+   "place_id": 119,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11679,7 +12101,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 114,
+   "place_id": 120,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11754,7 +12176,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 115,
+   "place_id": 121,
    "reasons": [
     "SEARCH_LIMIT"
    ],
@@ -11851,7 +12273,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 116,
+   "place_id": 122,
    "reasons": [
     "FIXED_PART_AT_CLASH"
    ],
@@ -11892,7 +12314,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 117,
+   "place_id": 123,
    "reasons": [
     "FITTING_ON_A_FIXED_PART"
    ],
@@ -11956,7 +12378,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 118,
+   "place_id": 124,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -11969,7 +12391,10 @@
   {
    "clashing_ids": [
     "2bvWibPF5DfhiWPX8n4qJp",
-    "2bvWibPF5DfhiWPX8n4qcl"
+    "2bvWibPF5DfhiWPX8n4qcW",
+    "2bvWibPF5DfhiWPX8n4qci",
+    "2bvWibPF5DfhiWPX8n4qcl",
+    "2bvWibPF5DfhiWPX8n4qxo"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -11989,16 +12414,46 @@
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF$a",
+     "part_id": "2bvWibPF5DfhiWPX8n4qcW",
+     "position_m": [
+      -19.16,
+      40.109,
+      -0.546
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF$a",
+     "part_id": "2bvWibPF5DfhiWPX8n4qci",
+     "position_m": [
+      -19.118,
+      40.047,
+      -0.52
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF$a",
      "part_id": "2bvWibPF5DfhiWPX8n4qcl",
      "position_m": [
       -21.06,
       40.109,
       -0.513
      ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF$a",
+     "part_id": "2bvWibPF5DfhiWPX8n4qxo",
+     "position_m": [
+      -19.114,
+      39.666,
+      -0.513
+     ]
     }
    ],
    "penetrations": [],
-   "place_id": 119,
+   "place_id": 125,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -12029,7 +12484,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 120,
+   "place_id": 126,
    "reasons": [
     "FIXED_PART_AT_CLASH"
    ],
@@ -12041,9 +12496,69 @@
   },
   {
    "clashing_ids": [
-    "3$InleOV1FrOSW2lfrnd37",
-    "3$InleOV1FrOSW2lfrnd3G",
-    "3$InleOV1FrOSW2lfrnd3R"
+    "2bvWibPF5DfhiWPX8n4qxm"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF$a",
+     "part_id": "2bvWibPF5DfhiWPX8n4qxm",
+     "position_m": [
+      -19.118,
+      39.08,
+      -0.52
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 127,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "2bvWibPF5DfhiWPX8n4qxn"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF$a",
+     "part_id": "2bvWibPF5DfhiWPX8n4qxn",
+     "position_m": [
+      -19.11,
+      39.285,
+      -0.52
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 128,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3$InleOV1FrOSW2lfrnd37"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -12059,7 +12574,28 @@
       17.861,
       -0.605
      ]
-    },
+    }
+   ],
+   "penetrations": [],
+   "place_id": 129,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3$InleOV1FrOSW2lfrnd3G"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
     {
      "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF3e",
@@ -12072,6 +12608,107 @@
     },
     {
      "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "3$InleOV1FrOSW2lfrnd3G",
+     "position_m": [
+      -47.185,
+      10.744,
+      -0.56
+     ]
+    },
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeFEx",
+     "part_id": "3$InleOV1FrOSW2lfrnd3G",
+     "position_m": [
+      -47.185,
+      13.734,
+      -0.56
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 130,
+   "reasons": [
+    "UNCERTAIN_JOINT"
+   ],
+   "removed_ids": [],
+   "services": [],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3$InleOV1FrOSW2lfrnd3K"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "3$InleOV1FrOSW2lfrnd3K",
+     "position_m": [
+      -46.551,
+      10.364,
+      -0.56
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 131,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3$InleOV1FrOSW2lfrnd3Q"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
+     "element_id": "3saVcraO9CJRqkF0xoeF8_",
+     "part_id": "3$InleOV1FrOSW2lfrnd3Q",
+     "position_m": [
+      -47.182,
+      10.368,
+      -0.605
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 132,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3$InleOV1FrOSW2lfrnd3R"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFooting",
      "element_id": "3saVcraO9CJRqkF0xoeF3e",
      "part_id": "3$InleOV1FrOSW2lfrnd3R",
      "position_m": [
@@ -12082,9 +12719,9 @@
     }
    ],
    "penetrations": [],
-   "place_id": 121,
+   "place_id": 133,
    "reasons": [
-    "FIXED_PART_AT_CLASH"
+    "END_BLOCKED"
    ],
    "removed_ids": [],
    "services": [
@@ -12113,7 +12750,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 122,
+   "place_id": 134,
    "reasons": [
     "END_BLOCKED"
    ],
@@ -12144,13 +12781,75 @@
     }
    ],
    "penetrations": [],
-   "place_id": 123,
+   "place_id": 135,
    "reasons": [
     "END_BLOCKED"
    ],
    "removed_ids": [],
    "services": [
     "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3R0ffRhk18E8jkSQUc9tuA"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K2zf",
+     "part_id": "3R0ffRhk18E8jkSQUc9tuA",
+     "position_m": [
+      -20.816,
+      45.145,
+      3.16
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 136,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Hot Water"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "3R0ffRhk18E8jkSQUc9tuB"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "28YHm_uEPF$w9_7O_8K2zf",
+     "part_id": "3R0ffRhk18E8jkSQUc9tuB",
+     "position_m": [
+      -20.805,
+      45.35,
+      3.16
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 137,
+   "reasons": [
+    "FITTING_ON_A_FIXED_PART"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Hot Water"
    ],
    "status": "NOT_CLEARED"
   },
@@ -12175,7 +12874,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 124,
+   "place_id": 138,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -12206,7 +12905,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 125,
+   "place_id": 139,
    "reasons": [
     "CLASH"
    ],
@@ -12253,16 +12952,21 @@
  },
  "schema_version": 2,
  "summary": {
-  "clashes_after": 72,
-  "clashes_before": 233,
+  "clashes_after": 99,
+  "clashes_before": 281,
   "clashes_of_unknown_service": 4,
-  "clashes_out_of_scope": 166,
-  "equipment_connections": 7,
-  "movable_parts": 3749,
+  "clashes_out_of_scope": 930,
+  "clashes_out_of_scope_by_service": {
+   "air": 728,
+   "drain": 194,
+   "pressure": 8
+  },
+  "equipment_connections": 8,
+  "movable_parts": 3675,
   "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
-  "places": 126,
+  "places": 140,
   "places_partly_repaired": 0,
-  "places_repaired": 91
+  "places_repaired": 89
  }
 }

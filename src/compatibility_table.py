@@ -14,8 +14,8 @@ from .building_repair import RESULTS, ROOT
 DOCUMENT = ROOT / "docs" / "IFC_COMPATIBILITY.md"
 START, END = "<!-- table: written by src/compatibility_table.py -->\n", "\n<!-- end of table -->"
 HEADER = (
-    "| Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes before | Clashes after | Places repaired |\n"
-    "|---|---|---|---:|---|---:|---:|---:|---:|"
+    "| Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes of movable pipes before | After | Places repaired | Other clashes, only counted |\n"
+    "|---|---|---|---:|---|---:|---:|---:|---:|---:|"
 )
 
 
@@ -33,6 +33,7 @@ def _row(payload: Mapping[str, Any]) -> str:
     cells = (
         payload["building"]["name"], names("program"), names("schema"), share, f"{links('ports')} stored, {links('geometry')} from positions", unknown,
         summary["clashes_before"], summary["clashes_after"], f"{summary['places_repaired']} of {summary['places']}",
+        summary["clashes_out_of_scope"] + summary["clashes_of_unknown_service"],
     )
     return "| " + " | ".join(map(str, cells)) + " |"
 

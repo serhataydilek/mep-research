@@ -328,6 +328,35 @@ def all_links(ports: Collection[Link], geometry: Collection[Link]) -> list[Link]
     return [*ports, *(link for link in geometry if link.first not in linked or link.second not in linked)]
 
 
+def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Link], links: Collection[Link], tolerance_m: float = PORT_M) -> list[Link]:
+    """Parts that look joined although no link says so.  They must not be moved apart.
+
+    These are contacts that ``all_links`` left out, and pipes that end on the side of another pipe
+    without a fitting between them.
+    """
+    joined: dict[str, set[str]] = {}
+    for link in links:
+        joined.setdefault(link.first, set()).add(link.second)
+        joined.setdefault(link.second, set()).add(link.first)
+    pairs = {(link.first, link.second) for link in geometry if link.second not in joined.get(link.first, ())}
+    names = sorted(straights)
+    if names:
+        starts = np.array([straights[name].start for name in names], dtype=float)
+        axes = np.array([straights[name].end for name in names]) - starts
+        lengths = np.linalg.norm(axes, axis=1)
+        axes /= lengths[:, None]
+        reach = np.array([min(straights[name].width_m, straights[name].height_m) / 2 for name in names]) + tolerance_m
+        for name in names:
+            for end in (straights[name].start, straights[name].end):
+                along = ((end - starts) * axes).sum(axis=1)
+                aside = np.linalg.norm(end - starts - along[:, None] * axes, axis=1)
+                for k in np.flatnonzero((aside <= reach) & (along > tolerance_m) & (along < lengths - tolerance_m)):
+                    near = joined.get(name, set())
+                    if names[k] != name and names[k] not in near and not near & joined.get(names[k], set()):
+                        pairs.add(tuple(sorted((name, names[k]))))
+    return [Link(*pair, "geometry") for pair in sorted(pairs)]
+
+
 def settle_directions(straights: Mapping[str, Straight], meshes: Mapping[str, np.ndarray], links: Collection[Link], tolerance_m: float = PORT_M) -> dict[str, Straight]:
     """Turn ducts of unknown direction so that their ends are the faces that the linked parts touch.
 

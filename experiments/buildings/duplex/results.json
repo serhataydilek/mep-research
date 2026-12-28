@@ -7,7 +7,7 @@
     "links": {},
     "parts": 154,
     "parts_ignored": 0,
-    "program": "Autodesk Revit Architecture 2011 2011",
+    "program": "Autodesk Revit Architecture 2011",
     "schema": "IFC2X3",
     "segments": 0,
     "segments_not_read": {},
@@ -20,7 +20,7 @@
     "links": {},
     "parts": 103,
     "parts_ignored": 4,
-    "program": "Autodesk Revit 2013 2013",
+    "program": "Autodesk Revit 2013",
     "schema": "IFC2X3",
     "segments": 0,
     "segments_not_read": {},
@@ -34,8 +34,8 @@
      "geometry": 865
     },
     "parts": 926,
-    "parts_ignored": 542,
-    "program": "Autodesk Revit MEP 2011 2011",
+    "parts_ignored": 503,
+    "program": "Autodesk Revit MEP 2011",
     "schema": "IFC2X3",
     "segments": 427,
     "segments_not_read": {
@@ -60,7 +60,7 @@
     },
     "parts": 498,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2013 2013",
+    "program": "Autodesk Revit 2013",
     "schema": "IFC2X3",
     "segments": 231,
     "segments_not_read": {},
@@ -95,7 +95,7 @@
   {
    "code": "TWO_VERSIONS",
    "level": "warning",
-   "text": "Duplex_MEP_20110907.ifc and Duplex_Plumbing_20121113.ifc contain two versions of the same pipes. 121 more parts of these services in Duplex_MEP_20110907.ifc are ignored."
+   "text": "Duplex_MEP_20110907.ifc and Duplex_Plumbing_20121113.ifc contain two versions of the same pipes. 82 more parts of Duplex_MEP_20110907.ifc lie along parts of Duplex_Plumbing_20121113.ifc and are ignored. Parts that only Duplex_MEP_20110907.ifc has are kept."
   },
   {
    "code": "UNKNOWN_SERVICE",
@@ -106,6 +106,11 @@
    "code": "NOT_STRAIGHT",
    "level": "info",
    "text": "8 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 8 places parts look joined, but the files do not say so. These parts stay in place."
   },
   {
    "code": "LINKS_FROM_GEOMETRY",
@@ -308,9 +313,7 @@
   {
    "clashing_ids": [
     "0xQ3f2TrrAbQJH707SXp06",
-    "1D20BVAET2g9SqdmnMPjeD",
-    "1jQu9wkdr0iwNuem13FlB1",
-    "3I67m5tBb4_eTkiIIv3WpS"
+    "1D20BVAET2g9SqdmnMPjeD"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -336,32 +339,12 @@
       -10.906,
       2.659
      ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
-     "part_id": "1jQu9wkdr0iwNuem13FlB1",
-     "position_m": [
-      2.208,
-      -10.907,
-      2.659
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
-     "part_id": "3I67m5tBb4_eTkiIIv3WpS",
-     "position_m": [
-      2.203,
-      -10.927,
-      2.659
-     ]
     }
    ],
    "penetrations": [],
    "place_id": 3,
    "reasons": [
-    "CLASH"
+    "END_BLOCKED"
    ],
    "removed_ids": [],
    "services": [
@@ -485,7 +468,7 @@
   },
   {
    "clashing_ids": [
-    "2gWwY8cwDExg6tt0HBFuWf"
+    "31ps69C8n1zPZRB5_DM5yf"
    ],
    "clearance_m": null,
    "kept_pipes": [],
@@ -493,13 +476,13 @@
    "new_pipes": [],
    "original_clashes": [
     {
-     "class": "IfcFlowFitting",
-     "element_id": "2gWwY8cwDExg6tt0HBFuaP",
-     "part_id": "2gWwY8cwDExg6tt0HBFuWf",
+     "class": "IfcFlowTerminal",
+     "element_id": "2h405XijT83A$BX7w5ki4b@Duplex_Plumbing_20121113.ifc",
+     "part_id": "31ps69C8n1zPZRB5_DM5yf",
      "position_m": [
-      5.476,
-      -7.22,
-      3.261
+      4.031,
+      -7.332,
+      3.354
      ]
     }
    ],
@@ -547,12 +530,15 @@
  },
  "schema_version": 2,
  "summary": {
-  "clashes_after": 15,
-  "clashes_before": 16,
-  "clashes_of_unknown_service": 0,
-  "clashes_out_of_scope": 25,
-  "equipment_connections": 8,
-  "movable_parts": 574,
+  "clashes_after": 13,
+  "clashes_before": 14,
+  "clashes_of_unknown_service": 1,
+  "clashes_out_of_scope": 9,
+  "clashes_out_of_scope_by_service": {
+   "pressure": 9
+  },
+  "equipment_connections": 10,
+  "movable_parts": 579,
   "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 8,

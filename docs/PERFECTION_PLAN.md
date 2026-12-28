@@ -30,7 +30,7 @@ ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be cla
 | Straight pipes and ducts understood | 53 % in the test files | at least 95 % in every file, the rest listed with a reason |
 | Buildings | clinic only, settings in code | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
-| Clash places repaired | clinic pipes: 91 of 126 | every place repaired, or listed with a design fault |
+| Clash places repaired | clinic pipes: 89 of 140 | every place repaired, or listed with a design fault |
 | Fittings and bends | no fittings; 425 bends on 204 m | real fitting sizes; at most half the bends |
 | Output | results file and 3D page | IFC file, read back and checked again |
 | Ducts, waste and storm | not repaired | same rules as pipes, with fall for drains |

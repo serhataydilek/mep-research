@@ -7,7 +7,7 @@
     "links": {},
     "parts": 705,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "program": "Autodesk Revit 2019 (DEU)",
     "schema": "IFC4",
     "segments": 0,
     "segments_not_read": {},
@@ -22,7 +22,7 @@
     },
     "parts": 1707,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "program": "Autodesk Revit 2019 (DEU)",
     "schema": "IFC4",
     "segments": 867,
     "segments_not_read": {},
@@ -39,7 +39,7 @@
     },
     "parts": 1309,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "program": "Autodesk Revit 2019 (DEU)",
     "schema": "IFC4",
     "segments": 594,
     "segments_not_read": {},
@@ -57,7 +57,7 @@
     },
     "parts": 1012,
     "parts_ignored": 0,
-    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "program": "Autodesk Revit 2019 (DEU)",
     "schema": "IFC4",
     "segments": 506,
     "segments_not_read": {},
@@ -73,6 +73,11 @@
  },
  "dataset": "DigitalHub",
  "findings": [
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 10 places parts look joined, but the files do not say so. These parts stay in place."
+  },
   {
    "code": "LINKS_FROM_GEOMETRY",
    "level": "info",
@@ -199,8 +204,11 @@
   "clashes_before": 4,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 1,
-  "equipment_connections": 0,
-  "movable_parts": 2029,
+  "clashes_out_of_scope_by_service": {
+   "drain": 1
+  },
+  "equipment_connections": 2,
+  "movable_parts": 2016,
   "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 2,

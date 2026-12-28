@@ -12,7 +12,8 @@ import ifcopenshell.guid
 import numpy as np
 
 from src.building_repair import (
-    RESULTS, Settings, ends_in_equipment, find_clashes, group_places, inspect_building, load_settings, movable_network, repair_building, surface_clashes,
+    RESULTS, Settings, default_output, ends_in_equipment, find_clashes, group_places, inspect_building, load_building, load_settings, movable_network,
+    outside_clashes, repair_building, surface_clashes,
 )
 from src.compatibility_table import DOCUMENT, table
 from src.mesh_detours import Repair, box_mesh, tube_mesh
@@ -44,12 +45,15 @@ class Model:
         """A pipe along X."""
         return self.add("IfcPipeSegment", name, start, self.file.createIfcCircleProfileDef("AREA", None, None, radius), (1.0, 0.0, 0.0), length)
 
-    def beam(self, x: float, y: float = 0.0):
+    def bar(self, kind: str, name: str, start: tuple[float, float, float], axis: tuple[float, float, float], length: float, width: float = 0.2):
+        return self.add(kind, name, start, self.file.createIfcRectangleProfileDef("AREA", None, None, float(width), float(width)), axis, length)
+
+    def beam(self, x: float, y: float = 0.0, z: float = 0.0):
         """A beam along Y that crosses the X axis at height 0."""
-        return self.add("IfcBeam", "Beam", (x, y - 2, 0.0), self.file.createIfcRectangleProfileDef("AREA", None, None, 0.2, 0.2), (0.0, 1.0, 0.0), 4.0)
+        return self.add("IfcBeam", "Beam", (x, y - 2, z), self.file.createIfcRectangleProfileDef("AREA", None, None, 0.2, 0.2), (0.0, 1.0, 0.0), 4.0)
 
 
-class InspectBuildingTests(unittest.TestCase):
+class BuildingTestCase(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -75,6 +79,8 @@ class InspectBuildingTests(unittest.TestCase):
         self.write("pipes.ifc", pipes)
         self.write("structure.ifc", structure)
 
+
+class InspectBuildingTests(BuildingTestCase):
     def test_clash_is_found_in_a_folder_without_settings(self) -> None:
         self.building()
         report = self.inspect()
@@ -160,6 +166,182 @@ class InspectBuildingTests(unittest.TestCase):
         self.assertEqual(load_settings(None), Settings())
 
 
+class ReviewTests(BuildingTestCase):
+    """Ways in which a real clash could disappear, or a wrong number be shown, without a message."""
+
+    def files(self, **models: Model) -> None:
+        for name, model in models.items():
+            self.write(f"{name}.ifc", model)
+
+    def clashes(self, settings: Settings = Settings()) -> int:
+        return len(find_clashes(self.inspect(settings)).clashes)
+
+    def test_drains_and_ducts_that_clash_are_counted_by_service(self) -> None:
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Waste:1", (0, 0, 0))
+        duct = pipes.bar("IfcDuctSegment", "Duct 1", (0, 1, 0), (1.0, 0.0, 0.0), 4.0)
+        structure.beam(2)
+        self.files(pipes=pipes, structure=structure)
+        self.assertEqual(outside_clashes(self.inspect(), jobs=1), {"air": 1, "drain": 1})
+        summary = repair_building(self.inspect(), jobs=1)["summary"]
+        self.assertEqual((summary["clashes_before"], summary["clashes_out_of_scope"], summary["clashes_out_of_scope_by_service"]), (0, 2, {"air": 1, "drain": 1}))
+        self.assertTrue(duct.GlobalId)
+
+    def test_part_does_not_clash_with_itself_or_with_what_it_is_joined_to(self) -> None:
+        pipes, more = Model(), Model()
+        pipes.bar("IfcDuctFitting", "Duct 1", (0, 0, 0), (1.0, 0.0, 0.0), 1.0)
+        pipes.bar("IfcDuctSegment", "Duct 2", (1, 0, 0), (1.0, 0.0, 0.0), 3.0)
+        more.beam(8)
+        self.files(pipes=pipes, structure=more)
+        self.assertEqual(outside_clashes(self.inspect(), jobs=1), {})
+
+    def test_crossing_of_two_cut_pipes_stays_in_the_count(self) -> None:
+        first, second, structure = Model(), Model(), Model()
+        first.pipe("Cold Water:a", (0, 0, 0), length=20)
+        second.add("IfcPipeSegment", "Heating:b", (10, -3, 0.03), second.file.createIfcCircleProfileDef("AREA", None, None, 0.05), (0.0, 1.0, 0.0), 20.0)
+        structure.beam(3)
+        structure.bar("IfcBeam", "Beam", (8, 10, 0.03), (1.0, 0.0, 0.0), 4.0)
+        structure.bar("IfcBuildingElementProxy", "Block", (10, 0, -1.5), (0.0, 0.0, 1.0), 3.0, width=3)
+        self.files(a=first, b=second, structure=structure)
+        payload = repair_building(self.inspect(), jobs=1)
+        self.assertEqual((payload["summary"]["clashes_before"], payload["summary"]["places_repaired"], payload["summary"]["clashes_after"]), (3, 2, 1))
+
+    def test_file_that_is_cut_off_stops(self) -> None:
+        self.building()
+        path = self.folder / "structure.ifc"
+        path.write_bytes(path.read_bytes()[:-40])
+        self.assertIn("structure.ifc", self.assert_finding(self.inspect(), "stop", "FILE_INCOMPLETE"))
+
+    def test_shape_that_cannot_be_built_is_reported(self) -> None:
+        self.building()
+        structure = Model()
+        structure.beam(2)
+        structure.beam(3).Representation.Representations[0].Items[0].Depth = 0.0
+        self.write("structure.ifc", structure)
+        self.assertIn("1 IfcBeam", self.assert_finding(self.inspect(), "warning", "SHAPES_MISSING"))
+
+    def test_two_parts_with_one_id_both_count(self) -> None:
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0))
+        structure.beam(3).GlobalId = structure.beam(1).GlobalId
+        self.files(pipes=pipes, structure=structure)
+        self.assertEqual(self.clashes(), 2)
+        self.assert_finding(self.inspect(), "warning", "REPEATED_IDS")
+
+    def test_pipe_with_an_uncertain_joint_stays(self) -> None:
+        pipes, structure = Model(), Model()
+        main = pipes.pipe("Cold Water:main", (0, 0, 0), length=8)
+        pipes.add("IfcPipeSegment", "Cold Water:branch", (4, 0.05, 0), pipes.file.createIfcCircleProfileDef("AREA", None, None, 0.03), (0.0, 1.0, 0.0), 3.0)
+        structure.beam(2)
+        self.files(pipes=pipes, structure=structure)
+        report = self.inspect()
+        self.assertIn(main.GlobalId, find_clashes(report).stuck)
+        self.assert_finding(report, "info", "UNCERTAIN_JOINTS")
+        payload = repair_building(report, jobs=1)
+        self.assertEqual([place["reasons"] for place in payload["places"]], [["UNCERTAIN_JOINT"]])
+        self.assertEqual(payload["summary"]["clashes_after"], 1)
+
+    def test_pipes_that_only_one_version_has_are_kept(self) -> None:
+        first, second, structure = Model(), Model(), Model()
+        for n in range(12):
+            first.pipe(f"Cold Water:{n}", (0, n, 0))
+            second.pipe(f"Cold Water:{n}", (0, n, 0))
+        for n in range(6):
+            second.pipe(f"Cold Water:new {n}", (0, n, 5))
+        structure.beam(2, z=5)
+        self.files(a=first, b=second, structure=structure)
+        self.assertEqual(self.clashes(), 3)  # the pipes at 0, 1 and 2 m
+
+    def test_same_beam_in_two_files_counts_once(self) -> None:
+        self.building()
+        again = Model()
+        again.beam(2)
+        self.write("architecture.ifc", again)
+        report = self.inspect()
+        self.assertEqual(len(find_clashes(report).clashes), 1)
+        self.assert_finding(report, "warning", "DUPLICATE_PARTS")
+
+    def test_clashes_without_a_cut_surface_are_found(self) -> None:
+        for name, other in {
+            "pipe inside a footing": lambda model: model.bar("IfcFooting", "Footing", (0, 0, -2), (0.0, 0.0, 1.0), 4.0, width=10),
+            "pipe inside a duct": lambda model: model.bar("IfcDuctSegment", "Duct", (-1, 0, 0), (1.0, 0.0, 0.0), 6.0, width=0.4),
+            "same line": lambda model: model.pipe("Heating:1", (1, 0, 0), length=6),
+        }.items():
+            with self.subTest(name):
+                pipes, second = Model(), Model()
+                pipes.pipe("Cold Water:1", (0, 0, 0))
+                other(second)
+                self.files(pipes=pipes, second=second)
+                self.assertEqual(self.clashes(), 1)
+
+    def test_fitting_inside_equipment_is_a_connection(self) -> None:
+        pipes, second = Model(), Model()
+        fitting = pipes.bar("IfcPipeFitting", "Heating elbow", (0, 0, 0), (1.0, 0.0, 0.0), 0.2, width=0.1)
+        for start, axis in (((0.2, 0, 0), (1.0, 0.0, 0.0)), ((0, 0, 0), (-1.0, 0.0, 0.0))):
+            pipes.add("IfcPipeSegment", "Heating:1", start, pipes.file.createIfcCircleProfileDef("AREA", None, None, 0.04), axis, 0.1)
+        chiller = second.bar("IfcChiller", "Chiller", (-1, 0, 0), (1.0, 0.0, 0.0), 3.0, width=2)
+        self.files(pipes=pipes, second=second)
+        found = find_clashes(self.inspect())
+        self.assertEqual(found.clashes, {})
+        self.assertIn((fitting.GlobalId, chiller.GlobalId), found.connections)
+
+    def test_pipes_that_meet_end_to_end_across_files_do_not_clash(self) -> None:
+        pipes, second = Model(), Model()
+        pipes.pipe("Cold Water:1", (0, 0, 0))
+        second.pipe("Cold Water:2", (4, 0, 0))
+        self.files(pipes=pipes, second=second)
+        self.assertEqual(self.clashes(), 0)
+
+    def test_single_file_says_what_is_not_compared(self) -> None:
+        pipes = Model()
+        pipes.pipe("Cold Water:1", (0, 0, 0))
+        pipes.beam(9)
+        self.files(all=pipes)
+        self.assert_finding(self.inspect(), "warning", "ONE_FILE")
+
+    def test_damaged_cache_is_rebuilt(self) -> None:
+        self.building()
+        cache = self.folder / "cache"
+        for _ in range(2):
+            report = inspect_building(sorted(self.folder.glob("*.ifc")), Settings(), cache=cache, jobs=1)
+            self.assertEqual(len(find_clashes(report).clashes), 1)
+            for path in cache.iterdir():
+                path.write_bytes(path.read_bytes()[:50])
+
+    def test_pipe_joined_to_furniture_is_read(self) -> None:
+        pipes = Model()
+        pipe = pipes.pipe("Cold Water:1", (0, 0, 0))
+        pipes.beam(9)
+        sink = pipes.file.createIfcFurnishingElement(ifcopenshell.guid.new(), Name="Sink")
+        ports = [pipes.file.createIfcDistributionPort(ifcopenshell.guid.new()) for _ in range(2)]
+        for part, port in zip((pipe, sink), ports):
+            pipes.file.createIfcRelNests(ifcopenshell.guid.new(), RelatingObject=part, RelatedObjects=[port])
+        pipes.file.createIfcRelConnectsPorts(ifcopenshell.guid.new(), RelatingPort=ports[0], RelatedPort=ports[1])
+        pipes.file.createIfcApplication(ApplicationDeveloper=pipes.file.createIfcOrganization(Name="Tool"), ApplicationFullName="Tool")
+        self.files(pipes=pipes)
+        report = self.inspect()
+        self.assertFalse(report.stopped, report.findings)
+        self.assertEqual(find_clashes(report).clashes, {})
+
+    def test_ignored_files_and_wrong_settings_are_reported(self) -> None:
+        self.building()
+        self.assert_finding(self.inspect(Settings(files={"pipes.ifc": None})), "warning", "FILE_NOT_USED")
+        self.assert_finding(self.inspect(Settings(clash_files=("strcture.ifc",))), "stop", "WRONG_SETTINGS")
+        self.assert_finding(self.inspect(Settings(movable_kinds=("presure",))), "stop", "WRONG_SETTINGS")
+
+    def test_folder_problems_have_a_message(self) -> None:
+        empty = load_building(self.folder, None)
+        self.assertEqual([item.code for item in empty.findings], ["NO_IFC_FILES"])
+        self.assertEqual([item.code for item in load_building(self.folder / "missing", None).findings], ["NO_IFC_FILES"])
+        (self.folder / "below").mkdir()
+        (self.folder / "below" / "deep.ifc").write_text("")
+        (self.folder / "packed.ifczip").write_text("")
+        self.assertIn("deep.ifc, packed.ifczip", load_building(self.folder, None).findings[0].text)
+
+    def test_own_folder_is_not_written_into_the_evidence(self) -> None:
+        self.assertNotIn(RESULTS, default_output(Path("anywhere/duplex"), None).parents)
+
+
 class MovableNetworkTests(unittest.TestCase):
     def setUp(self) -> None:
         self.axes = {name: ((n, 0, 0), (n + 1, 0, 0), 0.02) for n, name in enumerate(("hot", "hot2", "waste", "to_sink"))}
@@ -223,9 +405,9 @@ class PublishedResultTests(unittest.TestCase):
     def test_all_test_buildings_are_published(self) -> None:
         self.assertLessEqual({"medical_dental", "digitalhub", "duplex"}, set(self.payloads))
 
-    def test_clinic_result_is_unchanged(self) -> None:
+    def test_clinic_result_is_the_documented_one(self) -> None:
         summary = self.payloads["medical_dental"]["summary"]
-        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [233, 72, 91, 126])
+        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [281, 99, 89, 140])
 
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")
@@ -236,8 +418,8 @@ class PublishedResultTests(unittest.TestCase):
     def test_table_counts_come_from_the_results(self) -> None:
         file = {"schema": "IFC4", "program": "Tool 1", "segments": 10, "segments_read": 9, "links": {"ports": 3, "geometry": 2}, "services": {"unknown": 1, "drain": 9}}
         payload = {"building": {"name": "House", "files": {"a.ifc": file, "b.ifc": {**file, "segments": 0, "segments_read": 0, "links": {}, "services": {}}}},
-                   "summary": {"clashes_before": 7, "clashes_after": 2, "places": 4, "places_repaired": 3}}
-        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 |")
+                   "summary": {"clashes_before": 7, "clashes_after": 2, "places": 4, "places_repaired": 3, "clashes_out_of_scope": 5, "clashes_of_unknown_service": 1}}
+        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 6 |")
 
     def test_summary_matches_the_listed_places(self) -> None:
         for name, payload in self.payloads.items():
@@ -247,7 +429,7 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual(summary["places_repaired"], sum(place["status"] == "CLEARED" for place in places))
                 self.assertTrue(all(place["original_clashes"] for place in places))
                 self.assertEqual(summary["clashes_before"], sum(len(place["original_clashes"]) for place in places))
-                self.assertLessEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED"))
+                self.assertEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED"))
                 self.assertFalse([item for item in payload["findings"] if item["level"] == "stop"])
 
     def test_repaired_places_are_clash_free_and_continuous(self) -> None:

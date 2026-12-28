@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from collections import Counter
 import gzip
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ from typing import Any, Iterable
 
 import numpy as np
 
-from .building_repair import RESULTS, ROOT, Report, load_building
+from .building_repair import ROOT, Report, default_output, load_building
 
 TEMPLATE = ROOT / "viewer" / "building" / "template.html"
 SCALE_M = 0.002
@@ -23,8 +24,18 @@ WORDS = {
 }
 LIMITS = (
     "Every new pipe was checked against the full 3D shapes of all files. Not covered: insulation, supports, bend fittings, "
-    "pressure loss and building code. Drains are never moved, because a local repair cannot keep their fall. Duct clashes are not repaired either."
+    "pressure loss and building code. Pipes of the same file were not compared with each other. Drains are never moved, because a local repair cannot keep their fall. Duct clashes are not repaired either."
 )
+
+
+KINDS = {"air": "ducts", "drain": "drains", "unknown": "parts of unknown service"}
+
+
+def also_found(summary: dict[str, Any]) -> str:
+    """The clashes that are counted but never repaired, so that nobody takes the page for a clean result."""
+    counts = Counter({KINDS.get(kind, f"{kind} pipes"): count for kind, count in summary["clashes_out_of_scope_by_service"].items()})
+    counts += Counter({"parts of unknown service": summary["clashes_of_unknown_service"]})
+    return "Also found, but not repaired: " + ", ".join(f"{count} clashes of {name}" for name, count in counts.items()) + "." if counts else ""
 
 
 def pack(meshes: Iterable[np.ndarray], origin: np.ndarray, scale: float) -> dict[str, str]:
@@ -79,7 +90,7 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     return {
         "name": payload["building"]["name"], "credit": payload["building"]["credit"], "parts": len(elements), "files": len(payload["building"]["files"]),
         "origin": origin.tolist(), "scale": scale, "center": origin.round(3).tolist(), "size": round(float((high - low).max()), 1), "summary": payload["summary"],
-        "limits": LIMITS, "findings": [item["text"] for item in payload["findings"]], "places": places,
+        "limits": LIMITS, "also": also_found(payload["summary"]), "findings": [item["text"] for item in payload["findings"]], "places": places,
         "groups": [{"name": name, "color": color, "opacity": opacity, "on": on, **pack(meshes, origin, scale)} for name, color, opacity, on, meshes in groups if meshes],
     }
 
@@ -89,11 +100,11 @@ def main() -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("three_js", type=Path, help="three.module.js, version 0.160.0")
     parser.add_argument("--settings", type=Path)
-    parser.add_argument("--results", type=Path, help="by default experiments/buildings/<name>/results.json")
+    parser.add_argument("--results", type=Path, help="by default out/buildings/<name>/results.json")
     parser.add_argument("--output", type=Path, help="by default viewer/building/<name>.html")
     args = parser.parse_args()
     name = args.settings.stem if args.settings else args.folder.resolve().name
-    payload = json.loads((args.results or RESULTS / name / "results.json").read_text(encoding="utf-8"))
+    payload = json.loads((args.results or default_output(args.folder, args.settings)).read_text(encoding="utf-8"))
     report = load_building(args.folder, args.settings)
     if report.stopped or {file: item["sha256"] for file, item in report.files.items()} != {file: item["sha256"] for file, item in payload["building"]["files"].items()}:
         raise SystemExit("The results do not belong to the files in this folder.")

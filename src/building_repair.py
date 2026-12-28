@@ -8,22 +8,24 @@ lie on top of each other, stop the run with a message instead of giving "0 clash
 
 A pipe is compared with beams, columns, footings and piles, with ducts, and with the pipes,
 equipment and fixtures of the *other* files.  Pipes of one file are not compared with each other.
-Only round pipes of the movable services are rerouted; everything else stays.
+Only round pipes of the movable services are rerouted; clashes of drains, ducts and pipes of unknown
+service are counted but not repaired.  Results go to ``out/buildings/`` unless ``--output`` is given.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from functools import partial
 import hashlib
 import json
 from multiprocessing import Pool
+import os
 from pathlib import Path
 import pickle
 import time
-from typing import Any, Iterable, Literal, Mapping, Sequence
+from typing import Any, Collection, Iterable, Literal, Mapping, Sequence, get_args
 
 import ifcopenshell
 import ifcopenshell.geom
@@ -32,19 +34,24 @@ import numpy as np
 
 from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, port_links, read_straight, service_words, settle_directions,
+    uncertain_joints,
 )
 from .mesh_detours import PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
-from .mesh_routing import MeshObstacle, inside_mesh
+from .mesh_routing import MeshObstacle, inside_mesh, surface_distance
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "out" / "ifc_meshes"
-RESULTS = ROOT / "experiments" / "buildings"
+CACHE_FORMAT = f"1-{ifcopenshell.version}"  # part of the file names, so that other versions do not reuse old meshes
+OUTPUT = ROOT / "out" / "buildings"
+RESULTS = ROOT / "experiments" / "buildings"  # published evidence, only written on request
+WITHOUT_SHAPE = ("IfcOpeningElement", "IfcFurnishingElement")  # not read, they never block a pipe
 SERVICE_CLASSES = (
     "IfcFlowSegment", "IfcFlowFitting", "IfcFlowController", "IfcFlowTerminal", "IfcFlowMovingDevice", "IfcFlowStorageDevice", "IfcFlowTreatmentDevice",
     "IfcEnergyConversionDevice", "IfcDistributionElement",
 )
 SAME_PLACE_M = 0.005
 VERSION_SHARE, VERSION_PIPES = 0.25, 10  # so many pipes at the same place make two files versions of one network
+VERSION_GAP_M = 0.06  # parts this close to the other version are taken for the same part
 
 Element = tuple[str, str, np.ndarray]  # class, name, triangles in metres
 Pair = tuple[str, str]
@@ -84,6 +91,7 @@ class Report:
     straights: dict[str, Straight] = field(default_factory=dict)
     services: dict[str, tuple[str, Kind, str]] = field(default_factory=dict)  # class, kind and matching word of every service part
     links: list[Link] = field(default_factory=list)
+    uncertain: list[Link] = field(default_factory=list)  # parts that look joined, but no link says so
 
     @property
     def stopped(self) -> bool:
@@ -114,12 +122,15 @@ def load_settings(path: Path | None) -> Settings:
 
 def _meshes(model: Any, digest: str, cache: Path | None) -> dict[str, Element]:
     """World-coordinate triangles of every physical element, cached because large files take minutes."""
-    path = cache / f"{digest}.pkl" if cache else None
+    path = cache / f"{digest}-{CACHE_FORMAT}.pkl" if cache else None
     if path and path.exists():
-        return pickle.loads(path.read_bytes())
+        try:
+            return pickle.loads(path.read_bytes())
+        except Exception:  # a run was interrupted while it wrote this file
+            path.unlink()
     settings = ifcopenshell.geom.settings()
     settings.set("use-world-coords", True)
-    skipped = [item for name in ("IfcSpace", "IfcOpeningElement", "IfcFurnishingElement") for item in model.by_type(name)]
+    skipped = [item for name in ("IfcSpace", *WITHOUT_SHAPE) for item in model.by_type(name)]
     iterator = ifcopenshell.geom.iterator(settings, model, 1, exclude=skipped) if skipped else ifcopenshell.geom.iterator(settings, model, 1)
     meshes: dict[str, Element] = {}
     running = iterator.initialize()
@@ -132,7 +143,9 @@ def _meshes(model: Any, digest: str, cache: Path | None) -> dict[str, Element]:
         running = iterator.next()
     if path:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(pickle.dumps(meshes))
+        unfinished = path.with_suffix(f".{os.getpid()}.tmp")
+        unfinished.write_bytes(pickle.dumps(meshes))
+        os.replace(unfinished, path)
     return meshes
 
 
@@ -141,19 +154,49 @@ def _service_class(element: Any) -> str:
     return next(name for name in SERVICE_CLASSES if element.is_a(name))
 
 
+def _separate_ids(model: Any) -> int:
+    """Give parts that share a GlobalId ids of their own, so that none replaces another."""
+    seen, repeated = set(), 0
+    for element in model.by_type("IfcElement"):
+        if element.GlobalId in seen:
+            repeated += 1
+            element.GlobalId = f"{element.GlobalId}#{element.id()}"
+        seen.add(element.GlobalId)
+    return repeated
+
+
+def _without_mesh(model: Any, meshes: Mapping[str, Element]) -> Counter[str]:
+    """Classes of the parts that have a body in the file but no usable shape."""
+    return Counter(
+        item.is_a() for item in model.by_type("IfcElement")
+        if item.GlobalId not in meshes and item.Representation and not any(item.is_a(name) for name in WITHOUT_SHAPE)
+        and any(shape.RepresentationIdentifier == "Body" for shape in item.Representation.Representations)
+    )
+
+
 def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | dict[str, Any]:
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    content = path.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
     if settings.files.get(path.name) not in (None, digest):
         return Finding("stop", "FILE_CHANGED", f"{path.name} is not the file named in the settings: its checksum differs.")
+    if content.lstrip().startswith(b"ISO-10303-21") and not content.rstrip().endswith(b"END-ISO-10303-21;"):
+        return Finding("stop", "FILE_INCOMPLETE", f"{path.name} is cut off: its last line is missing. Copy or export it again.")
     try:
         model = ifcopenshell.open(str(path))
         scale = ifcopenshell.util.unit.calculate_unit_scale(model)
+        repeated = _separate_ids(model)
         meshes = _meshes(model, digest, cache)
     except Exception as error:  # ifcopenshell raises many types for damaged files
         return Finding("stop", "FILE_NOT_READABLE", f"{path.name} cannot be read as an IFC file ({type(error).__name__}).")
     parts, words, empty = {item.GlobalId: item for item in model.by_type("IfcDistributionElement")}, service_words(), np.empty((0, 3, 3))
     shapes = {name: item[2] for name, item in meshes.items()}
     classes = {name: _service_class(part) for name, part in parts.items()}
+    notes = []
+    if repeated:
+        notes.append(Finding("warning", "REPEATED_IDS", f"{repeated} parts of {path.name} repeat the id of another part. They are read as separate parts."))
+    if missing := _without_mesh(model, meshes):
+        listed = ", ".join(f"{count} {name}" for name, count in missing.most_common())
+        notes.append(Finding("warning", "SHAPES_MISSING", f"The shapes of some parts of {path.name} cannot be built, so these parts are not checked: {listed}."))
     segments = [name for name, kind in classes.items() if kind == "IfcFlowSegment"]
     straights, reasons = {}, Counter()
     for name in segments:
@@ -164,18 +207,21 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
             reasons[reason] += 1
     links = port_links(model)
     linked = {name for link in links for name in (link.first, link.second)}
-    if set(parts) - linked:
-        others = {name: shapes[name] for name in parts if name in shapes and name not in straights}
-        fittings = {name: mesh for name, mesh in others.items() if classes[name] == "IfcFlowFitting"}
-        rest = {name: mesh for name, mesh in others.items() if name not in fittings}
-        links = all_links(links, [*geometry_links(straights, others), *contact_links(fittings, rest)])
+    others = {name: shapes[name] for name in parts if name in shapes and name not in straights}
+    fittings = {name: mesh for name, mesh in others.items() if classes[name] == "IfcFlowFitting"}
+    rest = {name: mesh for name, mesh in others.items() if name not in fittings}
+    geometry = [*geometry_links(straights, others), *contact_links(fittings, rest)]
+    links = all_links(links, geometry)
     straights = settle_directions(straights, shapes, links)
     services = {name: (classes[name], *element_service(part, words)) for name, part in parts.items()}
+    # Something that is not a service part, such as a sink drawn as furniture, holds the pipe that is joined to it.
+    services |= {name: (model.by_guid(name).is_a(), "unknown", "") for name in linked - set(parts)}
     _spread_services(services, links)
-    programs = [item.ApplicationFullName if item.Version in item.ApplicationFullName else f"{item.ApplicationFullName} {item.Version}" for item in model.by_type("IfcApplication")]
+    programs = [(item.ApplicationFullName or "", item.Version or "") for item in model.by_type("IfcApplication")]
+    programs = [name if version in name else f"{name} {version}" for name, version in programs]
     return {
         "elements": {name: (classes.get(name, item[0]), item[1], item[2]) for name, item in meshes.items()},
-        "straights": straights, "services": services, "links": links,
+        "straights": straights, "services": services, "links": links, "uncertain": uncertain_joints(straights, geometry, links), "notes": notes,
         "info": {
             "sha256": digest, "schema": model.schema, "program": programs[0] if programs else "", "parts": len(meshes),
             "segments": len(segments), "segments_read": len(straights), "segments_not_read": dict(sorted(reasons.items())),
@@ -204,13 +250,13 @@ def _apart(boxes: Mapping[str, np.ndarray]) -> list[str]:
     return sorted(set(extent) - largest)
 
 
-def _copies(files: Mapping[str, dict[str, Any]]) -> dict[str, dict[str, Pair]]:
-    """Service parts that stand at the same place in two files: for each file, part id to (file, id) of the copy that stays.
+def _copies(files: Mapping[str, dict[str, Any]], structure: tuple[str, ...]) -> dict[str, dict[str, Pair]]:
+    """Service parts and structure that stand at the same place in two files: for each file, part id to (file, id) of the copy that stays.
 
     The copy in the file with more port links stays, because its connections are certain.
     """
     order = sorted(files, key=lambda name: (-files[name]["info"]["links"].get("ports", 0), name))
-    boxes = {name: {part: _box(item[2]) for part, item in files[name]["elements"].items() if part in files[name]["services"]} for name in order}
+    boxes = {name: {part: _box(item[2]) for part, item in files[name]["elements"].items() if part in files[name]["services"] or item[0].startswith(structure)} for name in order}
     copies: dict[str, dict[str, Pair]] = {name: {} for name in files}
     for n, second in enumerate(order):
         for first in order[:n]:
@@ -224,7 +270,7 @@ def _copies(files: Mapping[str, dict[str, Any]]) -> dict[str, dict[str, Pair]]:
                 for k in np.flatnonzero(np.abs(known - box).max(axis=1) <= SAME_PLACE_M):
                     one, two = files[first]["straights"].get(ids[k]), files[second]["straights"].get(part)
                     sizes_match = not (one and two) or np.allclose((one.width_m, one.height_m), (two.width_m, two.height_m), rtol=0.02)
-                    if files[first]["services"][ids[k]][0] == files[second]["services"][part][0] and sizes_match:
+                    if files[first]["elements"][ids[k]][0] == files[second]["elements"][part][0] and sizes_match:
                         copies[second][part] = first, ids[k]
                         break
     return copies
@@ -234,7 +280,8 @@ def _older_versions(files: Mapping[str, dict[str, Any]], copies: Mapping[str, Ma
     """Parts to set aside because the other file holds another version of the same pipes.
 
     Two versions cut their pipes at different places, so only some of them match one by one.  When many
-    do, all parts of the services that both files contain are taken from the file whose copies stay.
+    do, the parts that lie along a part of the same service in the other file are set aside as well.
+    Parts that only one version has are kept.
     """
     result = {}
     for file, found in copies.items():
@@ -245,8 +292,25 @@ def _older_versions(files: Mapping[str, dict[str, Any]], copies: Mapping[str, Ma
             pipes = [part for part, (part_class, kind, _) in services.items() if part_class == "IfcFlowSegment" and kind in shared]
             same = sum(found.get(part, ("",))[0] == first for part in pipes)
             if same >= VERSION_PIPES and same >= VERSION_SHARE * len(pipes):
-                result[file, first] = {part for part, (_, kind, _) in services.items() if kind in shared and part not in found}
+                result[file, first] = {
+                    part for part, (_, kind, _) in services.items()
+                    if kind in shared and part not in found and part in files[file]["elements"] and _lies_along(files[file], part, files[first], kind)
+                }
     return result
+
+
+def _lies_along(own: Mapping[str, Any], part: str, other: Mapping[str, Any], kind: str) -> bool:
+    """Whether at least half of a part lies on parts of the same service in the other file."""
+    mesh, piece = own["elements"][part][2], own["straights"].get(part)
+    points = np.linspace(piece.start, piece.end, 9) if piece else np.unique(mesh.reshape(-1, 3).round(4), axis=0)
+    points = points[::max(1, len(points) // 60)]
+    on = np.zeros(len(points), dtype=bool)
+    for name, (_, other_kind, _) in other["services"].items():
+        if other_kind == kind and name in other["elements"]:
+            near = other["elements"][name][2]
+            if (near.min(axis=(0, 1)) <= points.max(axis=0) + VERSION_GAP_M).all() and (near.max(axis=(0, 1)) >= points.min(axis=0) - VERSION_GAP_M).all():
+                on |= (surface_distance(points, near, 2 * VERSION_GAP_M) <= VERSION_GAP_M) | inside_mesh(points, near)
+    return on.mean() >= 0.5
 
 
 def _spread_services(services: dict[str, tuple[str, Kind, str]], links: Sequence[Link]) -> None:
@@ -267,6 +331,13 @@ def _spread_services(services: dict[str, tuple[str, Kind, str]], links: Sequence
 def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path | None = CACHE, jobs: int = 4) -> Report:
     """Read all files and say what is missing before anything is computed from them."""
     report, note = Report(settings), lambda *item: report.findings.append(Finding(*item))
+    names_given = {path.name for path in paths}
+    if unused := sorted(names_given - set(settings.files)) if settings.files else []:
+        note("warning", "FILE_NOT_USED", f"Not named in the settings and therefore not read: {', '.join(unused)}.")
+    if wrong := sorted(set(settings.clash_files or ()) - names_given):
+        note("stop", "WRONG_SETTINGS", f"The setting clash_files names files that are not there: {', '.join(wrong)}.")
+    if wrong := sorted(set(settings.movable_kinds) - set(get_args(Kind))):
+        note("stop", "WRONG_SETTINGS", f"The setting movable_kinds has unknown values: {', '.join(wrong)}. Possible are {', '.join(get_args(Kind))}.")
     paths = sorted((path for path in paths if not settings.files or path.name in settings.files), key=lambda path: path.name)
     for name in sorted(set(settings.files) - {path.name for path in paths}):
         note("stop", "FILE_MISSING", f"{name} is named in the settings but is not in the folder.")
@@ -280,13 +351,14 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
     files = {path.name: by_path[path] for path in paths if not isinstance(by_path[path], Finding)}
     report.findings += [by_path[path] for path in paths if isinstance(by_path[path], Finding)]
     for name, item in files.items():
+        report.findings += item["notes"]
         if not item["elements"]:
             note("warning", "NO_SHAPES", f"{name} has no 3D shapes and is ignored.")
     apart = _apart({name: np.array([_box(item[2]) for item in data["elements"].values()]) for name, data in files.items() if data["elements"]})
     if apart:
         note("stop", "MODELS_DO_NOT_OVERLAP", f"{', '.join(apart)}: does not lie at the same place as the other files. The files probably use different origins.")
 
-    copies = _copies(files)
+    copies = _copies(files, settings.structure)
     versions = _older_versions(files, copies)
     set_aside = {file: set().union(*(parts for (second, _), parts in versions.items() if second == file)) for file in files}
     names: dict[Pair, str] = {}  # (file, IFC id) to the id used here
@@ -300,25 +372,30 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
             note("warning", "DUPLICATE_PARTS", f"{count} parts of {file} stand at the same place as parts of {first}. The copies in {file} are ignored.")
         names |= {(file, part): names[home] for part, home in found.items()}
     for (file, first), parts in versions.items():
-        note("warning", "TWO_VERSIONS", f"{file} and {first} contain two versions of the same pipes. {len(parts)} more parts of these services in {file} are ignored.")
-    links = set()
+        note("warning", "TWO_VERSIONS", f"{file} and {first} contain two versions of the same pipes. {len(parts)} more parts of {file} lie along parts of {first} and are ignored. Parts that only {file} has are kept.")
+    links, uncertain = set(), set()
     for file, data in files.items():
         own = {part: names[file, part] for part in {**data["elements"], **data["services"]} if part not in copies[file]}
         report.files[file] = {**data["info"], "parts_ignored": len(copies[file]) + len(set_aside[file])}
         for target, key in ((report.elements, "elements"), (report.straights, "straights"), (report.services, "services")):
             # A part that was set aside keeps its service, so that what is linked to it stays in place.
             target.update({own[part]: item for part, item in data[key].items() if part in own and (key == "services" or part not in set_aside[file])})
-        for link in data["links"]:
-            pair = sorted((names[file, link.first], names[file, link.second]))
-            if pair[0] != pair[1]:
-                links.add(Link(*pair, link.source))
+        for key, target in (("links", links), ("uncertain", uncertain)):
+            for link in data[key]:
+                pair = sorted((names[file, link.first], names[file, link.second]))
+                if pair[0] != pair[1]:
+                    target.add(Link(*pair, link.source))
     report.links = sorted({(link.first, link.second): link for link in sorted(links, key=lambda link: link.source == "ports")}.values())
+    known = {(link.first, link.second) for link in report.links}
+    report.uncertain = sorted(link for link in uncertain if (link.first, link.second) not in known and link.first in report.elements and link.second in report.elements)
 
     segments = [name for name, item in report.services.items() if item[0] == "IfcFlowSegment" and name in report.elements]
     if not any(report.services[name][1] != "electrical" for name in segments):
         note("stop", "NO_PIPES_OR_DUCTS", "None of the files contains pipes or ducts as single parts.")
     elif not any(item[0].startswith(settings.structure) for item in report.elements.values()):
         note("warning", "NO_STRUCTURE", "No beams, columns, footings or piles were found, so clashes with the structure cannot be seen.")
+    if len({report.file_of[name] for name in segments}) == 1:
+        note("warning", "ONE_FILE", "All pipes and ducts are in one file. Pipes, fixtures and equipment of the same file are not compared with each other.")
     unknown = Counter(":".join(report.elements[name][1].split(":")[:2]) or "no name" for name in segments if report.services[name][1] == "unknown")
     if unknown:
         listed = ", ".join(f"{name} ({count})" for name, count in unknown.most_common(5))
@@ -327,6 +404,8 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
         note("info", "NOT_STRAIGHT", f"{missing} pipes or ducts are bent, flexible or not understood. They stay in place.")
     if turned := sum(not piece.direction_known for piece in report.straights.values()):
         note("info", "DIRECTION_UNKNOWN", f"{turned} rectangular ducts do not show in which direction they run.")
+    if report.uncertain:
+        note("info", "UNCERTAIN_JOINTS", f"At {len(report.uncertain)} places parts look joined, but the files do not say so. These parts stay in place.")
     if inferred := sum(link.source == "geometry" for link in report.links):
         note("info", "LINKS_FROM_GEOMETRY", f"{inferred} of {len(report.links)} links between parts are not stored in the files and were read from positions.")
     return report
@@ -362,18 +441,49 @@ def movable_network(
     return network, (in_service | near) - movable
 
 
-def surface_clashes(pieces: Mapping[str, np.ndarray], hard: Mapping[str, np.ndarray]) -> dict[Pair, list[float]]:
-    """Every (piece, hard element) pair whose surfaces cut each other, with a location."""
+def _within(points: np.ndarray, mesh: np.ndarray, piece: Straight | None) -> np.ndarray:
+    """Which points lie inside a part.  A pipe or duct counts as solid, also where its mesh is hollow."""
+    result = np.zeros(len(points), dtype=bool)
+    if piece:
+        axis = np.subtract(piece.end, piece.start)
+        length = np.linalg.norm(axis)
+        along = (points - piece.start) @ axis / length
+        aside = np.linalg.norm(points - piece.start - along[:, None] * axis / length, axis=1)
+        result = (aside < min(piece.width_m, piece.height_m) / 2 - 0.001) & (along > SAME_PLACE_M) & (along < length - SAME_PLACE_M)
+    close = np.flatnonzero(((points > mesh.min(axis=(0, 1))) & (points < mesh.max(axis=(0, 1)))).all(axis=1) & ~result)
+    if len(close):  # a mesh with gaps can fool one direction, so three have to agree
+        result[close] = np.logical_and.reduce([inside_mesh(np.roll(points[close], n, axis=1), np.roll(mesh, n, axis=2)) for n in range(3)])
+    return result
+
+
+def _swallowed(first: np.ndarray, second: np.ndarray, one: Straight | None, two: Straight | None) -> np.ndarray:
+    """Points where one part lies inside the other although their surfaces do not cut each other."""
+    for mesh, piece, other, around in ((first, one, second, two), (second, two, first, one)):
+        points = np.linspace(piece.start, piece.end, 33) if piece else mesh[0, :1]
+        inside = points[_within(points, other, around)]
+        if len(inside):
+            return inside
+    return np.empty((0, 3))
+
+
+def surface_clashes(
+    pieces: Mapping[str, np.ndarray], hard: Mapping[str, np.ndarray], straights: Mapping[str, Straight] = {}, joined: Collection[frozenset[str]] = frozenset(),
+) -> dict[Pair, list[float]]:
+    """Every (piece, hard element) pair that cuts into each other, with a location.  Joined parts are left out."""
     if not hard:
         return {}
     names = np.array(sorted(hard))
     low, high = np.array([hard[name].min(axis=(0, 1)) for name in names]), np.array([hard[name].max(axis=(0, 1)) for name in names])
     found = {}
     for piece, mesh in pieces.items():
-        for name in names[((low <= mesh.max(axis=(0, 1))) & (high >= mesh.min(axis=(0, 1)))).all(axis=1)]:
+        for name in map(str, names[((low <= mesh.max(axis=(0, 1))) & (high >= mesh.min(axis=(0, 1)))).all(axis=1)]):
+            if name == piece or frozenset((piece, name)) in joined:
+                continue
             points = mesh_contacts(mesh, hard[name])
+            if not len(points):
+                points = _swallowed(mesh, hard[name], straights.get(piece), straights.get(name))
             if len(points):
-                found[piece, str(name)] = [round(float(v), 3) for v in (points.min(axis=0) + points.max(axis=0)) / 2]
+                found[piece, name] = [round(float(v), 3) for v in (points.min(axis=0) + points.max(axis=0)) / 2]
     return found
 
 
@@ -382,22 +492,39 @@ def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool
     return element[0] == "IfcEnergyConversionDevice" and bool(inside_mesh(np.array(ends, dtype=float), element[2]).any())
 
 
-def hard_parts(report: Report, file: str) -> dict[str, np.ndarray]:
+def _is_connection(report: Report, piece: str, name: str) -> bool:
+    """A pipe that ends in equipment of another file, or a fitting that lies completely inside it."""
+    axis, mesh = report.straights.get(piece), report.elements[piece][2]
+    if axis:
+        return ends_in_equipment((axis.start, axis.end), report.elements[name])
+    return ends_in_equipment(mesh[0, :1], report.elements[name]) and not len(mesh_contacts(mesh, report.elements[name][2]))
+
+
+def _compared(settings: Settings, file: str, other: str) -> bool:
+    return other != file and (settings.clash_files is None or other in settings.clash_files)
+
+
+def hard_parts(report: Report, file: str, *, own_ducts: bool = True) -> dict[str, np.ndarray]:
     """What a pipe of this file must not touch: the structure, all ducts, and the service parts of other files."""
-    settings = report.settings
-    allowed = lambda other: other != file and (settings.clash_files is None or other in settings.clash_files)
     return {
         name: item[2] for name, item in report.elements.items()
-        if item[0].startswith(settings.structure)
-        or name in report.services and (allowed(report.file_of[name]) or report.file_of[name] == file and report.services[name][1] == "air")
+        if item[0].startswith(report.settings.structure)
+        or name in report.services and (_compared(report.settings, file, report.file_of[name])
+                                        or own_ducts and report.file_of[name] == file and report.services[name][1] == "air")
     }
+
+
+def _joined(report: Report) -> set[frozenset[str]]:
+    return {frozenset((link.first, link.second)) for link in [*report.links, *report.uncertain]}
 
 
 def find_clashes(report: Report) -> Clashes:
     axes = {name: (item.start, item.end, item.width_m / 2) for name, item in report.straights.items() if item.shape == "round"}
     centres = {name: ((item[2].min(axis=(0, 1)) + item[2].max(axis=(0, 1))) / 2).tolist() for name, item in report.elements.items() if name in report.services}
     kinds = {name: (item[0], item[1]) for name, item in report.services.items()}
-    network, stuck = movable_network(kinds, [(link.first, link.second) for link in report.links], axes, centres, report.settings.movable_kinds)
+    unsure = {end for link in report.uncertain for end in (link.first, link.second)}
+    certain = lambda parts: {name: item for name, item in parts.items() if name not in unsure}
+    network, stuck = movable_network(kinds, [(link.first, link.second) for link in report.links], certain(axes), certain(centres), report.settings.movable_kinds)
     movable = set(network.segments) | set(network.fittings)
     unknown = {name for name, (kind, service) in kinds.items() if kind == "IfcFlowSegment" and service == "unknown"}
     by_file: dict[str, list[str]] = defaultdict(list)
@@ -406,12 +533,12 @@ def find_clashes(report: Report) -> Clashes:
             by_file[report.file_of[name]].append(name)
     found: dict[Pair, list[float]] = {}
     for file, pieces in by_file.items():
-        found |= surface_clashes({name: report.elements[name][2] for name in pieces}, hard_parts(report, file))
+        found |= surface_clashes({name: report.elements[name][2] for name in pieces}, hard_parts(report, file), report.straights, _joined(report))
     # Two pipes of different files that touch are found from both sides: keep the side that can move.
     for one, two in sorted(found):
         if (two, one) in found and (one, two) in found:
             del found[(two, one) if one in movable or two not in movable else (one, two)]
-    connections = {(piece, name) for piece, name in found if piece in axes and ends_in_equipment(axes[piece][:2], report.elements[name])}
+    connections = {(piece, name) for piece, name in found if _is_connection(report, piece, name)}
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
 
@@ -463,26 +590,33 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
     }
 
 
-def _clashing(job: tuple[Mapping[str, np.ndarray], Mapping[str, np.ndarray]]) -> set[frozenset[str]]:
-    return {frozenset(pair) for pair in surface_clashes(*job)}
+def outside_clashes(report: Report, *, jobs: int = 4, found: Clashes | None = None) -> dict[str, int]:
+    """Clashes of drains, ducts and everything else that is checked but not repaired, by service.
 
-
-def clashes_outside(report: Report, found: Clashes, jobs: int) -> int:
-    """Clashes of drains, ducts and everything else that this program checks but does not repair.
-
-    Only files with repairable pipes count.  Pipes of unknown service are counted on their own.
+    Ducts of one file are not compared with each other, like the pipes of one file.
     """
-    known = set(found.network.segments) | set(found.network.fittings) | found.stuck | {piece for piece, _ in found.unknown_service}
-    tasks = []
-    for file in sorted({report.file_of[name] for name in found.network.segments}):
-        names = [name for name, item in report.services.items() if report.file_of[name] == file and name in report.elements and name not in known
-                 and item[0] in ("IfcFlowSegment", "IfcFlowFitting", "IfcFlowController") and item[1] != "electrical"]
-        hard = hard_parts(report, file)
-        tasks += [({name: report.elements[name][2] for name in names[n::4 * jobs]}, hard) for n in range(4 * jobs)]
+    found = found or find_clashes(report)
+    counted = {frozenset(pair) for pairs in (found.clashes, found.unknown_service, found.connections) for pair in pairs}
+    known = set(found.network.segments) | set(found.network.fittings) | found.stuck
+    known |= {name for name, (kind, service, _) in report.services.items() if kind == "IfcFlowSegment" and service == "unknown"}
+    pieces: dict[tuple[str, bool], dict[str, np.ndarray]] = defaultdict(dict)
+    for name, (kind, service, _) in sorted(report.services.items()):
+        if name in report.elements and name not in known and kind in ("IfcFlowSegment", "IfcFlowFitting", "IfcFlowController") and service != "electrical":
+            pieces[report.file_of[name], service == "air"][name] = report.elements[name][2]
+    joined, tasks = _joined(report), []
+    for (file, air), meshes in pieces.items():
+        hard, names = hard_parts(report, file, own_ducts=not air), list(meshes)
+        tasks += [({name: meshes[name] for name in names[n::jobs]}, hard, report.straights, joined) for n in range(jobs) if names[n:]]
     if jobs == 1:
-        return len(set().union(*map(_clashing, tasks)))
-    with Pool(jobs) as pool:
-        return len(set().union(*pool.map(_clashing, tasks, chunksize=1)))
+        results = [surface_clashes(*task) for task in tasks]
+    else:
+        with Pool(jobs) as pool:
+            results = pool.starmap(surface_clashes, tasks, chunksize=1)
+    services: dict[frozenset[str], str] = {}
+    for piece, name in sorted(pair for result in results for pair in result):
+        if frozenset((piece, name)) not in counted and not _is_connection(report, piece, name):
+            services.setdefault(frozenset((piece, name)), report.services[piece][1])
+    return dict(sorted(Counter(services.values()).items()))
 
 
 def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
@@ -501,7 +635,8 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     policy = RepairPolicy(clearances_m=settings.clearances_m)
     repairs = repair_network(found.network, obstacles, {name: others for name, others in clashes.items() if name in movable}, policy,
                              jobs=jobs, report=lambda text: print(text, flush=True))
-    repairs += [Repair("NOT_CLEARED", frozenset({name}), reasons=("FITTING_ON_A_FIXED_PART",)) for name in sorted(set(clashes) & found.stuck)]
+    unsure = {name for link in report.uncertain for name in (link.first, link.second)}
+    repairs += [Repair("NOT_CLEARED", frozenset({name}), reasons=("UNCERTAIN_JOINT" if name in unsure else "FITTING_ON_A_FIXED_PART",)) for name in sorted(set(clashes) & found.stuck)]
 
     # Everything is measured again as closed tubes with the same surface test as the original parts.
     new = {f"{n}/new/{k}": tube_mesh(*pipe) for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
@@ -515,15 +650,20 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)
     for name, pipe in {**new, **leftovers}.items():
         by_file[report.file_of[min(repairs[int(name.split("/")[0])].removed_ids)]][name] = new[name] if name in new else tube_mesh(*pipe)
-    after = {pair for pair in original if not set(pair) & removed}
+    axes = {**report.straights, **{name: Straight(*points, "round", 2 * radius, 2 * radius, "solid") for name, (points, radius) in leftovers.items()}}
+    joined = _joined(report)
+    joined |= {frozenset((piece, name)) for pieces in by_file.values() for piece in pieces for own in repairs[int(piece.split("/")[0])].removed_ids
+               for pair in links if own in pair for name in pair if (own, name) not in original}
+    after = {frozenset(pair) for pair in original if not set(pair) & removed}
     for file, pieces in by_file.items():
         hard = {name: mesh for name, mesh in hard_parts(report, file).items() if name not in removed}
-        after |= {(piece, name) for piece, name in surface_clashes(pieces, hard)
-                  if piece in new or not ends_in_equipment(leftovers[piece][0], elements[name])}
+        hard |= {name: mesh for other, meshes in by_file.items() if _compared(settings, file, other) for name, mesh in meshes.items()}
+        after |= {frozenset((piece, name)) for piece, name in surface_clashes(pieces, hard, axes, joined)
+                  if piece in new or name not in elements or not ends_in_equipment(leftovers[piece][0], elements[name])}
 
     places = [_place(group, pairs, report, found) for group, pairs in group_places(repairs, original)]
     places.sort(key=lambda place: (place["status"], place["clashing_ids"]))
-    outside = clashes_outside(report, found, jobs)
+    outside = outside_clashes(report, jobs=jobs, found=found)
     return {
         "schema_version": 2, "dataset": settings.name,
         "building": {"name": settings.name, "credit": settings.credit, "files": report.files},
@@ -536,21 +676,34 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
             "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": len(new_clashes), "equipment_connections": len(found.connections),
             "new_pipe_to_new_pipe_clashes": len(crossing), "clashes_of_unknown_service": len(found.unknown_service),
-            "clashes_out_of_scope": outside,
+            "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },
         "places": [{"place_id": n, **place} for n, place in enumerate(places)],
     }
 
 
 def ifc_files(folder: Path) -> list[Path]:
-    return sorted(path for path in folder.iterdir() if path.suffix.lower() == ".ifc")
+    if folder.is_file():
+        return [folder]
+    return sorted(path for path in folder.iterdir() if path.is_file() and path.suffix.lower() == ".ifc") if folder.is_dir() else []
 
 
 def load_building(folder: Path, settings_path: Path | None, *, cache: Path | None = CACHE, jobs: int = 4) -> Report:
-    settings = load_settings(settings_path)
-    if not settings.name:
-        settings = Settings(**{**{item.name: getattr(settings, item.name) for item in fields(Settings)}, "name": folder.resolve().name})
-    return inspect_building(ifc_files(folder), settings, cache=cache, jobs=jobs)
+    """Inspect all IFC files of a folder, or a single file."""
+    settings, paths = load_settings(settings_path), ifc_files(folder)
+    settings = settings if settings.name else replace(settings, name=folder.resolve().stem)
+    skipped = sorted(path.name for path in folder.rglob("*") if path.suffix.lower() in (".ifc", ".ifczip", ".ifcxml") and path not in paths) if folder.is_dir() else []
+    text = f" Not read, because they are packed or in a subfolder: {', '.join(skipped)}." if skipped else ""
+    if not paths:
+        return Report(settings, [Finding("stop", "NO_IFC_FILES", f"There are no .ifc files in {folder}.{text}")])
+    report = inspect_building(paths, settings, cache=cache, jobs=jobs)
+    if skipped:
+        report.findings.append(Finding("warning", "FILE_NOT_USED", text.strip()))
+    return report
+
+
+def default_output(folder: Path, settings_path: Path | None) -> Path:
+    return OUTPUT / (settings_path or folder.resolve()).stem / "results.json"
 
 
 def _against(pairs: Iterable[Pair], report: Report) -> str:
@@ -563,7 +716,7 @@ def main() -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--settings", type=Path, help="JSON file, see config/buildings/")
     parser.add_argument("--check-only", action="store_true", help="find clashes but repair nothing")
-    parser.add_argument("--output", type=Path, help="results file; by default experiments/buildings/<name>/results.json")
+    parser.add_argument("--output", type=Path, help="results file; by default out/buildings/<name>/results.json")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     started = time.perf_counter()
@@ -576,11 +729,12 @@ def main() -> int:
         found = find_clashes(report)
         print(f"{len(found.clashes)} clashes of pipes that may move{_against(found.clashes, report)}")
         print(f"{len(found.unknown_service)} clashes of pipes without a known service{_against(found.unknown_service, report)}")
+        outside = outside_clashes(report, jobs=args.jobs, found=found)
+        print(f"{sum(outside.values())} other clashes, which are counted but not repaired" + "".join(f"\n  {count:5} of service {name}" for name, count in outside.items()))
+        print(f"{len(found.connections)} pipe ends inside equipment, taken for connections")
         return 0
     payload = repair_building(report, jobs=args.jobs)
-    output = args.output or RESULTS / args.folder.resolve().name / "results.json"
-    if args.settings and not args.output:
-        output = RESULTS / args.settings.stem / "results.json"
+    output = args.output or default_output(args.folder, args.settings)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(payload["summary"], indent=1), f"{time.perf_counter() - started:.0f} s", output)

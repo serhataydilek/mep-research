@@ -29,6 +29,11 @@
    "code": "NO_STRUCTURE",
    "level": "warning",
    "text": "No beams, columns, footings or piles were found, so clashes with the structure cannot be seen."
+  },
+  {
+   "code": "ONE_FILE",
+   "level": "warning",
+   "text": "All pipes and ducts are in one file. Pipes, fixtures and equipment of the same file are not compared with each other."
   }
  ],
  "places": [],
@@ -67,7 +72,8 @@
   "clashes_after": 0,
   "clashes_before": 0,
   "clashes_of_unknown_service": 0,
-  "clashes_out_of_scope": 2,
+  "clashes_out_of_scope": 0,
+  "clashes_out_of_scope_by_service": {},
   "equipment_connections": 0,
   "movable_parts": 7,
   "new_pipe_clashes": 0,

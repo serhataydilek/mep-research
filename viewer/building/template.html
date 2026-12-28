@@ -32,8 +32,8 @@ label{display:flex;align-items:center;gap:8px;min-height:32px}input{width:18px;h
 <script>
 {
 const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent),S=D.summary;
-const good=D.places.filter(p=>p.status==='CLEARED').length;$('title').textContent=D.places.length?`${good} of ${D.places.length} pipe clash places repaired`:'No pipe clashes found';document.title=`${D.name}: pipe clashes`;
-$('intro').textContent=`${D.name}: ${D.parts.toLocaleString('en')} modelled parts in ${D.files} files.`+(D.places.length?' In the original design, pipes cut into other parts at these places.':'');
+const good=D.places.filter(p=>p.status==='CLEARED').length;$('title').textContent=D.places.length?`${good} of ${D.places.length} pipe clash places repaired`:'No clashes of pipes that may move';document.title=`${D.name}: pipe clashes`;
+$('intro').textContent=`${D.name}: ${D.parts.toLocaleString('en')} modelled parts in ${D.files} files.`+(D.places.length?' In the original design, pipes cut into other parts at these places.':'')+(D.also?' '+D.also:'');
 for(const n of [...D.findings,D.credit].filter(Boolean)){const e=document.createElement('p');e.className='dim';e.textContent=n;$('notes').append(e)}
 $('before').textContent=S.clashes_before;$('after').textContent=S.clashes_after;$('limits').textContent=D.limits;
 const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

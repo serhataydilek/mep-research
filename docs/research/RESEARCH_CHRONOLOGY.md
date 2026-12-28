@@ -186,7 +186,8 @@ evidence demonstrates that the earlier interpretation must not be used.
 ### 2026-12-22 — Phase 13 clinic clash repair (VERIFIED)
 
 - **Identifier:** MDC13-REPAIR.
-- **Result:** 91 of 126 places repaired; clashes in scope fall from 233 to 72; no new pipe
+- **Result (recounted 2026-12-28, first 91 of 126 and 233 to 72):** 89 of 140 places repaired;
+  clashes in scope fall from 281 to 99; no new pipe
   cuts into a part it is not joined to.
 - **Limits:** waste, storm and duct clashes are out of scope; vents are not checked for fall.
 - **Evidence:** [`../PHASE_13_CLINIC_CLASH_REPAIR.md`](../PHASE_13_CLINIC_CLASH_REPAIR.md),
