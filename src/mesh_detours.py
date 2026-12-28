@@ -33,9 +33,11 @@ STEP_M = 0.05
 GAP_LIMIT_M = 0.1  # larger gaps are not measured
 TOUCH_M = 0.001
 SHIFT_M = 10.0  # a run is followed this far to its next corner
+SIMPLE_STEP_M = 0.025  # simple routes are tried this far apart
 SHIFT_BACK_M = 0.8  # room for the corner to move along the pipe behind it
 SAME_LINE_M = 0.005
 SHORT_PIPE_M = 0.3  # a pipe up to this length may go together with the fittings on it
+FEW_BENDS = 2
 LOCAL_BENDS = 4  # what a repair costs that goes round something and comes back
 MOST_ENDS = 4
 # Simple routes that pass the quick test, that are measured exactly, and that are tried as the main line of a tree.
@@ -106,6 +108,8 @@ class RepairPolicy:
     longer_in_wall_m: float = 0.25  # a pipe may run this much further inside a wall that holds its end
     maximum_nodes: int = 150_000
     tee_positions: int = 6
+    bend_cost_m: float = 0.25  # a bend counts like this much pipe
+    few_bends_only: bool = False  # accept only repairs that add at most FEW_BENDS bends
     rounds: int = 5
     # Window, margin, grid step and node limit of the searches for what is left.  The coarse grid gets thin
     # pipes round something large within the limit, the fine one finds narrow gaps.
@@ -637,7 +641,7 @@ def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: flo
             known[a, b] = all((surface_distance(points, obstacles[n].triangles, 2 * limit) >= limit).all() and not inside_mesh(points[:1], obstacles[n].triangles).any() for n in near)
         return known[a, b]
 
-    for points in simple_routes(request.start, request.goal, tuple(max(request.stub_length_m, stub) for stub in request.minimum_stubs_m), request.minimum_leg_m, reach):
+    for points in simple_routes(request.start, request.goal, tuple(max(request.stub_length_m, stub) for stub in request.minimum_stubs_m), request.minimum_leg_m, reach, SIMPLE_STEP_M):
         key = [tuple(round(value, 6) for value in point) for point in points]
         if all(is_clear(*sorted(pair)) for pair in zip(key, key[1:])):
             yield points
@@ -653,7 +657,7 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
     """
     reach = radius + clearance
     step = min(policy.grid_step_m, policy.steps_per_reach * reach)
-    request = RouteRequest("repair", start, goal, radius_m=radius, clearance_m=clearance, grid_step_m=step, margin_m=margin, maximum_nodes=policy.maximum_nodes)
+    request = RouteRequest("repair", start, goal, radius_m=radius, clearance_m=clearance, grid_step_m=step, margin_m=margin, maximum_nodes=policy.maximum_nodes, bend_cost_m=policy.bend_cost_m)
     if sizes:
         takeoff = sizes.elbow(radius).takeoff_m
         room = [takeoff + next((sizes.reducer(radius, other) for place, other in met if place == port.position and abs(other - radius) > 0.02 * radius), 0.0) for port in (start, goal)]
@@ -851,15 +855,18 @@ def _added(repair: Repair, region: _Region) -> tuple[int, float]:
 
 def _solve(job: Job) -> tuple[_Region, Repair]:
     """The repair with the fewest added bends: simple routes with and without shifted ends, then the grid search."""
+    few_only = job[2].few_bends_only
     region, *rest = job
-    found, limit = [], inf
+    found, limit = [], FEW_BENDS + 1 if few_only else inf
     for choice in (region, *region.shifted) if region.sizes else ():
         repair = _rebuild((choice, *rest), simple=True, limit=limit)
         if repair.status == "CLEARED":
             found.append((choice, repair))
             limit = min(limit, _added(repair, choice)[0])
-    if not found or min(_added(repair, choice) for choice, repair in found)[0] > 2:
-        found.append((region, _rebuild(job)))
+    if few_only:
+        found = found or [(region, Repair("NOT_CLEARED", region.clashing, reasons=("NEEDS_MORE_BENDS",)))]
+    elif limit > FEW_BENDS:
+        found += [(choice, _rebuild((choice, *rest))) for choice in (region, *region.shifted) if choice is region or len(choice.ends) == 2]
     return min(found, key=lambda item: (item[1].status != "CLEARED", *_added(item[1], item[0])))
 
 
@@ -982,7 +989,9 @@ def repair_network(
     spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
     pool = Pool(jobs) if jobs > 1 else None
     try:
-        searches = [(hold, *size, policy, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in zip(policy.windows_m, policy.margins_m)]
+        sizes = list(zip(policy.windows_m, policy.margins_m))
+        few = [(*sizes[0], replace(policy, few_bends_only=True))] if network.sizes else []  # a smaller clearance is better than two more bends
+        searches = [(hold, *size, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in (*few, *((*size, policy) for size in sizes))]
         for window, margin, step, nodes in policy.last_searches:
             last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
             searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
@@ -1023,7 +1032,7 @@ def repair_network(
                             open_seeds[name] = rest
                     open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
                     if report:
-                        report(f"{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+                        report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
     finally:
         if pool:
             pool.close()

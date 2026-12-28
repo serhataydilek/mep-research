@@ -186,6 +186,15 @@ class ShiftedRunTests(FittingCase):
                 self.check(repair, others)
                 self.assertEqual((self.added(repair), "e1" in repair.removed_ids, "e2" in repair.removed_ids), (2, True, False))
 
+    def test_shift_with_less_clearance_wins_over_four_bends(self) -> None:
+        """Beside the beam there is room for a jump with 25 mm, but the whole run passes under the lids with 10 mm only."""
+        lids = [MeshObstacle(f"lid{n}/{k}", box_mesh((low, -3, z0), (high, 3, z1))) for n, (low, high) in enumerate(((0.3, 3), (7, 9.7)))
+                for k, (z0, z1) in enumerate(((0.15 + 2 * R + 0.035, 3), (-3, -0.06)))]
+        network = self.run_between_corners()
+        repair, = self.solve(network, [beam(), *lids], {"run": ["beam"]})
+        self.check(repair, [beam(), *lids])
+        self.assertEqual((self.added(repair), repair.clearance_m), (0, 0.01))
+
     def test_one_shift_solves_every_clash_of_its_run(self) -> None:
         others = [beam("one", 3.0), beam("two", 7.0)]
         repair, = self.solve(self.run_between_corners(), others, {"run": ["one", "two"]})
