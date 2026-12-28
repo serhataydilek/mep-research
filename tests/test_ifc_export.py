@@ -237,6 +237,25 @@ class WriteTests(unittest.TestCase):
                     self.assertIn(ends[1], reached)
                     self.assertFalse([port for port in model.file.by_type("IfcDistributionPort") if not ifcopenshell.util.system.get_port_element(port)])
 
+    def test_pipe_cut_by_two_repairs_stays_in_one_line(self) -> None:
+        """The piece between the two repairs belongs to one place, but both have replaced the pipe."""
+        model = Model("IFC4")
+        parts = [model.pipe((0, 0, 0), (1, 0, 0)), model.pipe((1, 0, 0), (9, 0, 0)), model.pipe((9, 0, 0), (10, 0, 0))]
+        model.join(parts[0], parts[1])
+        model.join(parts[1], parts[2])
+        at = model.at
+        one = place([[at((2, 0, 0)), at((4, 0, 0))]], kept=[[at((1, 0, 0)), at((2, 0, 0))]])
+        two = place([[at((6, 0, 0)), at((7, 0, 0))]], kept=[[at((4, 0, 0)), at((6, 0, 0))], [at((7, 0, 0)), at((9, 0, 0))]])
+        two["place_id"] = 1
+        one["removed_ids"] = two["removed_ids"] = [parts[1].GlobalId]
+        model.close()
+        report = model.report()
+        self.assertEqual(write_file(model.file, [one, two], report, "test"), [])
+        links = [{link.first, link.second} for link in port_links(model.file)]
+        self.assertEqual((len(model.file.by_type("IfcPipeSegment")), len(links)), (7, 6))
+        marks = [ifcopenshell.util.element.get_psets(part).get("MEP_Repair", {}).get("Place") for part in model.file.by_type("IfcPipeSegment")]
+        self.assertEqual(sorted(mark for mark in marks if mark is not None), [0, 0, 1, 1, 1])
+
     def test_file_without_ports_gets_none(self) -> None:
         model, _, item = self.building(ports=False)
         self.write(model, item)

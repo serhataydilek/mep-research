@@ -109,6 +109,18 @@ def joints(items: Sequence[Piece], tolerance_m: float = 0.002) -> list[tuple[tup
     return sorted(pairs)
 
 
+def together(places: Sequence[Mapping[str, Any]]) -> list[list[Mapping[str, Any]]]:
+    """Places in groups that have replaced the same pipe.  A long pipe can be cut by several repairs."""
+    groups: list[tuple[set[str], list[Mapping[str, Any]]]] = []
+    for place in places:
+        names, members = set(place["removed_ids"]), [place]
+        for group in [group for group in groups if group[0] & names]:
+            groups.remove(group)
+            names, members = names | group[0], [*group[1], *members]
+        groups.append((names, members))
+    return [sorted(members, key=lambda place: place["place_id"]) for _, members in groups]
+
+
 def part_index(model: Any) -> dict[str, Any]:
     """Every part by the id that the reader gives it: a GlobalId that comes again gets the entity number as well."""
     found: dict[str, Any] = {}
@@ -263,16 +275,17 @@ class _Writer:
             self.fitting_types[key] = self.root("IfcRelDefinesByType", RelatedObjects=[], RelatingType=made)
         return self.fitting_types[key]
 
-    # One place
+    # One group of places
 
-    def write(self, place: Mapping[str, Any]) -> None:
-        self.place, self.ids = place["place_id"], 0
-        names = [name for name in place["removed_ids"] if name in self.index]
-        items = pieces(place)
+    def write(self, places: Sequence[Mapping[str, Any]]) -> None:
+        self.place, self.ids = places[0]["place_id"], 0
+        names = sorted({name for place in places for name in place["removed_ids"]} & self.index.keys())
+        items = [item for place in places for item in pieces(place)]
+        belongs = [place for place in places for _ in pieces(place)]
         if not names or not items:
             return
         self.owner = self.index[names[0]].OwnerHistory
-        moved = {name: np.array([*part["matrix"], [0, 0, 0, 1]], float) for part in place["moved_parts"] for name in part["part_ids"]}
+        moved = {name: np.array([*part["matrix"], [0, 0, 0, 1]], float) for place in places for part in place["moved_parts"] for name in part["part_ids"]}
         taken = [name for name in names if name not in moved]
         source = [self.nearest(item, taken or names) for item in items]
         old = {name: self.old(name) for name in set(source)}
@@ -296,7 +309,7 @@ class _Writer:
         for (name, is_pipe), parts in defined.items():
             for item in self.copied_properties(old[name].part, PIPE_PROPERTIES if is_pipe else SYSTEM_PROPERTIES):
                 added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=item)] += parts
-        self.own_properties(items, made, taken, added)
+        self.own_properties(items, belongs, made, added)
         ports = self.ports(items, made, old, source) if any(ifcopenshell.util.system.get_ports(self.index[name]) for name in names) else {}
 
         kept = {self.index[source_name] for source_name in taken if self.index[source_name] in again.values()}
@@ -339,12 +352,17 @@ class _Writer:
         kind = like.is_a() if like else "IfcFlowSegment" if self.old_schema else "IfcPipeSegment"
         return self.root(kind, re.sub(r":\d+$", "", like.Name or "") if like else "Pipe", ObjectType=like.ObjectType if like else None, **values)
 
-    def own_properties(self, items: Sequence[Piece], made: Sequence[Any], taken: Sequence[str], added: dict[Any, list[Any]]) -> None:
+    def own_properties(self, items: Sequence[Piece], places: Sequence[Mapping[str, Any]], made: Sequence[Any], added: dict[Any, list[Any]]) -> None:
         value = lambda name, kind, content: self.model.createIfcPropertySingleValue(name, None, self.model.create_entity(kind, content))
-        for guessed in (False, True):
-            if parts := [part for item, part in zip(items, made) if item.guessed == guessed]:
-                values = [value("Place", "IfcInteger", int(self.place)), value("Replaces", "IfcText", ", ".join(name.split("#")[0] for name in taken)), value("Guessed Size", "IfcBoolean", guessed)]
-                added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.root("IfcPropertySet", "MEP_Repair", HasProperties=values))] += parts
+        groups: dict[tuple[int, bool], list[Any]] = defaultdict(list)
+        replaced = {}
+        for item, place, part in zip(items, places, made):
+            groups[place["place_id"], item.guessed].append(part)
+            valves = {name for moved in place["moved_parts"] for name in moved["part_ids"]}
+            replaced[place["place_id"]] = ", ".join(name.split("#")[0] for name in place["removed_ids"] if name not in valves)
+        for (number, guessed), parts in groups.items():
+            values = [value("Place", "IfcInteger", int(number)), value("Replaces", "IfcText", replaced[number]), value("Guessed Size", "IfcBoolean", guessed)]
+            added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.root("IfcPropertySet", "MEP_Repair", HasProperties=values))] += parts
 
     # Connections
 
@@ -489,8 +507,8 @@ class _Writer:
 def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str) -> list[Finding]:
     """Put the repairs into one opened file.  The findings name what a person has to look at."""
     writer = _Writer(model, report, building)
-    for place in places:
-        writer.write(place)
+    for group in together(places):
+        writer.write(group)
     writer.finish()
     return writer.findings
 
@@ -508,9 +526,8 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
         raise ExportError(f"The folder {output} already holds files. Choose a new or empty folder.")
     output.mkdir(parents=True, exist_ok=True)
     places: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
-    for place in results["places"]:
-        if place["removed_ids"]:
-            places[report.file_of[min(place["removed_ids"])]].append(place)
+    for group in together([place for place in results["places"] if place["removed_ids"]]):
+        places[report.file_of[min(name for place in group for name in place["removed_ids"])]] += group
     findings = []
     for name, path in files.items():
         if name not in places:
