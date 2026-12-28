@@ -113,6 +113,23 @@ class MeshRoutingTests(unittest.TestCase):
         route = ((0, 0, 0), (0.4, 0, 0), (1, 0, 0), (1, 0, 1), (2, 0, 1), (2, 0, 0), (3, 0, 0))
         self.assertIn("BEND_INSIDE_WALL", {v.reason for v in check_route(request(), route, [wall]).violations})
 
+    def test_corners_keep_their_distance(self) -> None:
+        block = solid("block", 1.4, 1.6, -0.12, 0.12, -5, 5)
+        shortest = {}
+        for leg in (0.0, 0.3, 0.7):
+            req = request(minimum_leg_m=leg)
+            points = np.array(route_request(req, [block]).points)
+            self.assertNotEqual(check_route(req, points, [block]).status, "INVALID")
+            shortest[leg] = np.linalg.norm(np.diff(points, axis=0), axis=1)[1:-1].min()
+            self.assertGreaterEqual(shortest[leg], leg - 1e-6)
+        self.assertLess(shortest[0.0], 0.3)
+
+    def test_stubs_can_be_longer(self) -> None:
+        points = np.array(route_request(request(goal=(3, 1, 0), minimum_stubs_m=(0.8, 0.6)), []).points)
+        lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        self.assertGreaterEqual(lengths[0], 0.8 - 1e-9)
+        self.assertGreaterEqual(lengths[-1], 0.6 - 1e-9)
+
     def test_search_stops_at_the_node_limit(self) -> None:
         outcome = route_request(request(maximum_nodes=5), [])
         self.assertEqual((outcome.status, outcome.points), ("SEARCH_LIMIT", None))

@@ -58,6 +58,8 @@ class RouteRequest:
     bend_cost_m: float = 0.25
     penetration_cost: float = 10.0
     maximum_nodes: int | None = None
+    minimum_leg_m: float = 0.0  # shortest straight piece between two corners
+    minimum_stubs_m: tuple[float, float] = (0.0, 0.0)  # shortest straight piece at the start and at the goal
 
     @property
     def stub_length_m(self) -> float:
@@ -155,14 +157,14 @@ def inside_mesh(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     return result
 
 
-def _stub_end(port: Port, request: RouteRequest, *, rising: bool) -> Point:
+def stub_end(port: Port, request: RouteRequest, *, rising: bool) -> Point:
     """End of the straight piece at a port.
 
     A drain's stub is tilted to the minimum slope when its port axis is flatter; at 1 %
     that is 0.6 degrees, within the angular tolerance of ``check_route``.
     """
     axis = np.asarray(port.axis, dtype=float)
-    end = np.asarray(port.position, dtype=float) + axis / np.linalg.norm(axis) * request.stub_length_m
+    end = np.asarray(port.position, dtype=float) + axis / np.linalg.norm(axis) * max(request.stub_length_m, request.minimum_stubs_m[0 if rising else 1])
     if request.minimum_slope is not None:
         needed = request.minimum_slope * float(np.hypot(*(end[:2] - np.asarray(port.position)[:2])))
         end[2] = max(end[2], port.position[2] + needed) if rising else min(end[2], port.position[2] - needed)
@@ -211,7 +213,7 @@ def _search(
     axes: Sequence[np.ndarray], blocked: np.ndarray, wall: np.ndarray, start: tuple[int, ...], goal: tuple[int, ...],
     first_axis: Point, last_axis: Point, request: RouteRequest,
 ) -> tuple[list[tuple[int, ...]] | None, int]:
-    """A* over (node, direction); cost is metres plus bend and wall-crossing penalties."""
+    """A* over (node, direction, whether the pipe may turn here); cost is metres plus bend and wall-crossing penalties."""
     if blocked[start] or blocked[goal] or wall[start] or wall[goal]:
         return None, 0
     moves = [(axis, sign) for axis in range(3) if len(axes[axis]) > 1 for sign in (1, -1)]
@@ -227,20 +229,22 @@ def _search(
     def opposed(move: tuple[int, int], axis: Point) -> bool:
         return axis[move[0]] * move[1] < -0.5
 
-    best = {(start, None): 0.0}
+    best = {(start, None, True): 0.0}
     parent: dict = {}
-    queue = [(estimate(start), 0.0, start, (-1, 0), None)]
+    queue = [(estimate(start), 0.0, start, (-1, 0), None, inf)]  # the last value is the straight length since the last corner
+    leg = request.minimum_leg_m - EPSILON
     expanded = 0
     while queue:
-        _, negative, node, _, came = heappop(queue)
+        _, negative, node, _, came, run = heappop(queue)
+        here = node, came, run >= leg
         cost = -negative
-        if cost > best[node, came] + EPSILON:
+        if cost > best[here] + EPSILON:
             continue
         expanded += 1
         if request.maximum_nodes is not None and expanded > request.maximum_nodes:
             return None, expanded
         if node == goal:
-            path, state = [], (node, came)
+            path, state = [], here
             while state is not None:
                 path.append(state[0])
                 state = parent.get(state)
@@ -256,19 +260,24 @@ def _search(
             turning = not aligned(move, first_axis) if came is None else move != came
             if (came is None and opposed(move, first_axis)) or (came is not None and move == (came[0], -came[1])):
                 continue
-            if turning and wall[node]:
+            if turning and (wall[node] or run < leg):
                 continue
-            reached = cost + abs(lines[axis][position] - lines[axis][node[axis]]) * (request.penetration_cost if wall[following] else 1)
+            length = abs(lines[axis][position] - lines[axis][node[axis]])
+            straight = length + (0 if turning else run)
+            reached = cost + length * (request.penetration_cost if wall[following] else 1)
             reached += request.bend_cost_m * turning
             if following == goal:
                 if opposed((axis, -sign), last_axis):
                     continue
-                reached += request.bend_cost_m * (not aligned((axis, -sign), last_axis))
-            state = following, move
+                last_turn = not aligned((axis, -sign), last_axis)
+                if last_turn and straight < leg:
+                    continue
+                reached += request.bend_cost_m * last_turn
+            state = following, move, straight >= leg
             if reached < best.get(state, inf) - EPSILON:
                 best[state] = reached
-                parent[state] = node, came
-                heappush(queue, (reached + estimate(following), -reached, following, move, move))
+                parent[state] = here
+                heappush(queue, (reached + estimate(following), -reached, following, move, move, straight))
     return None, expanded
 
 
@@ -285,7 +294,7 @@ def _merge_collinear(points: Sequence[Point]) -> tuple[Point, ...]:
 
 def route_request(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> RouteOutcome:
     """Search for a route; validate the result with ``check_route`` before accepting it."""
-    stubs = [_stub_end(request.start, request, rising=True), _stub_end(request.goal, request, rising=False)]
+    stubs = [stub_end(request.start, request, rising=True), stub_end(request.goal, request, rising=False)]
     ends = np.array([request.start.position, request.goal.position, *stubs])
     low, high = ends.min(axis=0) - request.margin_m, ends.max(axis=0) + request.margin_m
     axes = [_axis_lines(low[n], high[n], (stubs[0][n], stubs[1][n]), request.grid_step_m) for n in range(3)]

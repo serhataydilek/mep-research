@@ -39,6 +39,7 @@ from .ifc_network import (
 )
 from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
+from .pipe_fittings import STRAIGHT_COSINE, read_sizes
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "out" / "ifc_meshes"
@@ -653,7 +654,8 @@ def find_clashes(report: Report) -> Clashes:
         if (two, one) in found and (one, two) in found:
             del found[(two, one) if one in movable or two not in movable else (one, two)]
     connections = _connections(report, found, _neighbours(links))
-    network = replace(network, connected={piece: frozenset(name for other, name in connections if other == piece) for piece, _ in connections},
+    sizes = {file: read_sizes(report, file) for file in {report.file_of[name] for name in movable}}
+    network = replace(network, sizes={name: sizes[report.file_of[name]] for name in sorted(movable)}, connected={piece: frozenset(name for other, name in connections if other == piece) for piece, _ in connections},
                       ground=frozenset(name for name, item in report.elements.items() if item[0] == "IfcBuildingElementProxy"))
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
@@ -670,6 +672,7 @@ REASONS = {
     "END_BLOCKED": "The pipe ends at a part that stays, and there is no room to leave it{by}", "PORT_STUB_BLOCKED": "There is no room at the end of the pipe{by}",
     "SEARCH_LIMIT": NO_WAY + " within the limits of the search", "NO_PATH_IN_REGION": NO_WAY, "CLASH": NO_WAY + " that stays clear{of}", "CLEARANCE": NO_WAY + " that stays clear{of}",
     "NO_ROOM_FOR_TEE": "The new route has no room for the branch", "NO_ROOM_FOR_VALVE": "The new route has no straight piece with room for the valve",
+    "NO_ROOM_FOR_FITTING": "Real elbows and tees do not fit into the free space",
     "VALVE_SIZE": "The valve does not fit the size of the new pipe", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
     "UNCERTAIN_JOINT": "It is not certain what the pipe is joined to, so it was not moved", "FITTING_ON_A_FIXED_PART": "The fitting is held by a part that stays",
     "FIXED_PART_AT_CLASH": "The clash lies at a part that stays",
@@ -753,7 +756,20 @@ def _rounded(points: Any) -> list[list[float]]:
     return [point for n, point in enumerate(rounded) if n == 0 or point != rounded[n - 1]]
 
 
-def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes, hard: Mapping[str, Mapping[str, Element]]) -> dict[str, Any]:
+def _bends(report: Report) -> set[str]:
+    """Fittings between two pipes of different direction."""
+    joined = _neighbours((link.first, link.second) for link in report.links)
+    result = set()
+    for name, (kind, _, _) in report.services.items():
+        pipes = [report.straights[other] for other in joined[name] if other in report.straights] if kind == "IfcFlowFitting" else []
+        if len(pipes) == 2:
+            one, two = (np.subtract(pipe.end, pipe.start) for pipe in pipes)
+            if abs(one @ two) < STRAIGHT_COSINE * np.linalg.norm(one) * np.linalg.norm(two):
+                result.add(name)
+    return result
+
+
+def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes, hard: Mapping[str, Mapping[str, Element]], bends: Collection[str]) -> dict[str, Any]:
     done = [item for item in group if item.status == "CLEARED"]
     failed = [item for item in group if item.status != "CLEARED" or item.reasons]
     clashing, taken = {name for item in group for name in item.clashing_ids}, {name for item in done for name in item.removed_ids}
@@ -776,6 +792,9 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
         "new_pipes": pipes("new_pipes"), "kept_pipes": pipes("kept_pipes"),
         "moved_parts": [{"part_id": part.part_id, "part_ids": sorted(part.members), "start_m": _rounded([part.start])[0], "end_m": _rounded([part.end])[0],
                          "matrix": [[round(value, 7) for value in row] for row in part.matrix]} for item in done for part in item.placed_parts],
+        "fittings": [{"kind": part.kind, "radius_m": round(part.radius_m, 5), "position_m": [round(v, 5) for v in part.centre], "ends_m": [[round(v, 5) for v in end] for end in part.ends],
+                      "derived_size": part.derived} for item in done for part in item.fittings],
+        "bends_removed": len(taken & bends),
         "clearance_m": min((item.clearance_m for item in done), default=None), "minimum_gap_m": round(min(gaps), 5) if gaps else None,
         "penetrations": [{"element_id": p.obstacle_id, "class": report.elements[p.obstacle_id][0], "length_m": round(p.length_m, 4)} for item in done for p in item.penetrations],
     }
@@ -854,6 +873,8 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
     penetrable = lambda item: item[0].startswith(settings.penetrable)
     new = {f"{n}/new/{k}": tube_mesh(*pipe) for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
     new |= {f"{n}/new/{part.part_id}": part.triangles for n, item in enumerate(repairs) for part in item.placed_parts}
+    fittings = {f"{n}/new/fitting/{k}": part for n, item in enumerate(repairs) for k, part in enumerate(item.fittings)}
+    new |= {name: part.triangles for name, part in fittings.items()}
     removed = {name for item in repairs for name in item.removed_ids}
     others = {name: item[2] for name, item in elements.items() if name not in removed and not penetrable(item)}
     joined_to = _neighbours(links)
@@ -868,6 +889,8 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
         """A new pipe may touch what it is joined to, but only at its end."""
         if (piece, name) in in_ground:
             return True
+        if piece in fittings and fittings[piece].kind == "reducer":  # it sits between the pipe and the joined part
+            return name in own[_repair_number(piece)]
         if piece not in lines or name not in own[_repair_number(piece)]:
             return False
         before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[_repair_number(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
@@ -937,8 +960,10 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
                       set(repairs[of(piece)].removed_ids) & found.network.connected.keys() and ends_in_equipment(leftovers[piece][0], elements[name])))}
 
     hard = {file: {name: elements[name] for name in hard_parts(report, file)} for file in {report.file_of[piece] for piece in clashes}}
-    places = [_place(group, pairs, report, found, hard) for group, pairs in group_places(repairs, original)]
+    bends = _bends(report)
+    places = [_place(group, pairs, report, found, hard, bends) for group, pairs in group_places(repairs, original)]
     places.sort(key=lambda place: (place["status"], place["clashing_ids"]))
+    fittings = [part for place in places for part in place["fittings"]]
     outside = outside_clashes(report, jobs=jobs, found=found)
     return {
         "schema_version": 2, "dataset": settings.name,
@@ -950,6 +975,9 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         "summary": {
             "movable_parts": len(movable), "places": len(places), "places_repaired": sum(place["status"] == "CLEARED" for place in places),
             "places_with_design_fault": sum(place["design_fault"] is not None for place in places),
+            "bends": (new_bends := sum(part["kind"] == "elbow" for part in fittings)), "bends_removed": (old_bends := sum(place["bends_removed"] for place in places)),
+            "bends_added": new_bends - old_bends, "fittings": len(fittings), "fittings_with_derived_size": sum(part["derived_size"] for part in fittings),
+            "new_pipe_length_m": round(sum(float(np.linalg.norm(np.diff(pipe["points_m"], axis=0), axis=1).sum()) for place in places for pipe in place["new_pipes"]), 2),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
             "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),

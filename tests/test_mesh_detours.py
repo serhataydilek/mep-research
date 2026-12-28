@@ -9,6 +9,7 @@ import numpy as np
 
 from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _rebuild, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
+from src.pipe_fittings import FittingSizes
 
 R = 0.05
 
@@ -64,6 +65,75 @@ class MeshGapTests(unittest.TestCase):
         self.assertEqual(mesh_gap(block, box_mesh((-0.1, -0.1, -0.1), (0.1, 0.1, 0.1)), 0.1), 0.0)
         self.assertEqual(mesh_gap(block, box_mesh((-0.1, -0.1, -0.3), (0.1, 0.1, -0.1)), 0.1), 0.0)
         self.assertEqual(mesh_gap(block, box_mesh((3, 3, 3), (4, 4, 4)), 0.1), 0.1)
+
+
+class FittingRouteTests(unittest.TestCase):
+    """Routes with elbows and tees of real size: 0.12 m from corner to pipe end for the 0.1 m pipe."""
+
+    sizes = FittingSizes(elbows={R: (0.12, 0.065), 0.03: (0.08, 0.04)}, tees={(R, R): (0.15, 0.15), (R, 0.03): (0.13, 0.12)}, reducers={(0.03, R): 0.1})
+
+    def solve(self, network: PipeNetwork, others: list[MeshObstacle], hits: dict, sizes: FittingSizes | None = None, **options):
+        parts = [*network.segments, *network.fittings, *network.inline, *(name for item in network.inline.values() for name in item.members)]
+        network = replace(network, sizes={name: sizes or self.sizes for name in parts})
+        valves = [MeshObstacle(name, item.triangles) for name, item in network.inline.items()]
+        return repair_network(network, [*bodies(network), *valves, *others], hits, RepairPolicy(**options), jobs=1)
+
+    def check(self, repair, others) -> None:
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        for item in repair.fittings:
+            for other in others:
+                self.assertGreaterEqual(mesh_gap(item.triangles, other.triangles, 0.5), repair.clearance_m - 1e-9)
+        for a, b, radius in repair.straights:
+            self.assertGreater(np.linalg.norm(np.subtract(b, a)), 1e-4)
+
+    def test_every_corner_has_an_elbow(self) -> None:
+        repair, = self.solve(straight(), [beam()], {"p": ["beam"]})
+        self.check(repair, [beam()])
+        corners = sum(len(points) - 2 for points, _ in repair.new_pipes)
+        self.assertEqual([item.kind for item in repair.fittings], ["elbow"] * corners)
+        self.assertEqual(len(repair.straights), corners + 1)
+        for points, _ in repair.new_pipes:
+            self.assertGreaterEqual(np.linalg.norm(np.diff(points, axis=0), axis=1)[1:-1].min(), 0.24 - 1e-6)
+
+    def test_branch_has_a_tee_away_from_the_corners(self) -> None:
+        network = PipeNetwork({"a": ((0, 0, 0), (4.95, 0, 0), R), "b": ((5.05, 0, 0), (10, 0, 0), R), "c": ((5, 0.05, 0), (5, 5, 0), 0.03)}, {"t": (5, 0, 0)}, (("a", "t"), ("t", "b"), ("t", "c")))
+        block = MeshObstacle("block", box_mesh((4.7, -0.3, -0.2), (5.3, 0.3, 0.2)))
+        repair, = self.solve(network, [block], {"t": ["block"], "a": ["block"], "b": ["block"], "c": ["block"]})
+        self.check(repair, [block])
+        tee, = (item for item in repair.fittings if item.kind == "tee")
+        for elbow in (item for item in repair.fittings if item.kind == "elbow" and item.radius_m == R):
+            self.assertGreaterEqual(np.linalg.norm(np.subtract(elbow.centre, tee.centre)), 0.25 - 1e-6)
+
+    def test_thinner_end_gets_a_reducer(self) -> None:
+        network = PipeNetwork({"a": ((0, 0, 0), (4.95, 0, 0), R), "b": ((5.05, 0, 0), (10, 0, 0), 0.03)}, {"r": (5, 0, 0)}, (("a", "r"), ("r", "b")))
+        repair, = self.solve(network, [beam()], {"r": ["beam"], "a": ["beam"], "b": ["beam"]})
+        self.check(repair, [beam()])
+        self.assertEqual(sum(item.kind == "reducer" for item in repair.fittings), 1)
+
+    def test_route_moves_away_when_only_the_elbow_is_too_close(self) -> None:
+        wide = replace(self.sizes, elbows={R: (0.12, 0.11)})
+        repair, = self.solve(straight(), [beam()], {"p": ["beam"]}, wide)
+        self.check(repair, [beam()])
+        self.assertLessEqual(repair.minimum_gap_m, min(mesh_gap(item.triangles, beam().triangles, 0.5) for item in repair.fittings) + 1e-9)
+
+    def test_no_room_for_the_elbows(self) -> None:
+        """The way round exists for a bare pipe, but its corners are too close to each other."""
+        tunnel = [MeshObstacle("low", box_mesh((-20, -20, -20), (20, 20, -0.3))), MeshObstacle("high", box_mesh((-20, -20, 0.3), (20, 20, 20))),
+                  MeshObstacle("left", box_mesh((-20, 0.28, -0.3), (20, 20, 0.3))), MeshObstacle("right", box_mesh((-20, -20, -0.3), (20, -0.1, 0.3)))]
+        block = MeshObstacle("block", box_mesh((4.9, -0.1, -0.3), (5.1, 0.1, 0.3)))
+        options = dict(windows_m=(1.0,), margins_m=(0.6,), last_searches=())
+        bare, = repair_network(straight(), [*bodies(straight()), *tunnel, block], {"p": ["block"]}, RepairPolicy(**options), jobs=1)
+        self.assertEqual(bare.status, "CLEARED")
+        repair, = self.solve(straight(), [*tunnel, block], {"p": ["block"]}, **options)
+        self.assertEqual((repair.status, repair.new_pipes, repair.fittings), ("NOT_CLEARED", (), ()))
+
+    def test_moved_valve_keeps_off_the_elbows(self) -> None:
+        footing = MeshObstacle("footing", box_mesh((3.5, -0.8, -0.15), (4.7, 0.8, 0.15)))
+        repair, = self.solve(valve_line(last=True), [footing], {"valve": ["footing"]})
+        self.check(repair, [footing])
+        part, = repair.placed_parts
+        self.assertTrue(any(all(-1e-6 <= (np.subtract(point, a) @ np.subtract(b, a)) / np.linalg.norm(np.subtract(b, a)) <= np.linalg.norm(np.subtract(b, a)) + 1e-6
+                                and np.linalg.norm(np.cross(np.subtract(point, a), np.subtract(b, a))) < 1e-6 for point in (part.start, part.end)) for a, b, _ in repair.straights))
 
 
 class TurnedValveTests(unittest.TestCase):

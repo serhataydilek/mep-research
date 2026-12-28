@@ -361,6 +361,28 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual((set(found.connections), set(found.clashes)), ({(pipe.GlobalId, tub.GlobalId)}, {(pipe.GlobalId, basin.GlobalId)}))
         self.assertEqual(found.network.connected, {pipe.GlobalId: {tub.GlobalId}})
 
+    def test_fitting_that_cuts_something_withdraws_the_repair(self) -> None:
+        """The search is told that nothing is near the elbows; the final measurement still finds out."""
+        self.building()
+        report, real = self.inspect(), building_repair.repair_network
+        beam = next(item[2] for item in report.elements.values() if item[0] == "IfcBeam")
+
+        def careless(*args, **options):
+            return [replace(item, fittings=(replace(item.fittings[0], triangles=beam + 0.01), *item.fittings[1:])) for item in real(*args, **options)]
+
+        with mock.patch.object(building_repair, "repair_network", careless):
+            summary = repair_building(report, jobs=1)["summary"]
+        self.assertEqual([summary[key] for key in ("repairs_withdrawn", "places_repaired", "fittings", "new_pipe_clashes")], [1, 0, 0, 0])
+
+    def test_result_lists_the_fittings(self) -> None:
+        self.building()
+        result = repair_building(self.inspect(), jobs=1)
+        summary, place = result["summary"], result["places"][0]
+        corners = sum(len(pipe["points_m"]) - 2 for pipe in place["new_pipes"])
+        self.assertGreater(corners, 0)
+        self.assertEqual([summary[key] for key in ("bends", "bends_removed", "bends_added", "fittings", "fittings_with_derived_size")], [corners, 0, corners, corners, corners])
+        self.assertEqual({item["kind"] for item in place["fittings"]}, {"elbow"})
+
     def test_ground_drawn_as_a_part_does_not_stop_a_repair(self) -> None:
         self.building()
         ground = Model()
@@ -491,7 +513,7 @@ class ReviewTests(BuildingTestCase):
                 pipes, structure = Model(), Model()
                 pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 5.0)
                 pipes.bar("IfcSanitaryTerminal", "Sink", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.3, 0.2)
-                structure.bar("IfcFooting", "Footing", (0.5, 0, -0.4), (0.0, 0.0, 1.0), 0.8, 1.2 if fault else 0.6)
+                structure.bar("IfcFooting", "Footing", (0.5, 0, -0.4), (0.0, 0.0, 1.0), 0.8, 1.2 if fault else 0.3)  # the smaller one leaves room for an elbow in front of it
                 self.files(pipes=pipes, structure=structure)
                 result = repair_building(self.inspect(), jobs=1)
                 self.assertEqual([place["design_fault"] for place in result["places"]], [fault])
