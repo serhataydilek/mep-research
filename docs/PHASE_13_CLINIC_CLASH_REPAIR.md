@@ -80,11 +80,11 @@ values are checked. The first run also meshes
 the models, which takes about 5 minutes. Later runs take about 3 minutes on 4 cores.
 
 ```text
-python -m src.clinic_coordination path/to/medical_dental
-python -m src.clinic_viewer path/to/medical_dental path/to/three.module.min.js
+python -m src.building_repair path/to/medical_dental --settings config/buildings/medical_dental.json
+python -m src.building_viewer path/to/medical_dental path/to/three.module.min.js --settings config/buildings/medical_dental.json
 ```
 
-The second command writes `viewer/clinic/index.html`, a page that works offline. It needs the
+The second command writes `viewer/building/medical_dental.html`, a page that works offline. It needs the
 three.js 0.160.0 module. The page is not tracked because it is 14 MB.
 
-Evidence: `experiments/medical_dental_v1/coordination_results.json`.
+Evidence: `experiments/buildings/medical_dental/results.json`.

@@ -1,0 +1,10 @@
+{
+  "name": "Duplex Apartment",
+  "credit": "Building model: Duplex Apartment, buildingSMART community sample files, CC BY 4.0, converted and simplified for display.",
+  "files": {
+    "Duplex_A_20110907.ifc": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
+    "Duplex_Electrical_20121207.ifc": "d47b014ed5b3428496683ee75e4664013f6df8237ea571b8d13f877cea0b7a94",
+    "Duplex_MEP_20110907.ifc": "13976a8e223f177a6d7123679e4b02e750cd90c13f7bb20c593be125d9407119",
+    "Duplex_Plumbing_20121113.ifc": "abfaf5c0979b6b4b05182aec7ada8945374bdb414db76c763724d549b41b212b"
+  }
+}

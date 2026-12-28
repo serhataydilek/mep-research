@@ -1,0 +1,52 @@
+"""Write the table in docs/IFC_COMPATIBILITY.md from the published results.
+
+    python -m src.compatibility_table
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Mapping
+
+from .building_repair import RESULTS, ROOT
+
+DOCUMENT = ROOT / "docs" / "IFC_COMPATIBILITY.md"
+START, END = "<!-- table: written by src/compatibility_table.py -->\n", "\n<!-- end of table -->"
+HEADER = (
+    "| Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes before | Clashes after | Places repaired |\n"
+    "|---|---|---|---:|---|---:|---:|---:|---:|"
+)
+
+
+def load_results(folder: Path = RESULTS) -> dict[str, dict[str, Any]]:
+    return {path.parent.name: json.loads(path.read_text(encoding="utf-8")) for path in sorted(folder.glob("*/results.json"))}
+
+
+def _row(payload: Mapping[str, Any]) -> str:
+    files, summary = list(payload["building"]["files"].values()), payload["summary"]
+    total = lambda key: sum(item[key] for item in files)
+    links = lambda source: sum(item["links"].get(source, 0) for item in files)
+    names = lambda key: ", ".join(sorted({item[key] for item in files if item[key]}))
+    share = f"{total('segments_read')} of {total('segments')} ({100 * total('segments_read') / max(total('segments'), 1):.0f} %)"
+    unknown = sum(item["services"].get("unknown", 0) for item in files)
+    cells = (
+        payload["building"]["name"], names("program"), names("schema"), share, f"{links('ports')} stored, {links('geometry')} from positions", unknown,
+        summary["clashes_before"], summary["clashes_after"], f"{summary['places_repaired']} of {summary['places']}",
+    )
+    return "| " + " | ".join(map(str, cells)) + " |"
+
+
+def table(payloads: Mapping[str, Mapping[str, Any]]) -> str:
+    return "\n".join([HEADER, *(_row(payloads[name]) for name in sorted(payloads))])
+
+
+def main() -> int:
+    before, rest = DOCUMENT.read_text(encoding="utf-8").split(START)
+    DOCUMENT.write_text(before + START + table(load_results()) + END + rest.split(END)[1], encoding="utf-8")
+    print(DOCUMENT)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -289,6 +289,11 @@ class ServiceTests(unittest.TestCase):
         model.createIfcRelAssignsToGroup(ifcopenshell.guid.new(), RelatedObjects=[element], RelatingGroup=system)
         self.assertEqual(element_service(element, self.words)[0], "pressure")
 
+    def test_class_tells_the_service_when_no_name_does(self) -> None:
+        model = ifcopenshell.file(schema="IFC4")
+        self.assertEqual(element_service(model.createIfcDuctSegment(ifcopenshell.guid.new(), Name="A 1"), self.words), ("air", "IfcDuctSegment"))
+        self.assertEqual(element_service(model.createIfcCableCarrierSegment(ifcopenshell.guid.new()), self.words), ("electrical", "IfcCableCarrierSegment"))
+
 
 if __name__ == "__main__":
     unittest.main()

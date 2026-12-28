@@ -78,13 +78,13 @@ Geometry links are used only for parts that have no port link.
 
 Links also settle the direction of ducts with `direction_known = False`: the ends are the two faces that the linked parts touch.
 
-- [ ] **Step 1: Write the failing tests:** `test_linked_parts_settle_the_direction_of_a_duct`, `test_ifc4_nested_ports_are_linked`, `test_pipe_end_at_elbow_is_linked`,
+- [x] **Step 1: Write the failing tests:** `test_linked_parts_settle_the_direction_of_a_duct`, `test_ifc4_nested_ports_are_linked`, `test_pipe_end_at_elbow_is_linked`,
   `test_crossing_pipes_are_not_linked`, `test_port_link_wins_over_geometry`.
-- [ ] **Step 2: Run them.** Expected: 4 failures.
-- [ ] **Step 3: Implement** both functions.
-- [ ] **Step 4: Run the tests,** then remove the ports from Duplex_Plumbing in memory and compare: at least 95 % of its port links
+- [x] **Step 2: Run them.** Expected: 4 failures.
+- [x] **Step 3: Implement** both functions.
+- [x] **Step 4: Run the tests,** then remove the ports from Duplex_Plumbing in memory and compare: at least 95 % of its port links
   are found from geometry, with at most 1 % false links.
-- [ ] **Step 5: Commit** `Find links between parts without ports`.
+- [x] **Step 5: Commit** `Find links between parts without ports`.
 
 ### Task 3: Know the service
 
@@ -97,12 +97,12 @@ Links also settle the direction of ducts with `direction_known = False`: the end
 An IFC system name counts before the type name. Words match whole tokens, without regard to case. The file starts with English and
 German words, and with the DigitalHub codes `H_VL`, `H_RL` (heating), `S_TWK`, `S_TWW` (drinking water), `S_RW` (rain water), `ZUL`, `ABL`, `AUL`, `FOL` (air).
 
-- [ ] **Step 1: Write the failing tests:** one assertion for each kind in English and German; `test_system_wins_over_type_name`;
+- [x] **Step 1: Write the failing tests:** one assertion for each kind in English and German; `test_system_wins_over_type_name`;
   `test_unknown_name_is_unknown`; `test_vent_inside_a_longer_word_does_not_match` (`"Ventil"` is a valve in German).
-- [ ] **Step 2: Run them.** Expected: failures.
-- [ ] **Step 3: Implement** the function and the word file.
-- [ ] **Step 4: Run the tests,** then list all `unknown` names in the ten files. Add missing words only when their meaning is certain.
-- [ ] **Step 5: Commit** `Recognise services in English and German`.
+- [x] **Step 2: Run them.** Expected: failures.
+- [x] **Step 3: Implement** the function and the word file.
+- [x] **Step 4: Run the tests,** then list all `unknown` names in the ten files. Add missing words only when their meaning is certain.
+- [x] **Step 5: Commit** `Recognise services in English and German`.
 
 ### Task 4: Check a folder before repairing it
 
@@ -116,16 +116,16 @@ German words, and with the DigitalHub codes `H_VL`, `H_RL` (heating), `S_TWK`, `
 
 Without a settings file: all `*.ifc` files in the folder; `pressure`, `heating` and `vent` pipes may move; walls, floors and ceilings may be crossed; clearances 0.025 and 0.010 m.
 
-- [ ] **Step 1: Write the failing tests,** each asserting the finding's level and code:
+- [x] **Step 1: Write the failing tests,** each asserting the finding's level and code:
   - `test_files_with_different_origins_stop` -> `stop`, `MODELS_DO_NOT_OVERLAP`
   - `test_same_pipes_in_two_files_are_reported` -> `warning`, `DUPLICATE_PARTS`; the copies are left out of the clash count
   - `test_folder_without_pipes` -> `stop`, `NO_PIPES_OR_DUCTS`
   - `test_broken_file_is_named` -> `stop`, `FILE_NOT_READABLE`, with the file name in the text
   - `test_unknown_service_is_checked_but_not_moved` -> `info`, `UNKNOWN_SERVICE`
-- [ ] **Step 2: Run them.** Expected: import error.
-- [ ] **Step 3: Implement.** Two parts are duplicates when their ends match within 5 mm and their sizes within 2 %.
-- [ ] **Step 4: Run the tests.** Expected: pass.
-- [ ] **Step 5: Commit** `Check any building folder before a repair`.
+- [x] **Step 2: Run them.** Expected: import error.
+- [x] **Step 3: Implement.** Two parts are duplicates when their ends match within 5 mm and their sizes within 2 %.
+- [x] **Step 4: Run the tests.** Expected: pass.
+- [x] **Step 5: Commit** `Check any building folder before a repair`.
 
 ### Task 5: One runner for every building
 
@@ -135,19 +135,19 @@ delete `src/clinic_coordination.py` after moving its functions; move its tests; 
 **Interfaces:**
 - Produces: `repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]` with the current result format, plus `building` and `findings`.
 
-- [ ] **Step 1: Change the published-result test** to read every `experiments/buildings/*/results.json`. Expected: failure, no such files.
-- [ ] **Step 2: Move the code,** then run the clinic with its settings file. Expected: 233, 72 and 91 of 126, as before.
-- [ ] **Step 3: Run DigitalHub and Duplex** without a settings file. Expected for DigitalHub: heating pipes against ducts 0 clashes, against sanitary fixtures 4.
-- [ ] **Step 4: Build the 3D page** for all three and check each in Chromium at 1280 and 390 px: no console errors.
+- [x] **Step 1: Change the published-result test** to read every `experiments/buildings/*/results.json`. Expected: failure, no such files.
+- [x] **Step 2: Move the code,** then run the clinic with its settings file. Expected: 233, 72 and 91 of 126, as before.
+- [x] **Step 3: Run DigitalHub and Duplex** without a settings file. Expected for DigitalHub: heating pipes against ducts 0 clashes, against sanitary fixtures 4.
+- [x] **Step 4: Build the 3D page** for all three and check each in Chromium at 1280 and 390 px: no console errors.
 - [ ] **Step 5: Run the full test suite and commit** `Run the clash repair on any building`.
 
 ### Task 6: Compatibility table
 
 **Files:** create `docs/IFC_COMPATIBILITY.md`, `src/compatibility_table.py`; test `tests/test_building_repair.py`.
 
-- [ ] **Step 1: Write the failing test** `test_table_matches_results`: every number in the table is produced from `results.json`.
-- [ ] **Step 2: Implement** `python -m src.compatibility_table`. Columns: building, authoring program, schema, pieces understood, links by source,
+- [x] **Step 1: Write the failing test** `test_table_matches_results`: every number in the table is produced from `results.json`.
+- [x] **Step 2: Implement** `python -m src.compatibility_table`. Columns: building, authoring program, schema, pieces understood, links by source,
   unknown services, clashes before and after, limits found.
-- [ ] **Step 3: Add two freely licensed models** from programs other than Revit, with source, licence and checksum. If none can be found,
+- [x] **Step 3: Add two freely licensed models** from programs other than Revit, with source, licence and checksum. If none can be found,
   say so in the document and ask the project owner for files.
 - [ ] **Step 4: Run the full test suite and commit** `Publish the IFC compatibility table`.

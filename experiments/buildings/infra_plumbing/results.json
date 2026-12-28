@@ -1,0 +1,83 @@
+{
+ "building": {
+  "credit": "Building model: Infra-Plumbing, buildingSMART certification datasets, CC BY 4.0, converted and simplified for display.",
+  "files": {
+   "infra_plumbing.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 27,
+    "parts_ignored": 0,
+    "program": "IFC manager for sketchup 5.6.0",
+    "schema": "IFC4",
+    "segments": 24,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 24
+    },
+    "segments_read": 0,
+    "services": {
+     "drain": 24
+    },
+    "sha256": "f44c401de3bbc1b08d7717807b5add12a1c319f98b42a6c633a69fbcf61d83d1"
+   }
+  },
+  "name": "Infra-Plumbing scene"
+ },
+ "dataset": "Infra-Plumbing scene",
+ "findings": [
+  {
+   "code": "NO_STRUCTURE",
+   "level": "warning",
+   "text": "No beams, columns, footings or piles were found, so clashes with the structure cannot be seen."
+  },
+  {
+   "code": "NOT_STRAIGHT",
+   "level": "info",
+   "text": "24 pipes or ducts are bent, flexible or not understood. They stay in place."
+  }
+ ],
+ "places": [],
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "schema_version": 2,
+ "summary": {
+  "clashes_after": 0,
+  "clashes_before": 0,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 0,
+  "equipment_connections": 0,
+  "movable_parts": 0,
+  "new_pipe_clashes": 0,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 0,
+  "places_partly_repaired": 0,
+  "places_repaired": 0
+ }
+}

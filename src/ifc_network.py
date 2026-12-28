@@ -387,8 +387,11 @@ def service_kind(system_names: Sequence[str], type_name: str, words: Mapping[str
 
 
 def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[Kind, str]:
-    """The service of a part from its IFC systems, or else from its name."""
+    """The service of a part from its IFC systems, else from its name, else from its IFC class."""
     names = []
     for system in ifcopenshell.util.system.get_element_systems(element):
         names += [text for text in (system.Name, system.ObjectType, getattr(system, "LongName", None), getattr(system, "PredefinedType", None)) if text]
-    return service_kind(names, element.Name or "", words)
+    kind, word = service_kind(names, element.Name or "", words)
+    if not word and element.is_a().startswith(("IfcDuct", "IfcCable")):
+        return "air" if element.is_a().startswith("IfcDuct") else "electrical", element.is_a()
+    return kind, word

@@ -190,4 +190,4 @@ evidence demonstrates that the earlier interpretation must not be used.
   cuts into a part it is not joined to.
 - **Limits:** waste, storm and duct clashes are out of scope; vents are not checked for fall.
 - **Evidence:** [`../PHASE_13_CLINIC_CLASH_REPAIR.md`](../PHASE_13_CLINIC_CLASH_REPAIR.md),
-  [`../../experiments/medical_dental_v1/coordination_results.json`](../../experiments/medical_dental_v1/coordination_results.json).
+  [`../../experiments/buildings/medical_dental/results.json`](../../experiments/buildings/medical_dental/results.json).

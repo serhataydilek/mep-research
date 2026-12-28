@@ -1,0 +1,79 @@
+{
+ "building": {
+  "credit": "Building model: BimCraft plant room example, CadCraft, Apache License 2.0, converted and simplified for display.",
+  "files": {
+   "bimcraft.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "ports": 35
+    },
+    "parts": 44,
+    "parts_ignored": 0,
+    "program": "BimCraft dev",
+    "schema": "IFC4",
+    "segments": 19,
+    "segments_not_read": {},
+    "segments_read": 19,
+    "services": {
+     "air": 14,
+     "heating": 5
+    },
+    "sha256": "8bee3feaef6402d6bb4f61d676ab363c93a707d3ce95dd79a2a68326ee4e76ce"
+   }
+  },
+  "name": "BimCraft plant room"
+ },
+ "dataset": "BimCraft plant room",
+ "findings": [
+  {
+   "code": "NO_STRUCTURE",
+   "level": "warning",
+   "text": "No beams, columns, footings or piles were found, so clashes with the structure cannot be seen."
+  }
+ ],
+ "places": [],
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "schema_version": 2,
+ "summary": {
+  "clashes_after": 0,
+  "clashes_before": 0,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 2,
+  "equipment_connections": 0,
+  "movable_parts": 7,
+  "new_pipe_clashes": 0,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 0,
+  "places_partly_repaired": 0,
+  "places_repaired": 0
+ }
+}

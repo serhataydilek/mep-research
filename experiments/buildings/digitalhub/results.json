@@ -1,0 +1,210 @@
+{
+ "building": {
+  "credit": "Building model: DigitalHub, RWTH Aachen University, E3D Institute, MIT License, converted and simplified for display.",
+  "files": {
+   "FM_ARC_DigitalHub_v1.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 705,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "schema": "IFC4",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "eff9b18a0a2fce6180d8f25c8cfe0e986d4d2e4a7a3ee69f375a105b20ca593c"
+   },
+   "FM_HZG_DigitalHub_v1.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "ports": 1769
+    },
+    "parts": 1707,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "schema": "IFC4",
+    "segments": 867,
+    "segments_not_read": {},
+    "segments_read": 867,
+    "services": {
+     "heating": 867
+    },
+    "sha256": "70a40f5d0782b53ae573b89cca8990f66b54b21229527daddd58e5dc2573fbb6"
+   },
+   "FM_LFT_DigitalHub_v1.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "ports": 1309
+    },
+    "parts": 1309,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "schema": "IFC4",
+    "segments": 594,
+    "segments_not_read": {},
+    "segments_read": 594,
+    "services": {
+     "air": 594
+    },
+    "sha256": "8647e24ea0c0e2f4188fad6222662c1004de55978f9a0d0e1190445e149dbd6c"
+   },
+   "FM_SAN_DigitalHub_v1.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 16,
+     "ports": 1028
+    },
+    "parts": 1012,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2019 (DEU) 2019",
+    "schema": "IFC4",
+    "segments": 506,
+    "segments_not_read": {},
+    "segments_read": 506,
+    "services": {
+     "drain": 216,
+     "pressure": 290
+    },
+    "sha256": "5d6b7998d9060626132f56010a75c238ebc00ed6b0f937f2c1db0ac46fbff87a"
+   }
+  },
+  "name": "DigitalHub"
+ },
+ "dataset": "DigitalHub",
+ "findings": [
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "16 of 4122 links between parts are not stored in the files and were read from positions."
+  }
+ ],
+ "places": [
+  {
+   "clashing_ids": [
+    "0WErJv5cj6NB5b$ofJagDu"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "1Z8lfY0eD2TxAJdwT6BD_X",
+     "part_id": "0WErJv5cj6NB5b$ofJagDu",
+     "position_m": [
+      26.341,
+      16.494,
+      -0.12
+     ]
+    },
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "1Z8lfY0eD2TxAJdwT6BDxw",
+     "part_id": "0WErJv5cj6NB5b$ofJagDu",
+     "position_m": [
+      26.341,
+      16.838,
+      -0.12
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 0,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "H_VL"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "2hMjjbZvP4CAN9xX2G5F3w"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "37fQjlRFnBxAG9S0ji8DW_",
+     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
+     "position_m": [
+      50.679,
+      16.494,
+      -0.12
+     ]
+    },
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "37fQjlRFnBxAG9S0ji8DWm",
+     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
+     "position_m": [
+      50.679,
+      16.838,
+      -0.12
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 1,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "H_VL"
+   ],
+   "status": "NOT_CLEARED"
+  }
+ ],
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "schema_version": 2,
+ "summary": {
+  "clashes_after": 4,
+  "clashes_before": 4,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 1,
+  "equipment_connections": 0,
+  "movable_parts": 2029,
+  "new_pipe_clashes": 0,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 2,
+  "places_partly_repaired": 0,
+  "places_repaired": 0
+ }
+}

@@ -1,0 +1,562 @@
+{
+ "building": {
+  "credit": "Building model: Duplex Apartment, buildingSMART community sample files, CC BY 4.0, converted and simplified for display.",
+  "files": {
+   "Duplex_A_20110907.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 154,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit Architecture 2011 2011",
+    "schema": "IFC2X3",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed"
+   },
+   "Duplex_Electrical_20121207.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 103,
+    "parts_ignored": 4,
+    "program": "Autodesk Revit 2013 2013",
+    "schema": "IFC2X3",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "d47b014ed5b3428496683ee75e4664013f6df8237ea571b8d13f877cea0b7a94"
+   },
+   "Duplex_MEP_20110907.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 865
+    },
+    "parts": 926,
+    "parts_ignored": 542,
+    "program": "Autodesk Revit MEP 2011 2011",
+    "schema": "IFC2X3",
+    "segments": 427,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 8
+    },
+    "segments_read": 419,
+    "services": {
+     "air": 2,
+     "drain": 74,
+     "electrical": 18,
+     "heating": 174,
+     "pressure": 145,
+     "unknown": 14
+    },
+    "sha256": "13976a8e223f177a6d7123679e4b02e750cd90c13f7bb20c593be125d9407119"
+   },
+   "Duplex_Plumbing_20121113.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 3,
+     "ports": 485
+    },
+    "parts": 498,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2013 2013",
+    "schema": "IFC2X3",
+    "segments": 231,
+    "segments_not_read": {},
+    "segments_read": 231,
+    "services": {
+     "drain": 62,
+     "pressure": 155,
+     "unknown": 14
+    },
+    "sha256": "abfaf5c0979b6b4b05182aec7ada8945374bdb414db76c763724d549b41b212b"
+   }
+  },
+  "name": "Duplex Apartment"
+ },
+ "dataset": "Duplex Apartment",
+ "findings": [
+  {
+   "code": "DUPLICATE_PARTS",
+   "level": "warning",
+   "text": "4 parts of Duplex_Electrical_20121207.ifc stand at the same place as parts of Duplex_Plumbing_20121113.ifc. The copies in Duplex_Electrical_20121207.ifc are ignored."
+  },
+  {
+   "code": "DUPLICATE_PARTS",
+   "level": "warning",
+   "text": "92 parts of Duplex_MEP_20110907.ifc stand at the same place as parts of Duplex_Electrical_20121207.ifc. The copies in Duplex_MEP_20110907.ifc are ignored."
+  },
+  {
+   "code": "DUPLICATE_PARTS",
+   "level": "warning",
+   "text": "329 parts of Duplex_MEP_20110907.ifc stand at the same place as parts of Duplex_Plumbing_20121113.ifc. The copies in Duplex_MEP_20110907.ifc are ignored."
+  },
+  {
+   "code": "TWO_VERSIONS",
+   "level": "warning",
+   "text": "Duplex_MEP_20110907.ifc and Duplex_Plumbing_20121113.ifc contain two versions of the same pipes. 121 more parts of these services in Duplex_MEP_20110907.ifc are ignored."
+  },
+  {
+   "code": "UNKNOWN_SERVICE",
+   "level": "info",
+   "text": "14 pipes or ducts have no known service. They are checked but never moved: Pipe Types:PVC (14)."
+  },
+  {
+   "code": "NOT_STRAIGHT",
+   "level": "info",
+   "text": "8 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "558 of 1043 links between parts are not stored in the files and were read from positions."
+  }
+ ],
+ "places": [
+  {
+   "clashing_ids": [
+    "3AGn3GHBHBhOuunhh8DI0V"
+   ],
+   "clearance_m": 0.01,
+   "kept_pipes": [
+    {
+     "points_m": [
+      [
+       0.54647,
+       -10.44035,
+       2.74875
+      ],
+      [
+       3.58623,
+       -10.44035,
+       2.74875
+      ]
+     ],
+     "radius_m": 0.0167
+    },
+    {
+     "points_m": [
+      [
+       4.58287,
+       -10.44035,
+       2.74875
+      ],
+      [
+       4.7822,
+       -10.44035,
+       2.74875
+      ]
+     ],
+     "radius_m": 0.0167
+    }
+   ],
+   "minimum_gap_m": 0.02705,
+   "new_pipes": [
+    {
+     "points_m": [
+      [
+       3.58623,
+       -10.44035,
+       2.74875
+      ],
+      [
+       4.00608,
+       -10.44035,
+       2.74875
+      ],
+      [
+       4.00608,
+       -10.68035,
+       2.74875
+      ],
+      [
+       4.47688,
+       -10.68035,
+       2.74875
+      ],
+      [
+       4.47688,
+       -10.44035,
+       2.74875
+      ],
+      [
+       4.58287,
+       -10.44035,
+       2.74875
+      ]
+     ],
+     "radius_m": 0.0167
+    }
+   ],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5kiAW",
+     "part_id": "3AGn3GHBHBhOuunhh8DI0V",
+     "position_m": [
+      4.09,
+      -10.44,
+      2.746
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 0,
+   "reasons": [],
+   "removed_ids": [
+    "3AGn3GHBHBhOuunhh8DI0V"
+   ],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0A7GgHTNL3DA8CJTRc8weE",
+    "39uRbNnz16PuVI9nFtOtMv"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5ki6q",
+     "part_id": "0A7GgHTNL3DA8CJTRc8weE",
+     "position_m": [
+      4.803,
+      -9.666,
+      2.74
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5ki6n",
+     "part_id": "39uRbNnz16PuVI9nFtOtMv",
+     "position_m": [
+      4.803,
+      -8.82,
+      2.742
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5ki6x",
+     "part_id": "39uRbNnz16PuVI9nFtOtMv",
+     "position_m": [
+      4.803,
+      -8.17,
+      2.743
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 1,
+   "reasons": [
+    "FIXED_PART_AT_CLASH"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0uq3rG9sb5iPszypOTBXZb"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5kiAr",
+     "part_id": "0uq3rG9sb5iPszypOTBXZb",
+     "position_m": [
+      4.048,
+      -10.261,
+      0.6
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "3vbdROJTj6exgKEqnbQlxl",
+     "part_id": "0uq3rG9sb5iPszypOTBXZb",
+     "position_m": [
+      4.048,
+      -10.254,
+      -0.583
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 2,
+   "reasons": [
+    "SEARCH_LIMIT"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "0xQ3f2TrrAbQJH707SXp06",
+    "1D20BVAET2g9SqdmnMPjeD",
+    "1jQu9wkdr0iwNuem13FlB1",
+    "3I67m5tBb4_eTkiIIv3WpS"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "part_id": "0xQ3f2TrrAbQJH707SXp06",
+     "position_m": [
+      2.453,
+      -10.907,
+      2.661
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "part_id": "1D20BVAET2g9SqdmnMPjeD",
+     "position_m": [
+      2.331,
+      -10.906,
+      2.659
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "part_id": "1jQu9wkdr0iwNuem13FlB1",
+     "position_m": [
+      2.208,
+      -10.907,
+      2.659
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "part_id": "3I67m5tBb4_eTkiIIv3WpS",
+     "position_m": [
+      2.203,
+      -10.927,
+      2.659
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 3,
+   "reasons": [
+    "CLASH"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "1Ahmk4zEPCaB60aroK8iVk"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "1K7eM1Qof1dOc9$mY9I4DU",
+     "part_id": "1Ahmk4zEPCaB60aroK8iVk",
+     "position_m": [
+      6.278,
+      -9.016,
+      1.22
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 4,
+   "reasons": [
+    "FIXED_PART_AT_CLASH"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "2$dTH4D0v6UvzO4e0uyqyN",
+    "3SxW3p0SzBdhood6G7P9qz"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "part_id": "2$dTH4D0v6UvzO4e0uyqyN",
+     "position_m": [
+      3.317,
+      -10.907,
+      2.665
+     ]
+    },
+    {
+     "class": "IfcFlowFitting",
+     "element_id": "1uUs2cHDPBOxkzgUctDpHW",
+     "part_id": "3SxW3p0SzBdhood6G7P9qz",
+     "position_m": [
+      3.688,
+      -7.512,
+      2.651
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 5,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "235DtGn3D5J8_g$P9SiyZe"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5ki41",
+     "part_id": "235DtGn3D5J8_g$P9SiyZe",
+     "position_m": [
+      4.747,
+      -7.538,
+      -0.406
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5ki5F",
+     "part_id": "235DtGn3D5J8_g$P9SiyZe",
+     "position_m": [
+      4.731,
+      -7.554,
+      2.734
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 6,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "clashing_ids": [
+    "2gWwY8cwDExg6tt0HBFuWf"
+   ],
+   "clearance_m": null,
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcFlowFitting",
+     "element_id": "2gWwY8cwDExg6tt0HBFuaP",
+     "part_id": "2gWwY8cwDExg6tt0HBFuWf",
+     "position_m": [
+      5.476,
+      -7.22,
+      3.261
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 7,
+   "reasons": [
+    "END_BLOCKED"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Cold Water"
+   ],
+   "status": "NOT_CLEARED"
+  }
+ ],
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "schema_version": 2,
+ "summary": {
+  "clashes_after": 15,
+  "clashes_before": 16,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 25,
+  "equipment_connections": 8,
+  "movable_parts": 574,
+  "new_pipe_clashes": 0,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 8,
+  "places_partly_repaired": 0,
+  "places_repaired": 1
+ }
+}

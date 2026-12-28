@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clinic pipe clashes</title>
+<title>Pipe clashes</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#14181c;--dim:#5a646d;--line:#d9dee2;--bad:#d9230f;--new:#0057d9}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
@@ -24,16 +24,17 @@ label{display:flex;align-items:center;gap:8px;min-height:32px}input{width:18px;h
 <div class="seg"><button id="b0" type="button" aria-pressed="false">Original design</button><button id="b1" aria-pressed="true">After rerouting</button></div>
 <h2>Show</h2><div id="layers"></div>
 <h2>Places with clashes</h2><p class="dim">Pick one to fly to it. Drag to turn, scroll or pinch to zoom, right-drag to move.</p><div id="list"></div>
-<h2>Limits</h2><p class="dim" id="limits"></p><p class="dim">Building model: Medical-Dental Clinic, buildingSMART community sample files, CC BY 4.0, converted and simplified for display.</p>
+<h2>Limits</h2><p class="dim" id="limits"></p><div id="notes"></div>
 </aside>
-<main><canvas id="view" aria-label="3D view of the clinic"></canvas><div id="tag" aria-live="polite">Loading the building…</div></main>
+<main><canvas id="view" aria-label="3D view of the building"></canvas><div id="tag" aria-live="polite">Loading the building…</div></main>
 <script type="application/json" id="data">/*DATA*/</script>
 <script type="text/plain" id="three">/*THREE*/</script>
 <script>
 {
 const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent),S=D.summary;
-const good=D.places.filter(p=>p.status==='CLEARED').length;$('title').textContent=`${good} of ${D.places.length} pipe clash places repaired`;
-$('intro').textContent=`A real two-storey clinic with ${Object.values(D.building).reduce((a,b)=>a+b).toLocaleString('en')} modelled parts. In the original design, hot water, cold water, vent and heating pipes cut into steel, footings or ducts at these places.`;
+const good=D.places.filter(p=>p.status==='CLEARED').length;$('title').textContent=D.places.length?`${good} of ${D.places.length} pipe clash places repaired`:'No pipe clashes found';document.title=`${D.name}: pipe clashes`;
+$('intro').textContent=`${D.name}: ${D.parts.toLocaleString('en')} modelled parts in ${D.files} files.`+(D.places.length?' In the original design, pipes cut into other parts at these places.':'');
+for(const n of [...D.findings,D.credit].filter(Boolean)){const e=document.createElement('p');e.className='dim';e.textContent=n;$('notes').append(e)}
 $('before').textContent=S.clashes_before;$('after').textContent=S.clashes_after;$('limits').textContent=D.limits;
 const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 (async()=>{
@@ -59,12 +60,12 @@ let cur=null,tgt=V(D.center),dist=D.size,az=-2.2,el=.62,after=true,queued=false;
 const place=()=>{cam.near=cur?Math.max(.05,dist*.5):.05;cam.updateProjectionMatrix();cam.position.set(tgt.x+dist*Math.cos(el)*Math.cos(az),tgt.y+dist*Math.cos(el)*Math.sin(az),tgt.z+dist*Math.sin(el));cam.lookAt(tgt)};
 const render=()=>{queued=false;const w=$('view').parentElement.clientWidth,h=$('view').parentElement.clientHeight,s=r.getSize(new T.Vector2());if(s.x!==w||s.y!==h){r.setSize(w,h,false);cam.aspect=w/h}place();r.render(scene,cam)};
 const draw=()=>{if(!queued){queued=true;requestAnimationFrame(render)}};
-const hits=p=>[...new Set(p.original_clashes.map(c=>D.words[c.class]||'another part'))].join(', '),names=p=>p.services.join(', ')||'Pipe',many=(n,w)=>`${n} ${w}${n>1?'es':''}`;
+const hits=p=>[...new Set(p.original_clashes.map(c=>c.what))].join(', '),names=p=>p.services.join(', ')||'Pipe',many=(n,w)=>`${n} ${w}${n>1?'es':''}`;
 const say=()=>{const t=$('tag');if(!cur){t.textContent=after?'Blue pipes are the new routes. Orange parts could not be repaired and stay as they were.':'Red pipes are replaced by the repair. Red dots mark each clash. Orange parts also clash and could not be repaired.';return}
  t.textContent=cur.status==='NOT_CLEARED'?`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}). No valid route was found, so it stays as it was.`:after?`${names(cur)}: ${cur.status==='CLEARED'?'':'partly '}moved clear of ${hits(cur)}.${cur.gap_mm===null?'':` Smallest gap ${cur.gap_mm} mm.`}${cur.crossings?` ${cur.crossings} wall, floor or ceiling crossing${cur.crossings>1?'s':''} to approve.`:''}`:`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}).`};
 const mode=a=>{after=a;if(L.was)L.was.visible=!a;if(L.stuck)L.stuck.visible=true;dots.visible=!a;now.visible=a;$('b0').setAttribute('aria-pressed',!a);$('b1').setAttribute('aria-pressed',a);say();draw()};
 $('b0').onclick=()=>mode(false);$('b1').onclick=()=>mode(true);
-const boxOf=new T.Raycaster(),clear=(from,to)=>{const d=to.clone().sub(from),n=d.length();boxOf.set(from,d.normalize());boxOf.far=n-.35;return !['Steel and footings','Ducts and equipment'].some(k=>L[k].visible&&boxOf.intersectObject(L[k],false).length)};
+const boxOf=new T.Raycaster(),clear=(from,to)=>{const d=to.clone().sub(from),n=d.length();boxOf.set(from,d.normalize());boxOf.far=n-.35;return !['Structure','Ducts and equipment'].some(k=>L[k]?.visible&&boxOf.intersectObject(L[k],false).length)};
 D.places.forEach((p,k)=>{const b=document.createElement('button');b.id='p-'+k;b.append(names(p));const s=document.createElement('small');s.append(`${many(p.original_clashes.length,'clash')} with ${hits(p)}`);if(p.status!=='CLEARED'){const i=document.createElement('i');i.textContent=p.status==='NOT_CLEARED'?' · not repaired':' · partly repaired';s.append(i)}b.append(s);
  b.onclick=()=>{cur=p;document.querySelector('#list [aria-current=true]')?.removeAttribute('aria-current');b.setAttribute('aria-current',true);tgt=V(p.middle);dist=p.view;
   // Look from the first direction with a free line of sight.
