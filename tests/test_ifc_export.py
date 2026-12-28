@@ -505,7 +505,7 @@ class FolderTests(unittest.TestCase):
         self.assertEqual([path.name for path in self.output.iterdir()], ["pipes.ifc"])
 
     def test_failed_export_leaves_nothing_behind(self) -> None:
-        with mock.patch("src.ifc_export.write_file", side_effect=RuntimeError("full disk")), self.assertRaises(RuntimeError):
+        with mock.patch("src.ifc_export._change", side_effect=RuntimeError("full disk")), self.assertRaises(RuntimeError):
             export_building(self.source, self.results, self.output, self.report)
         self.assertEqual([path.name for path in self.output.parent.iterdir()], ["in"])
 

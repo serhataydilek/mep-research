@@ -191,6 +191,30 @@ class _Old:
     shared: list[Any]
 
 
+def _without_users(model: Any, items: Iterable[Any]) -> list[int]:
+    """The ids of the given entities that nothing uses, and of all that only they use."""
+    todo, gone = [item.id() for item in items if item is not None], set()
+    while todo:
+        number = todo.pop()
+        if number in gone:
+            continue
+        try:
+            item = model.by_id(number)
+        except RuntimeError:  # it was removed before
+            continue
+        if any(user.id() not in gone for user in model.get_inverse(item)):
+            continue
+        gone.add(number)
+        todo += {child.id() for child in _flat(tuple(item)) if isinstance(child, ifcopenshell.entity_instance) and child.id()
+                 and not any(child.is_a(kind) for kind in ("IfcRoot", "IfcOwnerHistory", "IfcRepresentationContext"))}
+    return sorted(gone)
+
+
+def _remove(model: Any, numbers: Iterable[int]) -> None:
+    for item in [model.by_id(number) for number in numbers]:
+        model.remove(item)
+
+
 class _Writer:
     system_properties = SYSTEM_PROPERTIES
 
@@ -494,22 +518,8 @@ class _Writer:
                 parent = part.ObjectPlacement.PlacementRelTo
                 item.ObjectPlacement = self.placement(frame, parent)
 
-    def drop(self, items: Iterable[Any]) -> None:
-        """Remove entities that nothing uses, and then what only they used."""
-        todo = [item.id() for item in items if item is not None]
-        while todo:
-            try:
-                item = self.model.by_id(todo.pop())
-            except RuntimeError:  # it was removed together with another one
-                continue
-            if self.model.get_total_inverses(item):
-                continue
-            todo += {child.id() for child in _flat(tuple(item)) if isinstance(child, ifcopenshell.entity_instance) and child.id()
-                     and not any(child.is_a(kind) for kind in ("IfcRoot", "IfcOwnerHistory", "IfcRepresentationContext"))}
-            self.model.remove(item)
-
-    def finish(self) -> None:
-        """Update the layers and remove unused placements and shapes, once per file because layers hold thousands of shapes."""
+    def finish(self) -> list[int]:
+        """Update the layers, once per file because they hold thousands of shapes.  Returns the entities that nothing uses any more."""
         old = {item.id(): item for item in self.unused if item is not None and item.is_a("IfcProductDefinitionShape") and not any(user.is_a("IfcProduct") for user in self.model.get_inverse(item))}
         shapes = {shape.id(): shape for item in old.values() for shape in item.Representations}
         gone = {key for key, shape in shapes.items() if all(user.id() in old for user in self.model.get_inverse(shape) if user.is_a("IfcProductRepresentation"))}
@@ -517,10 +527,7 @@ class _Writer:
             users = self.model.get_inverse(solid)
             coloured = [user for user in users if user.is_a("IfcStyledItem")]
             if all(user.id() in gone for user in users if user not in coloured):
-                for user in coloured:
-                    styles = user.Styles
-                    self.model.remove(user)
-                    self.drop(styles)
+                self.unused += coloured
         for layer in self.model.by_type("IfcPresentationLayerAssignment"):
             before = layer.AssignedItems
             after = [*(item for item in before if item.id() not in gone), *self.drawn.get(layer, ())]
@@ -528,7 +535,7 @@ class _Writer:
                 self.model.remove(layer)
             elif len(after) != len(before) or layer in self.drawn:
                 layer.AssignedItems = after
-        self.drop(self.unused)
+        return _without_users(self.model, self.unused)
 
     def detach(self, parts: Iterable[Any], new_ports: Iterable[Any]) -> None:
         """Take the old ports, and the properties that are not true any more, from pipes that stay with another length."""
@@ -550,7 +557,7 @@ class _Writer:
             return
         if true and len(relation.RelatedObjects) == 1 and self.model.get_total_inverses(source) == 1:
             source.HasProperties = true
-            self.drop(stale)
+            self.unused += stale
             return
         if true:  # other parts have the same set, and it stays true for them
             copy = self.root("IfcPropertySet", source.Name, Description=source.Description, HasProperties=[ifcopenshell.util.element.copy(self.model, item) for item in true])
@@ -571,7 +578,7 @@ class _Writer:
         if dead:
             definition = relation.RelatingPropertyDefinition if relation.is_a("IfcRelDefinesByProperties") else None
             self.model.remove(relation)
-            self.drop([definition])
+            self.unused.append(definition)
 
     def name_dependents(self, relation: Any, gone: set[int], text: str) -> None:
         if any(relation.is_a(kind) for kind in DEPENDS):
@@ -597,15 +604,21 @@ class _Writer:
             self.model.remove(part)
 
 
-def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None) -> list[Finding]:
-    """Put the repairs into one opened file.  The findings name what a person has to look at."""
+def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str, ducts: Mapping[str, Any] | None) -> tuple[list[Finding], list[int]]:
     writer = _Writer(model, report, building, file)
     for group in together(places):
         writer.write(group)
     if ducts:
         DuctWriter(writer, ducts, report).write()
-    writer.finish()
-    return sorted(set(writer.findings), key=lambda item: (item.code, item.text))
+    unused = writer.finish()
+    return sorted(set(writer.findings), key=lambda item: (item.code, item.text)), unused
+
+
+def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None) -> list[Finding]:
+    """Put the repairs into one opened file.  The findings name what a person has to look at."""
+    findings, unused = _change(model, places, report, building, file, ducts)
+    _remove(model, unused)
+    return findings
 
 
 class ExportError(ValueError):
@@ -655,7 +668,11 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
                 shutil.copyfile(path, Path(unfinished) / name)
                 continue
             model = ifcopenshell.open(str(path))
-            findings += write_file(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None)
+            found, unused = _change(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None)
+            findings += found
+            model.write(str(Path(unfinished) / name))
+            model = ifcopenshell.open(str(Path(unfinished) / name))  # IfcOpenShell removes a thousand times faster from a file that was just opened
+            _remove(model, unused)
             model.write(str(Path(unfinished) / name))
         output.mkdir(exist_ok=True)
         for name in files:

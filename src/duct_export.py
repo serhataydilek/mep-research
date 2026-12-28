@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import ifcopenshell
@@ -20,7 +20,7 @@ import ifcopenshell.util.system
 import numpy as np
 
 from .building_repair import Report, ifc_id
-from .duct_moves import follow, followers, moves_from, offset_line
+from .duct_moves import follow, followers, hose_lift, moves_from, offset_line
 from .duct_runs import Moves, Stretch, hose_ends, joint_on, read_runs
 from .ifc_network import Straight
 
@@ -97,8 +97,29 @@ class DuctWriter:
             self.note(part, ("Redrawn", "yes", True))
         for port in ifcopenshell.util.system.get_ports(part):
             self.move_port(port, height_at)
-        self.shape(name, part, old, self.meshes[name][0], axis)
+        if kind == "upright" or not self.lift(part, lambda points: hose_lift(points, (one, two), first, second)):
+            self.shape(name, part, old, self.meshes[name][0], axis)
         self.untrue(part, None)
+
+    def lift(self, part: Any, height_at: Callable[[np.ndarray], np.ndarray]) -> bool:
+        """Move the points of a surface that belongs to this part alone.  A new surface would mean thousands of new entities."""
+        body, shapes = self.writer.body(part), part.Representation
+        if len(shapes.Representations) != 1 or len(body.Items) != 1 or not body.Items[0].is_a("IfcFacetedBrep"):
+            return False
+        users = lambda item, kind: [user for user in self.model.get_inverse(item) if user.is_a(kind)]
+        if len(users(shapes, "IfcProduct")) != 1 or len(users(body, "IfcProductRepresentation")) != 1 or users(body, "IfcRepresentationMap") or len(users(body.Items[0], "IfcRepresentation")) != 1:
+            return False
+        loops = {bound.Bound.id(): bound.Bound for face in body.Items[0].Outer.CfsFaces for bound in face.Bounds}
+        points = {point.id(): point for loop in loops.values() for point in loop.Polygon}
+        if any(user.id() not in loops for point in points.values() for user in self.model.get_inverse(point)):
+            return False
+        frame = self.writer.world(part.ObjectPlacement)
+        local = np.array([point.Coordinates for point in points.values()], float) * self.writer.scale
+        up = np.linalg.inv(frame)[:3, :3] @ UP
+        moved = (local + height_at(local @ frame[:3, :3].T + frame[:3, 3])[:, None] * up) / self.writer.scale
+        for point, place in zip(points.values(), moved.round(6).tolist()):
+            point.Coordinates = place
+        return True
 
     def move_port(self, port: Any, height_at: Any) -> None:
         if port.ObjectPlacement:

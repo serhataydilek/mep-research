@@ -123,12 +123,17 @@ def follow(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, list[
             z = mesh[..., 2]
             new[part] = [mesh + np.where(z > (z.min() + z.max()) / 2, top, bottom)[..., None] * up]
         else:
-            first, second = hose_ends(report, part, min(end.at for run in runs for end in run.ends if end.part == part))
-            along = second - first
-            share = np.clip((mesh - first) @ along / max(float(along @ along), 1e-9), 0, 1)
-            share = share * share * (3 - 2 * share)  # level where it starts and ends
-            new[part] = [mesh + (bottom * (1 - share) + top * share)[..., None] * up]
+            ends = hose_ends(report, part, min(end.at for run in runs for end in run.ends if end.part == part))
+            new[part] = [mesh + hose_lift(mesh, ends, bottom, top)[..., None] * up]
     return new
+
+
+def hose_lift(points: np.ndarray, ends: tuple[np.ndarray, np.ndarray], first: float, second: float) -> np.ndarray:
+    """How far points of a flexible duct move up when its two ends do.  It stays level where it starts and ends."""
+    along = ends[1] - ends[0]
+    share = np.clip((points - ends[0]) @ along / max(float(along @ along), 1e-9), 0, 1)
+    share = share * share * (3 - 2 * share)
+    return first * (1 - share) + second * share
 
 
 def followers(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, tuple[str, float, float]]:

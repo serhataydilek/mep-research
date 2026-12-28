@@ -122,6 +122,34 @@ class DuctExportTests(unittest.TestCase):
                         self.assertTrue(ifcopenshell.util.element.get_pset(part, "MEP_Repair")["Replaces"])
                     self.assertEqual(len(self.after.by_type("IfcStyledItem")), len(self.before.by_type("IfcStyledItem")) + 2)
 
+    def test_hose_follows_and_keeps_its_far_end(self) -> None:
+        for shared in (False, True):  # points that another part uses too must not move
+            with self.subTest(shared=shared):
+                model = building("IFC4")
+                f = model.file
+                hose = model.duct((5.5, 0.2, 2.9), (5.5, 1.7, 2.9))
+                solid = hose.Representation.Representations[0].Items[0]
+                corners = [(x, y + aside, z) for z, aside in ((0.0, 0.0), (500.0, 250.0), (1000.0, 250.0), (1500.0, 0.0)) for x, y in ((-60.0, -60.0), (60.0, -60.0), (60.0, 60.0), (-60.0, 60.0))]
+                points = [f.createIfcCartesianPoint(corner) for corner in corners]
+                faces = [(3, 2, 1, 0), (12, 13, 14, 15)] + [(4 * k + n, 4 * k + (n + 1) % 4, 4 * k + 4 + (n + 1) % 4, 4 * k + 4 + n) for k in range(3) for n in range(4)]
+                brep = f.createIfcFacetedBrep(f.createIfcClosedShell([f.createIfcFace([f.createIfcFaceOuterBound(f.createIfcPolyLoop([points[n] for n in face]), True)]) for face in faces]))
+                hose.Representation.Representations[0].Items = [brep]
+                hose.Representation.Representations[0].RepresentationType = "Brep"
+                if shared:
+                    f.createIfcPolyline([points[0], points[12]])
+                grille = model.add(model.grille, "Air Grille:Supply", (5.5, 1.75, 2.8), (5.5, 1.75, 3.0), 0.05)
+                level = next(part for part in model.parts if part.Name.endswith(":2"))
+                for one, two in ((level, hose), (hose, grille)):
+                    port = f.create_entity("IfcDistributionPort", model.guid(), model.owner, "Port", ObjectPlacement=model.port_of[two.id()][0].ObjectPlacement, FlowDirection="SOURCEANDSINK")
+                    one.IsNestedBy[0].RelatedObjects = [*one.IsNestedBy[0].RelatedObjects, port]
+                    f.createIfcRelConnectsPorts(model.guid(), model.owner, None, None, port, model.port_of[two.id()][0])
+                f.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+                answer = self.round_trip(model)
+                self.assertTrue(answer.ok, answer)
+                self.assertEqual([item["kind"] for item in self.results["ducts"]["adjusted"]].count("flexible"), 1)
+                self.assertLess(len(self.after.by_type("IfcCartesianPoint")), len(self.before.by_type("IfcCartesianPoint")) + 40)
+                self.assertTrue(ifcopenshell.util.element.get_pset(self.after.by_guid(hose.GlobalId), "MEP_Repair")["Redrawn"])
+
     def test_properties_that_are_no_longer_true_are_taken_out(self) -> None:
         self.round_trip(building("IFC4"))
         level = next(part for part in self.after.by_type("IfcDuctSegment") if part.Name.endswith(":2"))
