@@ -1,0 +1,27 @@
+{
+  "pressure": [
+    "Hot Water", "Cold Water", "Domestic Water", "Potable Water", "Drinking Water", "Hot Water Return", "DHW", "DCW", "DHWR",
+    "DomesticColdWater", "DomesticHotWater", "WaterSupply", "PWC", "PWH", "PWHC",
+    "Trinkwasser", "Kaltwasser", "Warmwasser", "Zirkulation", "Trinkwarmwasser", "TKaltwasser", "TWarmwasser", "S_TWK", "S_TWW"
+  ],
+  "heating": [
+    "Heating", "Hydronic", "Mechanical Pipe", "Chilled Water", "ChilledWater", "Condenser Water", "CondenserWater", "Heating Hot Water",
+    "Hydronic Supply", "Hydronic Return", "Heizung", "Heizungswasser", "Kühlwasser", "Vorlauf", "Rücklauf", "Heizung Vorlauf",
+    "Heizung Rücklauf", "H_VL", "H_RL"
+  ],
+  "vent": ["Vent", "Sanitary Vent", "Waste Vent", "Soil Vent", "Plumbing Vent", "Entlüftung", "Entlüftungsleitung", "Strangentlüftung"],
+  "drain": [
+    "Waste", "Sanitary", "Sewer", "Sewage", "Soil", "Storm", "Drain", "Drainage", "Rain Water", "Rainwater", "Condensate", "Waste Water",
+    "Wastewater", "StormWater", "Storm Water", "Storm Drain", "Sanitary Sewer", "Sanitary Waste",
+    "Abwasser", "Schmutzwasser", "Regenwasser", "Fallleitung", "Kondensat", "S_SW", "S_RW"
+  ],
+  "gas": ["Gas", "Natural Gas", "Medical Gas", "Erdgas", "Gasleitung"],
+  "sprinkler": [
+    "Sprinkler", "Fire Protection", "FireProtection", "Fire Protection Wet", "Fire Protection Dry", "Sprinkleranlage", "Löschwasser"
+  ],
+  "air": [
+    "Air", "Supply Air", "Return Air", "Exhaust Air", "Outside Air", "Fresh Air", "Exhaust", "Ventilation", "AirConditioning", "Duct",
+    "Lüftung", "Zuluft", "Abluft", "Außenluft", "Fortluft", "Umluft", "ZUL", "ABL", "AUL", "FOL", "UML"
+  ],
+  "electrical": ["Conduit", "Cable", "Cable Tray", "Electrical", "Wire", "Lighting", "Kabeltrasse", "Kabelrinne", "Leerrohr", "Elektro"]
+}

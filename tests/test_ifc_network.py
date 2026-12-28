@@ -9,7 +9,9 @@ import ifcopenshell
 import ifcopenshell.guid
 import numpy as np
 
-from src.ifc_network import Straight, fit_straight, read_straight
+from src.ifc_network import (
+    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, port_links, read_straight, service_kind, service_words, settle_directions,
+)
 from src.mesh_detours import box_mesh
 
 
@@ -157,6 +159,135 @@ class ReadStraightTests(StraightCase):
 
     def test_direction_of_a_round_pipe_is_always_known(self) -> None:
         self.assertTrue(fit_straight(full_tube(0.05, 0.03)).direction_known)
+
+
+def pipe(start, end, width: float = 0.1) -> Straight:
+    return Straight(start, end, "round", width, width, "solid")
+
+
+class PortLinkTests(unittest.TestCase):
+    def connect(self, schema: str) -> tuple[ifcopenshell.file, list[str]]:
+        model = ifcopenshell.file(schema=schema)
+        parts = [model.create_entity("IfcFlowSegment", ifcopenshell.guid.new()), model.create_entity("IfcFlowFitting", ifcopenshell.guid.new())]
+        ports = [model.createIfcDistributionPort(ifcopenshell.guid.new()) for _ in parts]
+        for part, port in zip(parts, ports):
+            if schema == "IFC2X3":
+                model.createIfcRelConnectsPortToElement(ifcopenshell.guid.new(), RelatingPort=port, RelatedElement=part)
+            else:
+                model.createIfcRelNests(ifcopenshell.guid.new(), RelatingObject=part, RelatedObjects=[port])
+        model.createIfcRelConnectsPorts(ifcopenshell.guid.new(), RelatingPort=ports[0], RelatedPort=ports[1])
+        return model, sorted(part.GlobalId for part in parts)
+
+    def test_ifc4_nested_ports_are_linked(self) -> None:
+        for schema in ("IFC2X3", "IFC4"):
+            with self.subTest(schema=schema):
+                model, (first, second) = self.connect(schema)
+                self.assertEqual(port_links(model), [Link(first, second, "ports")])
+
+    def test_port_link_wins_over_geometry(self) -> None:
+        ports = [Link("a", "b", "ports"), Link("b", "c", "ports")]
+        geometry = [Link("a", "b", "geometry"), Link("a", "c", "geometry"), Link("c", "loose", "geometry")]
+        self.assertEqual(all_links(ports, geometry), [*ports, Link("c", "loose", "geometry")])
+
+
+class GeometryLinkTests(unittest.TestCase):
+    def test_pipe_end_at_elbow_is_linked(self) -> None:
+        solid = box_mesh((1, -0.06, -0.06), (1.12, 0.06, 0.06))
+        hollow = hollow_tube(0.05, 0.045, 0.1) + (1, 0, 0)
+        for name, elbow in (("solid", solid), ("hollow", hollow)):
+            with self.subTest(fitting=name):
+                self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (1, 0, 0))}, {"elbow": elbow}), [Link("elbow", "p", "geometry")])
+                self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (0.9, 0, 0))}, {"elbow": elbow}), [])
+
+    def test_two_pipes_in_one_line_are_linked(self) -> None:
+        self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (1, 0, 0)), "q": pipe((2, 0, 0), (1.002, 0, 0))}, {}), [Link("p", "q", "geometry")])
+
+    def test_crossing_pipes_are_not_linked(self) -> None:
+        crossing = {"p": pipe((0, 0, 0), (2, 0, 0)), "q": pipe((1, -1, 0), (1, 1, 0))}
+        corner = {"p": pipe((0, 0, 0), (1, 0, 0)), "q": pipe((1, 0, 0), (1, 1, 0))}
+        self.assertEqual(geometry_links(crossing, {}) + geometry_links(corner, {}), [])
+
+    def test_pipe_passing_a_fitting_is_not_linked(self) -> None:
+        self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (2, 0, 0))}, {"tee": box_mesh((0.9, 0.05, -0.1), (1.1, 0.2, 0.1))}), [])
+
+
+    def test_end_joins_only_the_part_that_fits_best(self) -> None:
+        elbow, sink = box_mesh((1, -0.06, -0.06), (1.12, 0.06, 0.06)), box_mesh((1.004, -0.5, -0.5), (1.5, 0.5, 0.5))
+        self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (1, 0, 0))}, {"sink": sink, "elbow": elbow}), [Link("elbow", "p", "geometry")])
+
+    def test_fitting_on_a_valve_is_linked(self) -> None:
+        # Without this link the fitting would look free and could be moved away from its valve.
+        elbow, valve = hollow_tube(0.05, 0.045, 0.1), hollow_tube(0.05, 0.045, 0.2) + (0.1, 0, 0)
+        beside = box_mesh((0.2, 0.052, -0.1), (0.3, 0.2, 0.1))
+        self.assertEqual(contact_links({"elbow": elbow}, {"valve": valve, "beside": beside}), [Link("elbow", "valve", "geometry")])
+        self.assertEqual(contact_links({"elbow": elbow, "valve": valve}, {}), [Link("elbow", "valve", "geometry")])
+
+
+class DuctDirectionTests(StraightCase):
+    def test_linked_parts_settle_the_direction_of_a_duct(self) -> None:
+        # The duct is 0.1 m long and 0.6 m wide, between two fittings, with a branch on its side.
+        shape = box_mesh((0, -0.3, -0.15), (0.1, 0.3, 0.15))
+        meshes = {"duct": shape, "before": box_mesh((-0.4, -0.3, -0.15), (0, 0.3, 0.15)), "after": box_mesh((0.1, -0.3, -0.15), (0.5, 0.3, 0.15)),
+                  "branch": box_mesh((0.02, 0.3, -0.05), (0.08, 0.5, 0.05))}
+        links = [Link(name, "duct", "ports") for name in ("before", "after", "branch")]
+        found = settle_directions({"duct": fit_straight(shape)}, meshes, links)["duct"]
+        self.assertTrue(found.direction_known)
+        self.assert_straight(found, (0, 0, 0), (0.1, 0, 0), "rectangular", 0.6, 0.3)
+
+    def test_direction_stays_open_without_evidence(self) -> None:
+        shape = box_mesh((0, -0.3, -0.15), (0.1, 0.3, 0.15))
+        duct = fit_straight(shape)
+        meshes = {"duct": shape, "one": box_mesh((-0.4, -0.3, -0.15), (0, 0.3, 0.15)), "two": box_mesh((0, 0.3, -0.15), (0.1, 0.5, 0.15))}
+        self.assertEqual(settle_directions({"duct": duct}, meshes, [])["duct"], duct)
+        corner = settle_directions({"duct": duct}, meshes, [Link("duct", "one", "ports"), Link("duct", "two", "ports")])
+        self.assertFalse(corner["duct"].direction_known)
+
+
+class ServiceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.words = service_words()
+
+    def kind(self, name: str) -> str:
+        return service_kind([], name, self.words)[0]
+
+    def test_every_kind_in_english_and_german(self) -> None:
+        for kind, names in {
+            "pressure": ("Pipe Types:Hot Water", "Rohr:Trinkwasser kalt", "S_TWK 2", "S_PWH_11"),
+            "heating": ("Pipe Types:Mechanical Pipe", "Heizung Vorlauf", "H_VL 9"),
+            "vent": ("Pipe Types:Vent", "Entlüftungsleitung"),
+            "drain": ("Pipe Types:Waste", "Rohrtypen:Abwasser HT", "S_RW 1", "Storm"),
+            "gas": ("Natural Gas", "Erdgas"),
+            "sprinkler": ("Fire Protection Wet", "Sprinkleranlage"),
+            "air": ("Supply Air", "Außenluft", "ZUL_R 2", "Round Duct:Taps"),
+            "electrical": ("Conduit with Fittings:EMT", "Kabeltrasse"),
+        }.items():
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual(self.kind(name), kind)
+
+    def test_system_wins_over_type_name(self) -> None:
+        self.assertEqual(service_kind(["S_Schmutzwasser 3"], "Pipe Types:Cold Water", self.words), ("drain", "Schmutzwasser"))
+        self.assertEqual(service_kind(["Level 2 North"], "Pipe Types:Cold Water", self.words), ("pressure", "Cold Water"))
+
+    def test_unknown_name_is_unknown(self) -> None:
+        self.assertEqual(service_kind([], "Pipe Types:Standard", self.words), ("unknown", ""))
+
+    def test_vent_inside_a_longer_word_does_not_match(self) -> None:
+        self.assertEqual(self.kind("Ventil DN20"), "unknown")
+
+    def test_names_that_say_two_things_are_unknown(self) -> None:
+        # A pipe that may be a drain must not be moved like a water pipe.
+        self.assertEqual(service_kind([], "Hot Water Waste", self.words), ("unknown", "Hot Water, Waste"))
+        self.assertEqual(service_kind(["H_VL 1", "S_SW 3"], "", self.words)[0], "unknown")
+        self.assertEqual(self.kind("Sanitary Vent"), "vent")
+
+    def test_system_of_an_element_is_read_from_the_model(self) -> None:
+        model = ifcopenshell.file(schema="IFC4")
+        element = model.createIfcPipeSegment(ifcopenshell.guid.new(), Name="Rohr:Standard:1")
+        system = model.createIfcDistributionSystem(ifcopenshell.guid.new(), Name="A 12", PredefinedType="DOMESTICCOLDWATER")
+        self.assertEqual(element_service(element, self.words)[0], "unknown")
+        model.createIfcRelAssignsToGroup(ifcopenshell.guid.new(), RelatedObjects=[element], RelatingGroup=system)
+        self.assertEqual(element_service(element, self.words)[0], "pressure")
 
 
 if __name__ == "__main__":

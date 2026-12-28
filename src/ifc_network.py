@@ -13,14 +13,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from itertools import combinations
-from typing import Any, Iterator, Literal, Sequence
+import json
+from pathlib import Path
+import re
+from typing import Any, Collection, Iterator, Literal, Mapping, Sequence
 
 import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system
 import numpy as np
 
+from .mesh_routing import surface_distance
+
 Point = tuple[float, float, float]
 Shape = Literal["round", "rectangular"]
+Kind = Literal["pressure", "heating", "vent", "drain", "gas", "sprinkler", "air", "electrical", "unknown"]
+SERVICE_WORDS = Path(__file__).resolve().parents[1] / "config" / "service_words.json"
 FLAT_M = 0.001  # an end face may be uneven by this much
 PORT_M = 0.005  # a port may lie this far from the end it belongs to
 SAME_SIZE = 0.02
@@ -43,6 +50,15 @@ class Straight:
     height_m: float
     source: Literal["solid", "ports", "mesh"]
     direction_known: bool = True
+
+
+@dataclass(frozen=True, order=True)
+class Link:
+    """Two parts that are joined, with the smaller id first."""
+
+    first: str
+    second: str
+    source: Literal["ports", "geometry"]
 
 
 def _point(values: Any) -> Point:
@@ -170,18 +186,25 @@ def _parallel(one: Straight, two: Straight) -> bool:
     return abs(np.dot(np.subtract(one.end, one.start), np.subtract(two.end, two.start))) > (1 - 1e-6) * _length(one) * _length(two)
 
 
-def _fit(triangles: np.ndarray) -> tuple[Straight | None, str]:
+def _fits(triangles: np.ndarray) -> tuple[list[Straight], str]:
+    """Every direction in which the surface is a straight piece, longest first, or the reason why there is none."""
     if len(triangles) == 0:
-        return None, NO_SHAPE
+        return [], NO_SHAPE
     normals, areas = _faces(triangles)
     _, vectors = np.linalg.eigh((normals * areas[:, None]).T @ normals)
     # A pipe as long as it is wide has no preferred direction, so its end faces are tried as well.
     results = [_along(triangles, axis, "mesh") for axis in (*vectors.T, *_main_normals(triangles, 6))]
-    found = [piece for piece, _ in results if piece]
-    if found:
-        longest = max(found, key=lambda piece: round(_length(piece), 6))
-        return replace(longest, direction_known=all(_parallel(piece, longest) for piece in found)), ""
-    return None, OTHER_OUTLINE if any(reason == OTHER_OUTLINE for _, reason in results) else NOT_STRAIGHT
+    found: list[Straight] = []
+    for piece, _ in results:
+        if piece and not any(_parallel(piece, other) for other in found):
+            found.append(piece)
+    found.sort(key=lambda piece: -round(_length(piece), 6))
+    return found, "" if found else OTHER_OUTLINE if any(reason == OTHER_OUTLINE for _, reason in results) else NOT_STRAIGHT
+
+
+def _fit(triangles: np.ndarray) -> tuple[Straight | None, str]:
+    found, reason = _fits(triangles)
+    return (replace(found[0], direction_known=len(found) == 1) if found else None), reason
 
 
 def fit_straight(triangles: np.ndarray) -> Straight | None:
@@ -218,3 +241,154 @@ def read_straight(element: Any, triangles: np.ndarray, scale: float) -> tuple[St
     if found := _exact(element, scale) or _between_ports(element, triangles, scale):
         return found, ""
     return _fit(triangles)
+
+
+def port_links(model: Any) -> list[Link]:
+    """Parts whose ports are connected."""
+    host = {port.id(): item.RelatingObject for item in model.by_type("IfcRelNests") for port in item.RelatedObjects if port.is_a("IfcDistributionPort")}
+    host |= {item.RelatingPort.id(): item.RelatedElement for item in model.by_type("IfcRelConnectsPortToElement")}
+    pairs = set()
+    for item in model.by_type("IfcRelConnectsPorts"):
+        one, two = host.get(item.RelatingPort.id()), host.get(item.RelatedPort.id())
+        if one and two and one.GlobalId != two.GlobalId:
+            pairs.add(tuple(sorted((one.GlobalId, two.GlobalId))))
+    return [Link(*pair, "ports") for pair in sorted(pairs)]
+
+
+def _gap(centre: Any, rim: np.ndarray, triangles: np.ndarray, limit: float) -> float:
+    """Distance between an end face and a surface: from its middle to a closed part, from its whole rim to an open one."""
+    if (triangles.min(axis=(0, 1)) > np.max(rim, axis=0) + limit).any() or (triangles.max(axis=(0, 1)) < np.min(rim, axis=0) - limit).any():
+        return np.inf
+    near = surface_distance(np.vstack([centre, rim]), triangles, 2 * limit)
+    return float(min(near[0], near[1:].max()))
+
+
+def _rim(centre: Any, piece: Straight) -> np.ndarray:
+    """Points around the end of a pipe.  For a duct, whose turn about its axis is not stored, only the middle."""
+    if piece.shape != "round":
+        return np.array([centre], dtype=float)
+    axis = np.subtract(piece.end, piece.start) / _length(piece)
+    u = np.cross(axis, np.eye(3)[np.argmin(np.abs(axis))])
+    u /= np.linalg.norm(u)
+    angles = np.arange(8) * np.pi / 4
+    return np.array(centre) + piece.width_m / 2 * (np.cos(angles)[:, None] * u + np.sin(angles)[:, None] * np.cross(axis, u))
+
+
+def geometry_links(straights: Mapping[str, Straight], fittings: Mapping[str, np.ndarray], tolerance_m: float = PORT_M) -> list[Link]:
+    """Links read from positions: an end on the fitting that fits it best, or two ends that meet in one line."""
+    pairs = set()
+    ends = [(name, piece, np.array(centre)) for name, piece in sorted(straights.items()) for centre in (piece.start, piece.end)]
+    names = sorted(name for name, mesh in fittings.items() if len(mesh))
+    if names and ends:
+        low = np.array([fittings[name].min(axis=(0, 1)) for name in names])
+        high = np.array([fittings[name].max(axis=(0, 1)) for name in names])
+        for name, piece, centre in ends:
+            rim = _rim(centre, piece)
+            close = np.flatnonzero(((low <= centre + tolerance_m) & (high >= centre - tolerance_m)).all(axis=1))
+            gap, other = min(((_gap(centre, rim, fittings[names[k]], tolerance_m), names[k]) for k in close), default=(np.inf, ""))
+            if gap <= tolerance_m:
+                pairs.add(tuple(sorted((name, other))))
+    if ends:
+        places = np.array([centre for _, _, centre in ends])
+        for n, (name, piece, centre) in enumerate(ends):
+            for k in np.flatnonzero(np.linalg.norm(places[n + 1:] - centre, axis=1) <= tolerance_m) + n + 1:
+                other, second, _ = ends[k]
+                if other != name and _parallel(piece, second):
+                    pairs.add(tuple(sorted((name, other))))
+    return [Link(*pair, "geometry") for pair in sorted(pairs)]
+
+
+def contact_links(fittings: Mapping[str, np.ndarray], others: Mapping[str, np.ndarray], tolerance_m: float = FLAT_M) -> list[Link]:
+    """Fittings joined to each other, to a valve or to equipment without a pipe between them.
+
+    They count as joined when a good part of a face, six corners or more, lies on the other surface.
+    """
+    parts = {name: mesh for name, mesh in {**others, **fittings}.items() if len(mesh)}
+    names = sorted(parts)
+    low, high = (np.array([edge(parts[name], axis=(0, 1)) for name in names]) for edge in (np.min, np.max))
+
+    def corners_on(one: str, two: str) -> int:
+        points, k = np.unique(parts[one].reshape(-1, 3).round(5), axis=0), names.index(two)
+        points = points[((points >= low[k] - tolerance_m) & (points <= high[k] + tolerance_m)).all(axis=1)]
+        return int((surface_distance(points, parts[two], 2 * tolerance_m) <= tolerance_m).sum()) if len(points) >= 6 else 0
+
+    pairs = set()
+    for name in sorted(name for name in fittings if name in parts):
+        n = names.index(name)
+        for k in np.flatnonzero(((low <= high[n] + tolerance_m) & (high >= low[n] - tolerance_m)).all(axis=1)):
+            pair = tuple(sorted((name, names[k])))
+            if names[k] != name and pair not in pairs and max(corners_on(name, names[k]), corners_on(names[k], name)) >= 6:
+                pairs.add(pair)
+    return [Link(*pair, "geometry") for pair in sorted(pairs)]
+
+
+def all_links(ports: Collection[Link], geometry: Collection[Link]) -> list[Link]:
+    """Port links, and geometry links of the parts that have no port link."""
+    linked = {name for link in ports for name in (link.first, link.second)}
+    return [*ports, *(link for link in geometry if link.first not in linked or link.second not in linked)]
+
+
+def settle_directions(straights: Mapping[str, Straight], meshes: Mapping[str, np.ndarray], links: Collection[Link], tolerance_m: float = PORT_M) -> dict[str, Straight]:
+    """Turn ducts of unknown direction so that their ends are the faces that the linked parts touch.
+
+    The direction with the most touched ends counts.  With a tie, or with no contact, it stays unknown.
+    """
+    joined: dict[str, set[str]] = {name: set() for name, piece in straights.items() if not piece.direction_known}
+    for link in links:
+        for name, other in ((link.first, link.second), (link.second, link.first)):
+            if name in joined and other in meshes:
+                joined[name].add(other)
+    result = dict(straights)
+    for name, others in joined.items():
+        points = meshes[name].reshape(-1, 3)
+        scored = []
+        for piece in _fits(meshes[name])[0]:
+            axis = np.subtract(piece.end, piece.start) / _length(piece)
+            faces = [(centre, points[np.abs((points - centre) @ axis) <= FLAT_M]) for centre in (piece.start, piece.end)]
+            scored.append((sum(any(_gap(centre, rim, meshes[other], tolerance_m) <= tolerance_m for other in others) for centre, rim in faces), piece))
+        best = max((score for score, _ in scored), default=0)
+        chosen = [piece for score, piece in scored if score == best]
+        if best and len(chosen) == 1:
+            result[name] = replace(chosen[0], direction_known=True)
+    return result
+
+
+def service_words(path: Path = SERVICE_WORDS) -> dict[str, list[str]]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _tokens(text: str) -> tuple[str, ...]:
+    return tuple(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def service_kind(system_names: Sequence[str], type_name: str, words: Mapping[str, Sequence[str]]) -> tuple[Kind, str]:
+    """What a part carries, and the word that says so.
+
+    The names of its systems count before its type name.  Whole words are compared, and a word
+    that is part of a longer matching one is ignored.  Names that point to several kinds give
+    "unknown", because a drain must not be treated like a water pipe.
+    """
+    for names in (system_names, [type_name]):
+        found: dict[str, str] = {}
+        for tokens in map(_tokens, names):
+            hits = []
+            for kind, listed in words.items():
+                for word in listed:
+                    wanted = _tokens(word)
+                    hits += [(n, n + len(wanted), kind, word) for n in range(len(tokens) - len(wanted) + 1) if tokens[n:n + len(wanted)] == wanted]
+            for first, last, kind, word in sorted(hits):
+                if not any(a <= first and last <= b and b - a > last - first for a, b, _, _ in hits):
+                    found.setdefault(kind, word)
+        if len(found) == 1:
+            return next(iter(found.items()))
+        if found:
+            return "unknown", ", ".join(found.values())
+    return "unknown", ""
+
+
+def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[Kind, str]:
+    """The service of a part from its IFC systems, or else from its name."""
+    names = []
+    for system in ifcopenshell.util.system.get_element_systems(element):
+        names += [text for text in (system.Name, system.ObjectType, getattr(system, "LongName", None), getattr(system, "PredefinedType", None)) if text]
+    return service_kind(names, element.Name or "", words)
