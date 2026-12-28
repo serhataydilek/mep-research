@@ -47,11 +47,13 @@ class Run:
 @dataclass(frozen=True)
 class RunPolicy:
     clearance_m: float = 0.025
+    least_clearance_m: float = 0.01  # where there is no room for more
     step_m: float = 0.025
     farthest_m: float = 0.6
     shortest_upright_m: float = 0.1
     offsets: bool = True  # whether a duct may change its height on the way
     offset_price: float = 0.1  # in clashes: an offset has two bends
+    close_price: float = 0.05  # in clashes: less than the full clearance
 
 
 @dataclass(frozen=True)
@@ -207,6 +209,33 @@ def offset_size(rise: float, depth: float) -> tuple[float, float]:
     return float(rise / np.tan(angle) + 2 * depth * np.tan(angle / 2)), float(angle)
 
 
+def joint_on(report: Report, part: str, other: str) -> tuple[float, float]:
+    """Where along a straight part another one is joined to it."""
+    line = report.straights[part]
+    start, along = np.array(line.start), np.subtract(line.end, line.start)
+    length = float(np.linalg.norm(along))
+    points = np.unique(report.elements[other][2].reshape(-1, 3), axis=0) if other in report.elements else start[None]
+    mesh = report.elements[part][2].reshape(-1, 3)
+    beside = np.maximum(mesh.min(axis=0) - points, points - mesh.max(axis=0)).max(axis=1)
+    at = (points[beside <= max(0.05, float(beside.min()) + 0.01)] - start) @ along / length
+    return float(np.clip(at.min(), 0, length)), float(np.clip(at.max(), 0, length))
+
+
+def hose_ends(report: Report, hose: str, first: str) -> tuple[np.ndarray, np.ndarray]:
+    """The middle of a flexible duct where it joins the first part, and at its other end."""
+    points = np.unique(report.elements[hose][2].reshape(-1, 3), axis=0)
+    found = []
+    others = sorted({name for link in report.links if hose in (link.first, link.second) for name in (link.first, link.second)} - {hose, first})
+    for name in (first, *(name for name in others if name in report.elements)):
+        mesh = report.elements[name][2].reshape(-1, 3)
+        beside = np.maximum(mesh.min(axis=0) - points, points - mesh.max(axis=0)).max(axis=1)
+        found.append(points[beside <= max(0.02, float(beside.min()) + 0.01)].mean(axis=0))
+    if len(found) == 1:
+        away = np.linalg.norm(points - found[0], axis=1)
+        found.append(points[away >= away.max() - 0.05].mean(axis=0))
+    return found[0], max(found[1:], key=lambda point: float(np.linalg.norm(point - found[0])))
+
+
 def _depth(line: Straight) -> float:
     return line.width_m if line.shape == "round" else line.height_m
 
@@ -233,7 +262,7 @@ class _Zone:
     second: int
 
 
-class _Heights:
+class Heights:
     """Nodes that keep one height each, and what every height costs them, alone and by pairs."""
 
     def __init__(self, report: Report, runs: Sequence[Run], clashes: Collection[Pair], policy: RunPolicy) -> None:
@@ -253,24 +282,13 @@ class _Heights:
 
     # -- nodes
 
-    def _touch(self, part: str, other: str) -> tuple[float, float]:
-        """Where along a straight part another one is joined to it."""
-        line = self.report.straights[part]
-        start, along = np.array(line.start), np.subtract(line.end, line.start)
-        length = float(np.linalg.norm(along))
-        points = np.unique(self.report.elements[other][2].reshape(-1, 3), axis=0) if other in self.report.elements else start[None]
-        mesh = self.report.elements[part][2].reshape(-1, 3)
-        beside = np.maximum(mesh.min(axis=0) - points, points - mesh.max(axis=0)).max(axis=1)
-        at = (points[beside <= max(0.05, float(beside.min()) + 0.01)] - start) @ along / length
-        return float(np.clip(at.min(), 0, length)), float(np.clip(at.max(), 0, length))
-
     def _free(self, part: str) -> list[tuple[float, float]]:
         """The lengths of a level straight duct in which nothing is joined to it, divided so that each can hold one offset."""
         line = self.report.straights.get(part)
         if line is None or not self.policy.offsets or self.report.services[part][0] != "IfcFlowSegment" or abs(line.end[2] - line.start[2]) > 0.002:
             return []
         length = float(np.linalg.norm(np.subtract(line.end, line.start)))
-        taken = sorted([(0.0, 0.0), (length, length), *(self._touch(part, other) for other in self.joined.get(part, ()))])
+        taken = sorted([(0.0, 0.0), (length, length), *(joint_on(self.report, part, other) for other in self.joined.get(part, ()))])
         free, reached = [], 0.0
         usual, least = offset_size(0.4, _depth(line))[0], offset_size(self.policy.step_m, _depth(line))[0]
         for low, high in taken:
@@ -322,7 +340,7 @@ class _Heights:
         cells = self.holder[part]
         if len(cells) == 1:
             return cells[0]
-        middle = sum(self._touch(part, other)) / 2
+        middle = sum(joint_on(self.report, part, other)) / 2
         return next((cell for cell in cells if middle <= self.raw[cell][2]), cells[-1])
 
     # -- costs
@@ -342,6 +360,8 @@ class _Heights:
     def _hold(self) -> None:
         ends: dict[str, list[tuple[int, bool]]] = defaultdict(list)
         kinds = {}
+        self.end_at: dict[str, str] = {}
+        self.follower: dict[str, set[int]] = defaultdict(set)  # nodes that an upright or flexible duct follows
         for number, run in enumerate(self.runs):
             for end in run.ends:
                 node = self.node[self._cell_at(end.at, end.part)]
@@ -349,14 +369,16 @@ class _Heights:
                     self.alone[node, self.shifts != 0] = IMPOSSIBLE
                     continue
                 kinds[end.part] = end.kind
+                self.end_at.setdefault(end.part, end.at)
+                self.follower[end.part].add(node)
                 on_top = sum(self._reach(end.at)) > sum(self._reach(end.part))
                 if (node, on_top) not in ends[end.part]:
                     ends[end.part].append((node, on_top))
         for name, nodes in ends.items():
             low, high = self._reach(name)
             if kinds[name] == "flexible":
-                points = self.report.elements[name][2].reshape(-1, 3)
-                limit = 0.75 * float(np.linalg.norm(points.max(axis=0) - points.min(axis=0)))
+                one, two = hose_ends(self.report, name, self.end_at[name])
+                limit = 0.5 * float(np.linalg.norm(two - one))
                 bad = lambda change, same: np.abs(change) > limit
             else:
                 bad = lambda change, same: change != 0 if same else (high - low + change < self.policy.shortest_upright_m - 1e-6) & (change < -1e-9)
@@ -402,16 +424,16 @@ class _Heights:
 
     def _cost(self, cell: _Cell, name: str, other: np.ndarray, shifts: np.ndarray) -> np.ndarray:
         """1 for a clash that was there before, NEW_CLASH for one that was not."""
-        pair = frozenset((cell.part, name))
-        blocked = blocked_shifts(cell.mesh, other, self.policy.clearance_m)
-        known = pair in self.known
-        if not known and any(low < 0 < high for low, high in blocked):  # it was as close as this before
-            blocked = blocked_shifts(cell.mesh, other, 0.0)
+        known = frozenset((cell.part, name)) in self.known
         cost = np.zeros(len(shifts))
-        for low, high in blocked:
-            if self.report.elements[name][0].startswith(NOT_BEYOND):
-                low, high = -np.inf if high <= 0 else low, np.inf if low >= 0 else high
-            cost[(shifts > low + 1e-6) & (shifts < high - 1e-6)] = 1 if known else NEW_CLASH
+        for clearance, price in ((self.policy.clearance_m, self.policy.close_price), (self.policy.least_clearance_m, NEW_CLASH)):
+            blocked = blocked_shifts(cell.mesh, other, clearance)
+            if not known and any(low < 0 < high for low, high in blocked):  # it was as close as this before
+                blocked = blocked_shifts(cell.mesh, other, 0.0)
+            for low, high in blocked:
+                if self.report.elements[name][0].startswith(NOT_BEYOND):
+                    low, high = -np.inf if high <= 0 else low, np.inf if low >= 0 else high
+                cost[(shifts > low + 1e-6) & (shifts < high - 1e-6)] = 1 if known else price
         if not known:
             cost[np.abs(shifts) < 1e-9] = 0
         return cost
@@ -438,11 +460,43 @@ class _Heights:
 
     # -- search
 
-    def choose(self) -> np.ndarray:
+    def choose(self, before: np.ndarray | None = None) -> np.ndarray:
         """Index of the height of every node: the fewest clashes, then the fewest offsets, then the least movement."""
         still = np.full(len(self.run_of), self.steps)
         whole = _improve(*_merged(self.alone, self.pairs, self.run_of), np.full(len(self.runs), self.steps))
-        return min((_improve(self.alone, self.pairs, start) for start in (whole[self.run_of], still)), key=lambda chosen: _total(self.alone, self.pairs, chosen))
+        starts = (whole[self.run_of], still) if before is None else (before,)
+        return min((_improve(self.alone, self.pairs, start) for start in starts), key=lambda chosen: _total(self.alone, self.pairs, chosen))
+
+    def forbid(self, part: str, chosen: np.ndarray, *, everything: bool = False) -> None:
+        """Do not use the present heights of a part again, nor those next to them; or no height but the old one."""
+        nodes = self.follower[part] if part in self.follower else {self.cells[index].node for index in self.holder[part]}
+        for node in nodes:
+            if everything:
+                self.alone[[other for other, run in enumerate(self.run_of) if run == self.run_of[node]]] += NEW_CLASH * (self.shifts != 0)
+            elif chosen[node] != self.steps:
+                index = np.arange(len(self.shifts))
+                self.alone[node] += NEW_CLASH * ((abs(index - chosen[node]) < 2) & (index != self.steps))
+
+    def moves(self, chosen: np.ndarray) -> Moves:
+        """The chosen heights as stretches and offsets."""
+        height_of = self.shifts[chosen].round(6) + 0.0
+        offsets, stretches = [], {}
+        for zone in self.zones:
+            low, high = float(height_of[zone.first]), float(height_of[zone.second])
+            if low != high:
+                length, angle = offset_size(high - low, _depth(self.report.straights[zone.part]))
+                offsets.append(Offset(zone.part, (zone.start + zone.end - length) / 2, length, low, high, angle))
+        for part, cells in self.holder.items():
+            joined: list[Stretch] = []
+            for cell in (self.cells[index] for index in cells):
+                height = float(height_of[cell.node])
+                if joined and joined[-1].height_m == height:
+                    joined[-1] = Stretch(joined[-1].start_m, cell.end, height)
+                else:
+                    joined.append(Stretch(cell.start, cell.end, height))
+            if any(stretch.height_m for stretch in joined):
+                stretches[part] = tuple(joined)
+        return Moves(stretches, tuple(offsets))
 
 
 def between(mesh: np.ndarray, line: Straight, start: float, end: float) -> np.ndarray:
@@ -550,22 +604,5 @@ def choose_heights(report: Report, runs: Sequence[Run], clashes: Collection[Pair
     """
     if not runs:
         return Moves({}, ())
-    heights = _Heights(report, runs, clashes, policy)
-    chosen = heights.shifts[heights.choose()].round(6) + 0.0
-    offsets, stretches = [], {}
-    for zone in heights.zones:
-        low, high = float(chosen[zone.first]), float(chosen[zone.second])
-        if low != high:
-            length, angle = offset_size(high - low, _depth(report.straights[zone.part]))
-            offsets.append(Offset(zone.part, (zone.start + zone.end - length) / 2, length, low, high, angle))
-    for part, cells in heights.holder.items():
-        joined: list[Stretch] = []
-        for cell in (heights.cells[index] for index in cells):
-            height = float(chosen[cell.node])
-            if joined and joined[-1].height_m == height:
-                joined[-1] = Stretch(joined[-1].start_m, cell.end, height)
-            else:
-                joined.append(Stretch(cell.start, cell.end, height))
-        if any(stretch.height_m for stretch in joined):
-            stretches[part] = tuple(joined)
-    return Moves(stretches, tuple(offsets))
+    heights = Heights(report, runs, clashes, policy)
+    return heights.moves(heights.choose())

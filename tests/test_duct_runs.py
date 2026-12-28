@@ -173,6 +173,14 @@ class HeightTests(HeightCase):
         ducts.part("ceiling", "IfcCovering", (0.5, -5, 2.7), (5.5, 5, 2.72))
         self.assertEqual(self.heights(ducts, {("level", "beam")}), {})
 
+    def test_less_clearance_only_where_there_is_no_other_way(self) -> None:
+        for tray, height in ((2.6, -0.125), (2.7125, -0.125), (2.72, None)):  # 0.025 m below the beam; tray at 0.0125 m; at 0.005 m
+            with self.subTest(tray):
+                ducts = Ducts().between_risers()
+                ducts.part("beam", "IfcBeam", (3, -1, 3.05), (3.2, 1, 9))
+                ducts.part("tray", "IfcMember", (3, -1, 1), (3.2, 1, tray))
+                self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), self.all_at(height) if height else {})
+
     def test_wall_does_not_stop_the_run(self) -> None:
         ducts = Ducts().between_risers()
         ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 3.6))
