@@ -10,9 +10,10 @@ import hashlib
 import json
 import re
 import shutil
+import tempfile
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from math import acos, tan
 from pathlib import Path
@@ -26,19 +27,28 @@ import ifcopenshell.util.system
 import ifcopenshell.util.unit
 import numpy as np
 
-from .building_repair import Finding, Report, default_output, load_building
+from .building_repair import Finding, Report, default_output, ifc_files, ifc_id, load_building, named_parts
+from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
 
 SHORTEST_M = 1e-4  # shorter pieces are rounding
+SAME_RADIUS_M = 1e-3
 ON_LINE_M = 1e-3  # results are rounded to 0.01 mm
 JOINED_M = 0.02  # an old part whose surface is this close to a new end was joined to the part that the new one replaces
-# Properties that are still true for a new part.  Lengths, heights and marks are not.
-SYSTEM_PROPERTIES = {"System Name", "System Type", "System Classification", "System Abbreviation", "Phase Created", "Level", "Reference Level"}
-PIPE_PROPERTIES = SYSTEM_PROPERTIES | {"Reference", "Schedule/Type", "Size", "Outer Diameter", "Inner Diameter"}
+OWN_SET = "MEP_Repair"
+# Properties of the replaced pipe that are still true for a new part.  Lengths, heights and marks are not.
+SYSTEM_PROPERTIES = frozenset({"System Name", "System Type", "System Classification", "System Abbreviation", "Phase Created", "Level", "Reference Level"})
+PIPE_PROPERTIES = SYSTEM_PROPERTIES | {"Reference"}
+SIZE_PROPERTIES = {"Schedule/Type", "Size", "Outer Diameter", "Inner Diameter"}  # only when the new part is as wide
+# Properties that change when a pipe is cut: by their unit, unless they tell its width, and numbers by their name.
+CHANGED_UNITS = {"IfcLengthMeasure", "IfcPositiveLengthMeasure", "IfcNonNegativeLengthMeasure", "IfcAreaMeasure", "IfcVolumeMeasure", "IfcMassMeasure"}
+WIDTH_WORDS = re.compile("diameter|durchmesser|width|breite|thickness|dicke|stärke|size|nennweite|radius|roughness|rauheit", re.IGNORECASE)
+CHANGED_WORDS = re.compile("length|länge|laenge|area|fläche|flaeche|volum|weight|gewicht|offset|versatz|invert|elevation|pressure drop|druckverlust", re.IGNORECASE)
 # Relations by which one part depends on another one, so that it means nothing alone.
 DEPENDS = ("IfcRelCoversBldgElements", "IfcRelVoidsElement", "IfcRelFillsElement", "IfcRelAggregates", "IfcRelConnectsElements", "IfcRelProjectsElement")
 SHARED = ("IfcRelContainedInSpatialStructure", "IfcRelAssignsToGroup", "IfcRelAssociatesClassification")
 SHARED_BY_PIPES = (*SHARED, "IfcRelDefinesByType", "IfcRelAssociatesMaterial")
+OPPOSITE = {"SOURCE": "SINK", "SINK": "SOURCE"}
 FITTING_KINDS = {"elbow": "BEND", "tee": "JUNCTION", "reducer": "TRANSITION"}
 
 
@@ -121,12 +131,13 @@ def together(places: Sequence[Mapping[str, Any]]) -> list[list[Mapping[str, Any]
     return [sorted(members, key=lambda place: place["place_id"]) for _, members in groups]
 
 
-def part_index(model: Any) -> dict[str, Any]:
-    """Every part by the id that the reader gives it: a GlobalId that comes again gets the entity number as well."""
-    found: dict[str, Any] = {}
-    for part in model.by_type("IfcElement"):
-        found[part.GlobalId if part.GlobalId not in found else f"{part.GlobalId}#{part.id()}"] = part
-    return found
+def _changes_with_length(item: Any) -> bool:
+    """Whether a property is no longer true for a pipe that was cut."""
+    value = item.NominalValue if item.is_a("IfcPropertySingleValue") else None
+    if value is None:
+        return False
+    number = not isinstance(value.wrappedValue, str) or bool(re.match(r"\s*[-+]?\d", value.wrappedValue))
+    return value.is_a() in CHANGED_UNITS and not WIDTH_WORDS.search(item.Name) or number and bool(CHANGED_WORDS.search(item.Name))
 
 
 def _frame(origin: Sequence[float], along: np.ndarray, side: np.ndarray | None = None) -> np.ndarray:
@@ -139,6 +150,24 @@ def _frame(origin: Sequence[float], along: np.ndarray, side: np.ndarray | None =
     matrix = np.eye(4)
     matrix[:3, 0], matrix[:3, 1], matrix[:3, 2], matrix[:3, 3] = side, np.cross(along, side), along, origin
     return matrix
+
+
+def _flows(items: Sequence[Piece], pairs: Sequence[tuple[tuple[int, int], tuple[int, int]]], known: Mapping[tuple[int, int], str]) -> dict[tuple[int, int], str]:
+    """The flow at the ends of new parts that follows from the flow at some of them.  Nothing if it contradicts itself."""
+    found, todo = {}, list(known.items())
+    while todo:
+        end, flow = todo.pop()
+        if found.get(end, flow) != flow:
+            return {}
+        if end in found:
+            continue
+        found[end] = flow
+        todo += [(other, OPPOSITE[flow]) for pair in pairs for one, other in (pair, pair[::-1]) if one == end]
+        n, ends = end[0], [(end[0], k) for k in range(len(items[end[0]].ends))]
+        there = [found[one] for one in ends if one in found]
+        if len(there) == len(ends) - 1 and len(set(there)) == 1:  # all but one end go the same way
+            todo += [(one, OPPOSITE[flow]) for one in ends if one not in found]
+    return found
 
 
 def _flat(value: Any) -> Iterable[Any]:
@@ -157,15 +186,16 @@ class _Old:
     parent: Any  # placement of the storey
     context: Any
     layers: list[Any]
+    colours: list[Any]
     shared: list[Any]
 
 
 class _Writer:
-    def __init__(self, model: Any, report: Report, building: str) -> None:
-        self.model, self.report, self.building = model, report, building
+    def __init__(self, model: Any, report: Report, building: str, file: str) -> None:
+        self.model, self.report, self.building, self.file = model, report, building, file
         self.scale = ifcopenshell.util.unit.calculate_unit_scale(model)
         self.angle = ifcopenshell.util.unit.calculate_unit_scale(model, "PLANEANGLEUNIT")
-        self.index = part_index(model)
+        self.index = named_parts(model, file, report.file_of)
         self.old_schema = model.schema == "IFC2X3"
         self.copies = Counter(part.GlobalId for part in self.index.values())
         self.fitting_types: dict[tuple[str, float], Any] = {}
@@ -173,14 +203,21 @@ class _Writer:
         self.unused: list[Any] = []  # placements and shapes of parts that are gone
         self.findings: list[Finding] = []
         self.owner: Any = None
+        self.used_ids = {item.GlobalId for item in model.by_type("IfcRoot")}
+        self.seed = ""
         self.ids = 0
         self.place = 0
 
     # Small helpers
 
     def new_id(self) -> str:
-        self.ids += 1
-        return ifcopenshell.guid.compress(uuid.uuid5(uuid.NAMESPACE_URL, f"{self.building}/{self.place}/{self.ids}").hex)
+        """An id that is the same in every run, but belongs to this repair only."""
+        while True:
+            self.ids += 1
+            made = ifcopenshell.guid.compress(uuid.uuid5(uuid.NAMESPACE_URL, f"{self.seed}/{self.ids}").hex)
+            if made not in self.used_ids:
+                self.used_ids.add(made)
+                return made
 
     def root(self, kind: str, name: str | None = None, **values: Any) -> Any:
         return self.model.create_entity(kind, GlobalId=self.new_id(), OwnerHistory=self.owner, Name=name, **values)
@@ -236,6 +273,10 @@ class _Writer:
         shapes = part.Representation.Representations
         return next((shape for shape in shapes if shape.RepresentationIdentifier == "Body"), shapes[0])
 
+    def same_width(self, item: Piece, name: str) -> bool:
+        line = self.report.straights.get(name)
+        return line is not None and abs(line.width_m / 2 - item.radius_m) <= SAME_RADIUS_M
+
     def nearest(self, item: Piece, names: Sequence[str]) -> str:
         """The removed pipe that a new part replaces: the same width counts first, then the distance."""
         pipes = [name for name in names if self.index[name].is_a("IfcFlowSegment")] or list(names)
@@ -246,7 +287,7 @@ class _Writer:
                 return True, float(np.linalg.norm(self.report.elements[name][2].mean(axis=(0, 1)) - item.centre)), name
             a, b, point = np.array(line.start), np.array(line.end), np.array(item.centre)
             share = np.clip((point - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            return abs(line.width_m / 2 - item.radius_m) > 1e-3, float(np.linalg.norm(a + share * (b - a) - point)), name
+            return not self.same_width(item, name), float(np.linalg.norm(a + share * (b - a) - point)), name
 
         return min(pipes, key=apart)
 
@@ -255,23 +296,29 @@ class _Writer:
         body = self.body(part)
         layers = [layer for layer in self.model.get_inverse(body) if layer.is_a("IfcPresentationLayerAssignment")]
         shared = [relation for relation in self.model.get_inverse(part) if any(relation.is_a(kind) for kind in SHARED_BY_PIPES)]
-        return _Old(part, part.ObjectPlacement.PlacementRelTo, body.ContextOfItems, layers, shared)
+        solids = [solid for item in body.Items for solid in (item, *(item.MappingSource.MappedRepresentation.Items if item.is_a("IfcMappedItem") else ()))]
+        colours = next((list(user.Styles) for solid in solids for user in self.model.get_inverse(solid) if user.is_a("IfcStyledItem")), [])
+        return _Old(part, part.ObjectPlacement.PlacementRelTo, body.ContextOfItems, layers, colours, shared)
 
-    def copied_properties(self, part: Any, names: set[str]) -> list[Any]:
+    def copied_properties(self, part: Any, names: Collection[str]) -> list[Any]:
         sets = []
         for relation in part.IsDefinedBy:
             source = relation.RelatingPropertyDefinition if relation.is_a("IfcRelDefinesByProperties") else None
-            if source is None or not source.is_a("IfcPropertySet"):
+            if source is None or not source.is_a("IfcPropertySet") or source.Name == OWN_SET:
                 continue
             chosen = [ifcopenshell.util.element.copy(self.model, item) for item in source.HasProperties if item.is_a("IfcPropertySingleValue") and item.Name in names]
             if chosen:
                 sets.append(self.root("IfcPropertySet", source.Name, HasProperties=chosen))
         return sets
 
+    @staticmethod
+    def fitting_name(item: Piece) -> str:
+        return f"{item.kind.capitalize()}, outer diameter {2000 * item.radius_m:.0f} mm"
+
     def fitting_type(self, item: Piece) -> Any:
         key = item.kind, round(item.radius_m, 4)
         if key not in self.fitting_types:
-            made = self.root("IfcPipeFittingType", f"{item.kind.capitalize()} {2000 * item.radius_m:.0f} mm", PredefinedType=FITTING_KINDS[item.kind])
+            made = self.root("IfcPipeFittingType", self.fitting_name(item), PredefinedType=FITTING_KINDS[item.kind])
             self.fitting_types[key] = self.root("IfcRelDefinesByType", RelatedObjects=[], RelatingType=made)
         return self.fitting_types[key]
 
@@ -279,11 +326,13 @@ class _Writer:
 
     def write(self, places: Sequence[Mapping[str, Any]]) -> None:
         self.place, self.ids = places[0]["place_id"], 0
-        names = sorted({name for place in places for name in place["removed_ids"]} & self.index.keys())
+        names = sorted({name for place in places for name in place["removed_ids"]})
+        if missing := [name for name in names if name not in self.index or self.report.file_of.get(name, self.file) != self.file]:
+            raise ExportError(f"Place {self.place} changes {', '.join(missing)}, which is not in the file {self.file} with the other pipes of this place. Such a place cannot be written yet.")
         items = [item for place in places for item in pieces(place)]
         belongs = [place for place in places for _ in pieces(place)]
-        if not names or not items:
-            return
+        content = [self.building, names, [asdict(item) for item in items], [part["matrix"] for place in places for part in place["moved_parts"]]]
+        self.seed = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
         self.owner = self.index[names[0]].OwnerHistory
         moved = {name: np.array([*part["matrix"], [0, 0, 0, 1]], float) for place in places for part in place["moved_parts"] for name in part["part_ids"]}
         taken = [name for name in names if name not in moved]
@@ -305,9 +354,10 @@ class _Writer:
                     added[relation].append(part)
             if item.kind != "pipe":
                 added[self.fitting_type(item)].append(part)
-            defined[name, item.kind == "pipe"].append(part)
-        for (name, is_pipe), parts in defined.items():
-            for item in self.copied_properties(old[name].part, PIPE_PROPERTIES if is_pipe else SYSTEM_PROPERTIES):
+            if n not in again:
+                defined[name, SYSTEM_PROPERTIES if item.kind != "pipe" else PIPE_PROPERTIES | SIZE_PROPERTIES if self.same_width(item, name) else PIPE_PROPERTIES].append(part)
+        for (name, true), parts in defined.items():
+            for item in self.copied_properties(old[name].part, true):
                 added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=item)] += parts
         self.own_properties(items, belongs, made, added)
         ports = self.ports(items, made, old, source) if any(ifcopenshell.util.system.get_ports(self.index[name]) for name in names) else {}
@@ -328,7 +378,7 @@ class _Writer:
         length = lambda n: float(np.linalg.norm(np.subtract(*items[n].ends)))
         best: dict[str, int] = {}
         for n, item in enumerate(items):
-            if item.kept and source[n] in taken and self.index[source[n]].is_a("IfcFlowSegment") and (source[n] not in best or length(n) > length(best[source[n]])):
+            if item.kept and source[n] in taken and self.same_width(item, source[n]) and self.index[source[n]].is_a("IfcFlowSegment") and (source[n] not in best or length(n) > length(best[source[n]])):
                 best[source[n]] = n
         return {n: self.index[name] for name, n in best.items()}
 
@@ -337,6 +387,8 @@ class _Writer:
         shape = self.model.createIfcShapeRepresentation(old.context, "Body", "SweptSolid", solids)
         for layer in old.layers:
             self.drawn[layer].append(shape)
+        for solid in solids if old.colours else ():
+            self.model.createIfcStyledItem(solid, old.colours, None)
         values = {"ObjectPlacement": self.placement(frame, old.parent), "Representation": self.model.createIfcProductDefinitionShape(None, None, [shape])}
         if part is not None:
             self.unused += part.ObjectPlacement, part.Representation
@@ -347,22 +399,23 @@ class _Writer:
             return part
         if item.kind != "pipe":
             kind = "IfcFlowFitting" if self.old_schema else "IfcPipeFitting"
-            return self.root(kind, f"{item.kind.capitalize()} {2000 * item.radius_m:.0f} mm", **values, **({} if self.old_schema else {"PredefinedType": FITTING_KINDS[item.kind]}))
+            return self.root(kind, self.fitting_name(item), **values, **({} if self.old_schema else {"PredefinedType": FITTING_KINDS[item.kind]}))
         like = old.part if old.part.is_a("IfcFlowSegment") else None
         kind = like.is_a() if like else "IfcFlowSegment" if self.old_schema else "IfcPipeSegment"
         return self.root(kind, re.sub(r":\d+$", "", like.Name or "") if like else "Pipe", ObjectType=like.ObjectType if like else None, **values)
 
     def own_properties(self, items: Sequence[Piece], places: Sequence[Mapping[str, Any]], made: Sequence[Any], added: dict[Any, list[Any]]) -> None:
         value = lambda name, kind, content: self.model.createIfcPropertySingleValue(name, None, self.model.create_entity(kind, content))
-        groups: dict[tuple[int, bool], list[Any]] = defaultdict(list)
+        groups: dict[tuple[int, bool, float], list[Any]] = defaultdict(list)
         replaced = {}
         for item, place, part in zip(items, places, made):
-            groups[place["place_id"], item.guessed].append(part)
+            groups[place["place_id"], item.guessed, item.radius_m].append(part)
             valves = {name for moved in place["moved_parts"] for name in moved["part_ids"]}
-            replaced[place["place_id"]] = ", ".join(name.split("#")[0] for name in place["removed_ids"] if name not in valves)
-        for (number, guessed), parts in groups.items():
-            values = [value("Place", "IfcInteger", int(number)), value("Replaces", "IfcText", replaced[number]), value("Guessed Size", "IfcBoolean", guessed)]
-            added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.root("IfcPropertySet", "MEP_Repair", HasProperties=values))] += parts
+            replaced[place["place_id"]] = ", ".join(ifc_id(name) for name in place["removed_ids"] if name not in valves)
+        for (number, guessed, radius), parts in groups.items():
+            values = [value("Place", "IfcInteger", int(number)), value("Replaces", "IfcText", replaced[number]), value("Guessed Size", "IfcBoolean", guessed),
+                      value("Outer Diameter", "IfcPositiveLengthMeasure", 2 * radius / self.scale)]
+            added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.root("IfcPropertySet", OWN_SET, HasProperties=values))] += parts
 
     # Connections
 
@@ -401,7 +454,12 @@ class _Writer:
         free = [end for end in ports if not any(end in pair for pair in pairs)]
         points = np.array([items[n].ends[k] for n, k in free]).reshape(-1, 3)
         choices = []
-        for b, (_, far, near) in enumerate(boundary):
+        for b, (port, far, near) in enumerate(boundary):
+            if far not in self.report.elements:  # a part without a shape: only its port says where it is
+                if port.ObjectPlacement:
+                    apart = np.linalg.norm(points - self.world(port.ObjectPlacement)[:3, 3], axis=1)
+                    choices += [(round(float(gap), 6), b, f) for f, gap in enumerate(apart) if gap < JOINED_M]
+                continue
             # A valve has moved since its surface was read; seen from the valve, its old neighbour moved along.
             to_old = np.linalg.inv(moved.get(far, np.eye(4)))
             seen = points @ to_old[:3, :3].T + to_old[:3, 3]
@@ -409,14 +467,19 @@ class _Writer:
                 if one < JOINED_M:
                     choices.append((round(float(one + two), 6), b, f))
         used_ends, used = set(), set()
+        known: dict[tuple[int, int], str] = {}
         for _, b, f in sorted(choices):
             if b not in used and f not in used_ends:
                 used.add(b)
                 used_ends.add(f)
                 self.root("IfcRelConnectsPorts", RelatingPort=boundary[b][0], RelatedPort=ports[free[f]])
+                if (flow := OPPOSITE.get(boundary[b][0].FlowDirection)):
+                    known[free[f]] = flow
         for b, (_, far, _) in enumerate(boundary):
             if b not in used:
                 self.findings.append(Finding("warning", "NOT_JOINED", f"No new pipe ends at {far} in place {self.place}, which was joined before."))
+        for end, flow in _flows(items, pairs, known).items():
+            ports[end].FlowDirection = flow
 
     # Moving and taking out
 
@@ -444,7 +507,17 @@ class _Writer:
 
     def finish(self) -> None:
         """Update the layers and remove unused placements and shapes, once per file because layers hold thousands of shapes."""
-        gone = {shape.id() for item in self.unused if item is not None and item.is_a("IfcProductDefinitionShape") for shape in item.Representations}
+        old = {item.id(): item for item in self.unused if item is not None and item.is_a("IfcProductDefinitionShape") and not any(user.is_a("IfcProduct") for user in self.model.get_inverse(item))}
+        shapes = {shape.id(): shape for item in old.values() for shape in item.Representations}
+        gone = {key for key, shape in shapes.items() if all(user.id() in old for user in self.model.get_inverse(shape) if user.is_a("IfcProductRepresentation"))}
+        for solid in {solid.id(): solid for key in gone for solid in shapes[key].Items}.values():
+            users = self.model.get_inverse(solid)
+            coloured = [user for user in users if user.is_a("IfcStyledItem")]
+            if all(user.id() in gone for user in users if user not in coloured):
+                for user in coloured:
+                    styles = user.Styles
+                    self.model.remove(user)
+                    self.drop(styles)
         for layer in self.model.by_type("IfcPresentationLayerAssignment"):
             before = layer.AssignedItems
             after = [*(item for item in before if item.id() not in gone), *self.drawn.get(layer, ())]
@@ -455,14 +528,31 @@ class _Writer:
         self.drop(self.unused)
 
     def detach(self, parts: Iterable[Any], new_ports: Iterable[Any]) -> None:
-        """Take the old ports and the old properties from pipes that stay with another length."""
+        """Take the old ports, and the properties that are not true any more, from pipes that stay with another length."""
         new = {port.id() for port in new_ports}
         for part in parts:
             for relation in self.model.get_inverse(part):
                 self.name_dependents(relation, {part.id()}, f"belongs to {part.GlobalId}, which is shorter now, and was not changed.")
             self.take_out([port for port in ifcopenshell.util.system.get_ports(part) if port.id() not in new])
-            for relation in [item for item in part.IsDefinedBy if item.is_a("IfcRelDefinesByProperties") and part in item.RelatedObjects]:
-                self.leave(relation, {part.id()})
+            for relation in [item for item in part.IsDefinedBy if item.is_a("IfcRelDefinesByProperties")]:
+                self.trim(part, relation)
+
+    def trim(self, part: Any, relation: Any) -> None:
+        """Take the properties that depend on the length out of one property set of a part that was cut."""
+        source = relation.RelatingPropertyDefinition
+        properties = source.HasProperties if source.is_a("IfcPropertySet") and source.Name != OWN_SET else ()
+        stale = [item for item in properties if _changes_with_length(item)]
+        true = [item for item in properties if item not in stale]
+        if true and not stale:
+            return
+        if true and len(relation.RelatedObjects) == 1 and self.model.get_total_inverses(source) == 1:
+            source.HasProperties = true
+            self.drop(stale)
+            return
+        if true:  # other parts have the same set, and it stays true for them
+            copy = self.root("IfcPropertySet", source.Name, Description=source.Description, HasProperties=[ifcopenshell.util.element.copy(self.model, item) for item in true])
+            self.root("IfcRelDefinesByProperties", RelatedObjects=[part], RelatingPropertyDefinition=copy)
+        self.leave(relation, {part.id()})
 
     def leave(self, relation: Any, gone: set[int]) -> None:
         """Take parts out of a relation.  A relation that is left without a side is removed with what only it used."""
@@ -504,9 +594,9 @@ class _Writer:
             self.model.remove(part)
 
 
-def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str) -> list[Finding]:
+def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "") -> list[Finding]:
     """Put the repairs into one opened file.  The findings name what a person has to look at."""
-    writer = _Writer(model, report, building)
+    writer = _Writer(model, report, building, file)
     for group in together(places):
         writer.write(group)
     writer.finish()
@@ -517,62 +607,92 @@ class ExportError(ValueError):
     """The export did not start, for a reason that the user can act on."""
 
 
-def export_building(folder: Path, results: Mapping[str, Any], output: Path, report: Report) -> list[Finding]:
-    """Write all files of a building with its repairs.  Files without repairs are copied."""
-    files = {name: folder / name for name in results["building"]["files"]}
-    if any(not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != results["building"]["files"][name]["sha256"] for name, path in files.items()):
-        raise ExportError("The results do not belong to the files in this folder. Run the repair again.")
+def read_results(path: Path) -> dict[str, Any]:
+    try:
+        results = json.loads(path.read_text(encoding="utf-8"))
+        if {"dataset", "building", "places", "summary"} <= results.keys():
+            return results
+    except FileNotFoundError:
+        raise ExportError(f"The results file {path} does not exist. Run the repair first.") from None
+    except (ValueError, AttributeError):
+        pass
+    raise ExportError(f"{path} is not a results file of the clash repair.")
+
+
+def files_to_write(folder: Path, results: Mapping[str, Any], output: Path) -> dict[str, Path]:
+    """The original files, after all checks that need no geometry."""
+    if output.is_file():
+        raise ExportError(f"{output} is a file. Choose a new or empty folder.")
     if output.exists() and any(output.iterdir()):
         raise ExportError(f"The folder {output} already holds files. Choose a new or empty folder.")
-    output.mkdir(parents=True, exist_ok=True)
+    files, expected = {path.name: path for path in ifc_files(folder)}, results["building"]["files"]
+    if any(name not in files or hashlib.sha256(files[name].read_bytes()).hexdigest() != item["sha256"] for name, item in expected.items()):
+        raise ExportError(f"The results do not belong to the files in {folder}. Run the repair again.")
+    return {name: files[name] for name in expected}
+
+
+def export_building(folder: Path, results: Mapping[str, Any], output: Path, report: Report) -> list[Finding]:
+    """Write all files of a building with its repairs.  Files without repairs are copied."""
+    files = files_to_write(folder, results, output)
     places: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for group in together([place for place in results["places"] if place["removed_ids"]]):
-        places[report.file_of[min(name for place in group for name in place["removed_ids"])]] += group
+        name = min(name for place in group for name in place["removed_ids"])
+        if report.file_of.get(name) not in files:
+            raise ExportError(f"{name}, which place {group[0]['place_id']} changes, is in none of the files.")
+        places[report.file_of[name]] += group
     findings = []
-    for name, path in files.items():
-        if name not in places:
-            shutil.copyfile(path, output / name)
-            continue
-        model = ifcopenshell.open(str(path))
-        findings += write_file(model, places[name], report, results["dataset"])
-        model.write(str(output / name))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{output.name}-") as unfinished:  # the output holds all files or none
+        for name, path in files.items():
+            if name not in places:
+                shutil.copyfile(path, Path(unfinished) / name)
+                continue
+            model = ifcopenshell.open(str(path))
+            findings += write_file(model, places[name], report, results["dataset"], name)
+            model.write(str(Path(unfinished) / name))
+        output.mkdir(exist_ok=True)
+        for name in files:
+            (Path(unfinished) / name).replace(output / name)
     return findings
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("folder", type=Path, help="the original IFC files")
+    parser.add_argument("folder", type=Path, help="the original IFC files, or a single file")
     parser.add_argument("--settings", type=Path, help="JSON file, see config/buildings/")
     parser.add_argument("--results", type=Path, help="by default out/buildings/<name>/results.json")
     parser.add_argument("--output", type=Path, help="new or empty folder; by default out/buildings/<name>/ifc")
     parser.add_argument("--web-ifc", type=Path, help="folder of the npm package web-ifc, to open the files in a second program as well")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
-    source = args.results or default_output(args.folder, args.settings)
     output = args.output or default_output(args.folder, args.settings).parent / "ifc"
     try:
-        results, report = json.loads(source.read_text(encoding="utf-8")), load_building(args.folder, args.settings, jobs=args.jobs)
+        results = read_results(args.results or default_output(args.folder, args.settings))
+        files_to_write(args.folder, results, output)
+        if args.web_ifc and (problem := second_program_problem(args.web_ifc)):
+            raise ExportError(problem)
+        report = load_building(args.folder, args.settings, jobs=args.jobs)
         findings = export_building(args.folder, results, output, report)
     except (ExportError, FileNotFoundError) as problem:
         print(problem)
         return 2
     for item in findings:
         print(f"{item.level.upper():8}{item.text}")
-    from .ifc_readback import new_parts, read_back, read_written, second_program
 
     written = read_written(output, report.settings, jobs=args.jobs)
     if written.stopped:
         print("The written files cannot be read:", *(item.text for item in written.findings if item.level == "stop"))
         return 1
-    check = read_back(report, results, written)
+    check = read_back(report, results, written, args.folder, output)
     second = second_program(output, args.web_ifc, written, new_parts(report, results, written)) if args.web_ifc else None
     ok = check.ok and not (second and second["differences"])
     answer = {"dataset": results["dataset"], "ok": ok, **asdict(check), "second_program": second, "warnings": [item.text for item in findings],
               "files": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.iterdir())}}
-    (output.parent / "readback.json").write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts; {len(check.broken)} broken connections, "
-          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed" + (f"; {len(second['differences'])} differences in {second['program']}" if second else ""))
-    print(output if ok else f"The check failed, see {output.parent / 'readback.json'}")
+    target = output.parent / f"{output.name}_readback.json"
+    target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
+    print(output if ok else f"The check failed, see {target}")
     return 0 if ok else 1
 
 

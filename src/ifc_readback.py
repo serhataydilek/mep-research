@@ -6,20 +6,25 @@ The files are read like any other building.  Nothing is taken from the program t
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+import ifcopenshell
+import ifcopenshell.util.element
+import ifcopenshell.util.system
 import numpy as np
 
-from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, inspect_building
+from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, ifc_id, inspect_building, named_parts
 from .mesh_detours import mesh_gap
 from .mesh_routing import surface_distance
 
 MOVED_M = 0.001
 JOINED_M = 0.02  # joined parts are at most this far apart
+SAME_SHAPE_M = 0.002  # results are rounded to 0.01 mm, and circles are drawn with corners
 SAME_BOX_M = 0.005  # two programs draw a circle with another number of corners
 SECOND_READER = Path(__file__).resolve().parents[1] / "scripts" / "second_reader.mjs"
 
@@ -31,11 +36,12 @@ class Readback:
     new_parts: int
     broken: tuple[str, ...]  # parts that were joined through replaced pipes and are not joined any more
     open_ends: tuple[str, ...]  # new parts with an end that joins nothing, where the original had no open end
-    changed: tuple[str, ...]  # parts outside the repairs that are missing, moved or added
+    changed: tuple[str, ...]  # parts outside the repairs that are missing or moved
+    wrong: tuple[str, ...]  # new parts that differ from the reported route, and reported parts that are missing
 
     @property
     def ok(self) -> bool:
-        return self.clashes == self.expected_clashes and not (self.broken or self.open_ends or self.changed)
+        return self.clashes == self.expected_clashes and not (self.broken or self.open_ends or self.changed or self.wrong)
 
 
 def read_written(folder: Path, settings: Settings, *, cache: Path | None = CACHE, jobs: int = 4) -> Report:
@@ -43,11 +49,11 @@ def read_written(folder: Path, settings: Settings, *, cache: Path | None = CACHE
     return inspect_building(ifc_files(folder), replace(settings, files={}), cache=cache, jobs=jobs)
 
 
-def _links(report: Report, through: set[str]) -> dict[str, set[str]]:
+def _links(report: Report, through: set[str], *, stored_only: bool = False) -> dict[str, set[str]]:
     """What the given parts are linked to, as far as the two parts really are at the same place."""
     found: dict[str, set[str]] = {}
     for link in report.links:
-        if {link.first, link.second} & through and {link.first, link.second} <= report.elements.keys() and mesh_gap(report.elements[link.first][2], report.elements[link.second][2], 2 * JOINED_M) < JOINED_M:
+        if (link.source == "ports" or not stored_only) and {link.first, link.second} & through and {link.first, link.second} <= report.elements.keys() and mesh_gap(report.elements[link.first][2], report.elements[link.second][2], 2 * JOINED_M) < JOINED_M:
             found.setdefault(link.first, set()).add(link.second)
             found.setdefault(link.second, set()).add(link.first)
     return found
@@ -89,11 +95,8 @@ def new_parts(original: Report, results: Mapping[str, Any], written: Report) -> 
     return {name for name in written.elements if name not in original.elements or name in replaced}
 
 
-def read_back(original: Report, results: Mapping[str, Any], written: Report) -> Readback:
-    replaced = {name for place in results["places"] for name in place["removed_ids"]}
-    moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
-    new = new_parts(original, results, written)
-    before, after = _links(original, replaced), _links(written, new)
+def _broken(before: Mapping[str, set[str]], after: Mapping[str, set[str]], replaced: set[str], moved: set[str]) -> set[str]:
+    """Parts that stayed, were joined through replaced pipes and are not joined through the new ones."""
     group_of = {name: n for n, group in enumerate(_groups(after)) for name in group}
     broken = set()
     for group in _groups(before):
@@ -102,16 +105,123 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report) -> 
         if len(stay) > 1 and (None in numbers or len(set(numbers)) > 1):
             common = max(set(numbers) - {None}, key=numbers.count, default=None)
             broken |= {name for name, number in zip(stay, numbers) if number is None or number != common}
+    return broken
+
+
+def _round_faces(points: np.ndarray, item: Mapping[str, Any], thinnest: float) -> bool:
+    """Whether a body ends where the fitting ends, with a width between that of the pipe and that of the fitting."""
+    ends, centre = np.array(item["ends_m"], float), np.array(item["position_m"], float)
+    for k, end in enumerate(ends):
+        out = (end - centre) / np.linalg.norm(end - centre)
+        away = points - end
+        face = away[np.abs(away @ out) < 1e-3]
+        wide = np.linalg.norm(face, axis=1)
+        wide = wide[wide < item["body_radius_m"] + 2 * SAME_SHAPE_M]
+        if not len(wide) or not (thinnest if k == 2 else item["radius_m"]) - 1e-3 < wide.max() < item["body_radius_m"] + 1e-3:
+            return False
+    return True
+
+
+def _along(points: np.ndarray, start: np.ndarray, end: np.ndarray, radius: float) -> tuple[float, float] | None:
+    """The stretch of a line that a round body around it covers, or None if the body is not such a pipe."""
+    length = float(np.linalg.norm(end - start))
+    if length < 1e-6:
+        return None
+    axis = (end - start) / length
+    along = (points - start) @ axis
+    wide = np.linalg.norm(points - start - along[:, None] * axis, axis=1)
+    fits = np.abs(wide - radius).max() < 1e-3 and along.min() > -SAME_SHAPE_M and along.max() < length + SAME_SHAPE_M
+    return (float(along.min()), float(along.max())) if fits else None
+
+
+def _compare_parts(results: Mapping[str, Any], written: Report, new: set[str]) -> tuple[list[str], dict[str, Mapping[str, Any]]]:
+    """Hold every new body against the reported route.  Also tells the place that each of them belongs to."""
+    lines, fittings = [], []
+    for place in results["places"]:
+        for line in place["new_pipes"]:
+            lines += [(place, np.array(a), np.array(b), line["radius_m"], []) for a, b in zip(line["points_m"], line["points_m"][1:])]
+        lines += [(place, np.array(line["points_m"][0]), np.array(line["points_m"][-1]), line["radius_m"], []) for line in place["kept_pipes"]]
+        thinnest = min((line["radius_m"] for line in (*place["new_pipes"], *place["kept_pipes"])), default=0.0)
+        fittings += [(place, item, thinnest) for item in place["fittings"]]
+    wrong, place_of, open_ = [], {}, set(range(len(fittings)))
+    for name in sorted(new):
+        points = written.elements[name][2].reshape(-1, 3)
+        found = [n for n, (_, item, thinnest) in enumerate(fittings) if _near(points, item["position_m"], 1.0) and _round_faces(points, item, thinnest)]
+        if free := [n for n in found if n in open_]:
+            open_.remove(free[0])
+            place_of[name] = fittings[free[0]][0]
+            continue
+        covers = [(place, covered, taken) for place, start, end, radius, taken in lines if (covered := _along(points, start, end, radius))]
+        if not covers:
+            wrong.append(f"{name} is there twice." if found else f"{name} is not part of the reported route.")
+            continue
+        place_of[name] = covers[0][0]
+        if any(low < before_high - SAME_SHAPE_M and before_low < high - SAME_SHAPE_M for _, (low, high), taken in covers for before_low, before_high in taken):
+            wrong.append(f"{name} lies on another new pipe.")
+        for _, covered, taken in covers:
+            taken.append(covered)
+    wrong += [f"The {fittings[n][1]['kind']} at {fittings[n][1]['position_m']} in place {fittings[n][0]['place_id']} is missing." for n in sorted(open_)]
+    return wrong, place_of
+
+
+def _near(points: np.ndarray, centre: Sequence[float], reach: float) -> bool:
+    return bool(np.linalg.norm(points[0] - centre) < reach)
+
+
+def _relations(part: Any) -> dict[str, set[str]]:
+    """Storey, type and systems of a part."""
+    single = lambda item: {item.GlobalId} if item else set()
+    return {"storey": single(ifcopenshell.util.element.get_container(part)), "type": single(ifcopenshell.util.element.get_type(part)),
+            "system": {item.GlobalId for item in ifcopenshell.util.system.get_element_systems(part)}}
+
+
+def _compare_relations(original: Report, written: Report, place_of: Mapping[str, Mapping[str, Any]], source: Path, folder: Path) -> list[str]:
+    """New parts that lack the storey, the type or the system that the replaced pipes of their place had."""
+    wrong = []
+    for path in ifc_files(folder):
+        names = sorted(name for name in place_of if written.file_of[name] == path.name)
+        if not names:
+            continue
+        before = named_parts(ifcopenshell.open(str(next(item for item in ifc_files(source) if item.name == path.name))), path.name, original.file_of)
+        after = named_parts(ifcopenshell.open(str(path)), path.name, written.file_of)
+        of_place: dict[int, list[dict[str, set[str]]]] = {}
+        for name in names:
+            place, part = place_of[name], after[name]
+            if place["place_id"] not in of_place:
+                valves = {name for moved in place["moved_parts"] for name in moved["part_ids"]}
+                of_place[place["place_id"]] = [_relations(before[name]) for name in place["removed_ids"] if name in before and name not in valves]
+            pipe = part.is_a("IfcFlowSegment")
+            for key, has in _relations(part).items():
+                possible = [relations[key] for relations in of_place[place["place_id"]]]
+                same = not has if not any(possible) else bool(has) if key == "type" and not pipe else has in possible
+                if possible and not same:
+                    wrong.append(f"{name} does not have the {key} of the pipes that it replaces.")
+    return wrong
+
+
+def _box_moved(one: np.ndarray, two: np.ndarray) -> bool:
+    return max(np.abs(one.min(axis=(0, 1)) - two.min(axis=(0, 1))).max(), np.abs(one.max(axis=(0, 1)) - two.max(axis=(0, 1))).max()) > MOVED_M
+
+
+def read_back(original: Report, results: Mapping[str, Any], written: Report, source: Path, folder: Path) -> Readback:
+    """Compare the written files in ``folder`` with the original ones in ``source`` and with the results."""
+    replaced = {name for place in results["places"] for name in place["removed_ids"]}
+    moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
+    new = new_parts(original, results, written)
+    before, after = _links(original, replaced), _links(written, new)
+    broken = _broken(before, after, replaced, moved)
+    broken |= _broken(_links(original, replaced, stored_only=True), _links(written, new, stored_only=True), replaced, moved)
     were_open = np.array([end for _, end in _open_ends(original, replaced, before)]).reshape(-1, 3)
     opened = {name for name, end in _open_ends(written, new, after) if not (np.linalg.norm(were_open - end, axis=1) < JOINED_M).any()}
-    changed = set()
-    for name, (_, _, mesh) in original.elements.items():
-        if name in replaced:
-            continue
-        other = written.elements.get(name)
-        if other is None or max(np.abs(mesh.min(axis=(0, 1)) - other[2].min(axis=(0, 1))).max(), np.abs(mesh.max(axis=(0, 1)) - other[2].max(axis=(0, 1))).max()) > MOVED_M:
-            changed.add(name)
-    return Readback(len(find_clashes(written).clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken)), tuple(sorted(opened)), tuple(sorted(changed)))
+    changed = {name for name, item in original.elements.items() if name not in replaced and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
+    wrong, place_of = _compare_parts(results, written, new - moved)
+    wrong += _compare_relations(original, written, place_of, source, folder)
+    for place in results["places"]:
+        for part in place["moved_parts"]:
+            turn = np.array(part["matrix"], float)
+            wrong += [f"{name} was not moved to its new place." for name in part["part_ids"] if name in original.elements
+                      and (name not in written.elements or _box_moved(original.elements[name][2] @ turn[:, :3].T + turn[:, 3], written.elements[name][2]))]
+    return Readback(len(find_clashes(written).clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong))
 
 
 def box_differences(boxes: Mapping[str, Sequence[Sequence[float]]], written: Report, names: Collection[str]) -> list[str]:
@@ -126,11 +236,25 @@ def box_differences(boxes: Mapping[str, Sequence[Sequence[float]]], written: Rep
     return found
 
 
+def second_program_problem(web_ifc: Path) -> str | None:
+    """Why web-ifc cannot be used, so that it is known before the long part of the work."""
+    if not (web_ifc / "web-ifc-api-node.js").is_file() or not (web_ifc / "package.json").is_file():
+        return f"{web_ifc} is not the folder of the npm package web-ifc."
+    return None if shutil.which("node") else "Node.js is needed for web-ifc and was not found."
+
+
 def second_program(folder: Path, web_ifc: Path, written: Report, names: Collection[str]) -> dict[str, Any]:
-    """Open the files with new parts in web-ifc, which shares no code with IfcOpenShell."""
+    """Open every written file in web-ifc, which shares no code with IfcOpenShell, and compare the new parts."""
     boxes: dict[str, Any] = {}
-    for file in sorted({written.file_of[name] for name in names}):
-        answer = subprocess.run(["node", str(SECOND_READER), str(web_ifc), str(folder / file)], capture_output=True, text=True, check=True)
-        boxes |= json.loads(answer.stdout)["boxes"]
+    opened, failed = [], []
+    for path in ifc_files(folder):
+        try:
+            answer = subprocess.run(["node", str(SECOND_READER), str(web_ifc), str(path)], capture_output=True, text=True, check=True)
+        except subprocess.CalledProcessError as problem:
+            failed.append(f"{path.name} cannot be opened: {(problem.stderr or '').strip()[-300:]}")
+            continue
+        opened.append(path.name)
+        shown = json.loads(answer.stdout)["boxes"]
+        boxes |= {name: shown[ifc_id(name)] for name in names if written.file_of[name] == path.name and ifc_id(name) in shown}
     version = json.loads((web_ifc / "package.json").read_text(encoding="utf-8"))["version"]
-    return {"program": f"web-ifc {version}", "new_parts": len(names), "differences": box_differences(boxes, written, names)}
+    return {"program": f"web-ifc {version}", "files": opened, "parts_compared": len(names), "differences": failed + box_differences(boxes, written, names)}

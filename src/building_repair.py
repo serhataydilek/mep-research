@@ -169,6 +169,23 @@ def _separate_ids(model: Any) -> int:
     return repeated
 
 
+def named_parts(model: Any, file: str = "", file_of: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Every part of an opened file by the id that it has in a report.
+
+    A GlobalId that comes again in the file is followed by the entity number, one that another file has as well by the file name.
+    """
+    found: dict[str, Any] = {}
+    for part in model.by_type("IfcElement"):
+        name = part.GlobalId if part.GlobalId not in found else f"{part.GlobalId}#{part.id()}"
+        found[name] = part
+    return {f"{name}@{file}" if f"{name}@{file}" in (file_of or {}) else name: part for name, part in found.items()}
+
+
+def ifc_id(name: str) -> str:
+    """The GlobalId in the file of a part that is named in a report."""
+    return name.split("#")[0].split("@")[0]
+
+
 def _without_mesh(model: Any, meshes: Mapping[str, Element]) -> Counter[str]:
     """Classes of the parts that have a body in the file but no usable shape."""
     return Counter(

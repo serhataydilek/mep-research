@@ -69,14 +69,21 @@ python -m src.ifc_export path/to/folder
 This writes the repaired building to `out/buildings/<folder>/ifc/`, in the schema of each original file. The original
 files are not changed. Files without repairs are copied.
 
-- **What is new:** pipes and fittings with the type, storey, system and connections of the pipes they replace. A cut pipe
-  keeps its id with its new length. A moved valve keeps its id and shape. Every new part has the property set
-  `MEP_Repair` with the number of the place in the results and the ids it replaces.
-- **What is checked:** the written files are read again. The clash count must match, every connection must still
-  exist, no pipe may end in the open, and no other part may have changed. The answer is in `readback.json`.
+- **What is new:** pipes and fittings on the storey, in the system and with the connections and colour of the pipes they
+  replace. New pipes keep the type, new fittings get a type of their own. A moved valve keeps its id and shape. Every new
+  part has the property set `MEP_Repair` with the number of the place in the results, the ids it replaces and its
+  outer diameter.
+- **Properties:** the longest piece of a cut pipe keeps its id and its properties, except lengths, heights, areas,
+  weights and quantities, which are not true any more. Other new pipes get only the name of the system, the level and, if
+  they are as wide, the size. Fill in material, marks and product data for them.
+- **What is checked:** the written files are read again. The clash count must match. Connections that the file stored must be
+  stored again. No pipe may end in the open. Every new part must have the place and width of the reported route, and a
+  storey, type and system if the old pipe had one. No other part may be missing or moved. The answer is in
+  `ifc_readback.json` beside the folder.
 - **Second program:** with `--web-ifc path/to/node_modules/web-ifc` the files are also opened in
-  [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every new part
-  must be at the same place there.
+  [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every file
+  must open, and every new part must be at the same place there.
+- **Cannot be written yet:** a place whose pipes are in two files. The program stops with a message.
 - **What stays to be done by hand:** insulation and other parts that belong to a removed or shortened pipe are not changed.
   The program names them. New fittings are simple bodies, not product shapes.
 

@@ -3,6 +3,7 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import ifcopenshell
 import ifcopenshell.guid
@@ -119,6 +120,12 @@ class Model:
         f.createIfcRelDefinesByProperties(self.guid(), self.owner, None, None, [part], f.createIfcPropertySet(self.guid(), self.owner, "Mechanical", None, properties))
         self.pipes.append(part)
         return part
+
+    def colour(self, part) -> None:
+        f = self.file
+        shade = f.createIfcSurfaceStyleRendering(f.createIfcColourRgb(None, 0.1, 0.2, 0.9), 0.0, None, None, None, None, None, None, "FLAT")
+        style = f.createIfcSurfaceStyle("Blue", "BOTH", [shade])
+        f.createIfcStyledItem(part.Representation.Representations[0].Items[0], [f.createIfcPresentationStyleAssignment([style])], None)
 
     def join(self, one, two) -> None:
         """Connect the second port of one part with the first port of the other."""
@@ -256,16 +263,110 @@ class WriteTests(unittest.TestCase):
         marks = [ifcopenshell.util.element.get_psets(part).get("MEP_Repair", {}).get("Place") for part in model.file.by_type("IfcPipeSegment")]
         self.assertEqual(sorted(mark for mark in marks if mark is not None), [0, 0, 1, 1, 1])
 
+    def test_neighbour_without_a_shape_stays_joined(self) -> None:
+        for placed in (True, False):
+            with self.subTest(placed=placed):
+                model, parts, item = self.building()
+                parts[0].Representation = None
+                if not placed:
+                    model.port_of[parts[0].id()][1].ObjectPlacement = None
+                self.write(model, item)
+                self.assertEqual([finding.code for finding in self.findings], [] if placed else ["NOT_JOINED"])
+                self.assertEqual(sum(parts[0].GlobalId in (link.first, link.second) for link in port_links(model.file)), placed)
+
     def test_file_without_ports_gets_none(self) -> None:
         model, _, item = self.building(ports=False)
         self.write(model, item)
         self.assertEqual(model.file.by_type("IfcDistributionPort"), [])
 
+    def test_cut_pipe_keeps_what_is_still_true(self) -> None:
+        """Only lengths and heights change when a pipe gets shorter.  Its own property sets stay."""
+        model, parts, item = self.building()
+        f = model.file
+        single = lambda name, kind, value: f.createIfcPropertySingleValue(name, None, f.create_entity(kind, value))
+        own = f.createIfcPropertySet(model.guid(), model.owner, "Client", None, [single("Raumnummer", "IfcLabel", "12"), single("Rohrlänge", "IfcReal", 4.0), single("Höhe", "IfcLengthMeasure", 9.0), single("Outside Diameter", "IfcLengthMeasure", 100.0)])
+        f.createIfcRelDefinesByProperties(model.guid(), model.owner, None, None, [parts[1]], own)
+        shared = f.createIfcPropertySet(model.guid(), model.owner, "Shared", None, [single("Colour", "IfcLabel", "red"), single("Length", "IfcLengthMeasure", 4.0)])
+        f.createIfcRelDefinesByProperties(model.guid(), model.owner, None, None, [parts[0], parts[1]], shared)
+        amount = f.createIfcElementQuantity(model.guid(), model.owner, "Quantities", None, None, [f.createIfcQuantityLength("Length", None, None, 4000.0)])
+        f.createIfcRelDefinesByProperties(model.guid(), model.owner, None, None, [parts[1]], amount)
+        self.write(model, item)
+        names = lambda part: {name: set(values) - {"id"} for name, values in ifcopenshell.util.element.get_psets(part).items()}
+        found = names(parts[1])
+        self.assertEqual(found.pop("MEP_Repair") & {"Place", "Replaces"}, {"Place", "Replaces"})
+        self.assertEqual(found, {"Mechanical": {"System Name"}, "Client": {"Raumnummer", "Outside Diameter"}, "Shared": {"Colour"}})
+        self.assertEqual(names(parts[0])["Shared"], {"Colour", "Length"})
+
+    def test_size_of_another_width_is_not_copied(self) -> None:
+        model, parts, item = self.building()
+        f = model.file
+        size = f.createIfcPropertySet(model.guid(), model.owner, "Dimensions", None, [f.createIfcPropertySingleValue("Size", None, f.create_entity("IfcLabel", "100 mm")), f.createIfcPropertySingleValue("System Name", None, f.create_entity("IfcLabel", "Cold"))])
+        f.createIfcRelDefinesByProperties(model.guid(), model.owner, None, None, [parts[1]], size)
+        item["new_pipes"][0]["radius_m"] = 0.06
+        self.write(model, item)
+        new = [ifcopenshell.util.element.get_psets(part) for part in f.by_type("IfcPipeSegment") if part not in parts]
+        wide = [sets for sets in new if abs(sets["MEP_Repair"]["Outer Diameter"] - 120) < 1e-6]
+        self.assertEqual((len(wide), len(new)), (5, 6))
+        self.assertTrue(all("Size" not in sets["Dimensions"] for sets in wide))
+        self.assertTrue(all("Size" in sets["Dimensions"] for sets in new if sets not in wide))
+
+    def test_new_parts_have_the_colour_of_the_old_one(self) -> None:
+        for schema in ("IFC2X3",):
+            model, parts, item = self.building(schema)
+            for part in parts:
+                model.colour(part)
+            solids = len(model.file.by_type("IfcSolidModel"))
+            self.assertEqual(solids, 3)
+            self.write(model, item)
+            items = [solid for part in model.file.by_type("IfcElement") for solid in part.Representation.Representations[0].Items]
+            self.assertTrue(all(any(user.is_a("IfcStyledItem") for user in model.file.get_inverse(solid)) for solid in items))
+            self.assertEqual(len(model.file.by_type("IfcSolidModel")), len(items))
+            self.assertEqual(len(model.file.by_type("IfcSurfaceStyle")), 3)
+
+    def test_second_round_makes_no_id_twice(self) -> None:
+        model, parts, item = self.building()
+        self.write(model, item)
+        again = place([[model.at((5, 0, 0)), model.at((6, 0, 0))]])
+        again["removed_ids"] = [parts[2].GlobalId]
+        self.assertEqual(write_file(model.file, [again], model.report(), "test"), [])
+        names = [part.GlobalId for part in model.file.by_type("IfcRoot")]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_other_result_gives_other_ids(self) -> None:
+        names = []
+        model, _, item = self.building()
+        model.close()
+        report, text = model.report(), model.file.to_string()
+        for height in (0.0, 0.0, 0.2):
+            copy = ifcopenshell.file.from_string(text)
+            item["new_pipes"][0]["points_m"][2][2] += height
+            item["new_pipes"][0]["points_m"][3][2] += height
+            write_file(copy, [item], report, "test")
+            names.append({part.GlobalId for part in copy.by_type("IfcRoot")} - {part.GlobalId for part in model.file.by_type("IfcRoot")})
+        self.assertEqual(names[0], names[1])
+        self.assertFalse(names[0] & names[2])
+
+    def test_flow_goes_on_through_the_new_parts(self) -> None:
+        model, parts, item = self.building()
+        for part in parts:
+            model.port_of[part.id()][0].FlowDirection, model.port_of[part.id()][1].FlowDirection = "SINK", "SOURCE"
+        self.write(model, item)
+        for part in model.file.by_type("IfcDistributionFlowElement"):
+            self.assertEqual(sorted(port.FlowDirection for port in ifcopenshell.util.system.get_ports(part)), ["SINK", "SOURCE"])
+        for link in model.file.by_type("IfcRelConnectsPorts"):
+            self.assertNotEqual(link.RelatingPort.FlowDirection, link.RelatedPort.FlowDirection)
+
+    def test_part_that_is_not_in_the_file_stops_the_export(self) -> None:
+        model, _, item = self.building()
+        item["removed_ids"].append(model.guid())
+        with self.assertRaisesRegex(ExportError, "not in the file"):
+            self.write(model, item)
+
     def test_only_properties_that_stay_true_are_copied(self) -> None:
         model, parts, item = self.building()
         self.write(model, item)
         for part in model.file.by_type("IfcPipeSegment"):
-            if part not in (parts[0], parts[2]):
+            if part not in parts:
                 sets = ifcopenshell.util.element.get_psets(part)
                 self.assertEqual({key for key in sets["Mechanical"] if key != "id"}, {"System Name"})
                 self.assertEqual((sets["MEP_Repair"]["Place"], sets["MEP_Repair"]["Replaces"]), (0, item["removed_ids"][0]))
@@ -379,6 +480,23 @@ class FolderTests(unittest.TestCase):
         with self.assertRaisesRegex(ExportError, "do not belong to the files"):
             export_building(self.source, self.results, self.output, self.report)
         self.assertFalse(self.output.exists())
+
+    def test_single_file_is_exported(self) -> None:
+        self.results["building"]["files"].pop("beams.ifc")
+        report = load_building(self.source / "pipes.ifc", None, cache=None, jobs=1)
+        self.assertEqual(export_building(self.source / "pipes.ifc", self.results, self.output, report), [])
+        self.assertEqual([path.name for path in self.output.iterdir()], ["pipes.ifc"])
+
+    def test_failed_export_leaves_nothing_behind(self) -> None:
+        with mock.patch("src.ifc_export.write_file", side_effect=RuntimeError("full disk")), self.assertRaises(RuntimeError):
+            export_building(self.source, self.results, self.output, self.report)
+        self.assertEqual([path.name for path in self.output.parent.iterdir()], ["in"])
+
+    def test_output_that_is_a_file_is_refused(self) -> None:
+        self.output.write_text("mine")
+        with self.assertRaisesRegex(ExportError, "is a file"):
+            export_building(self.source, self.results, self.output, self.report)
+        self.assertEqual(self.output.read_text(), "mine")
 
     def test_output_folder_must_be_new_or_empty(self) -> None:
         with self.assertRaisesRegex(ExportError, "already holds files"):

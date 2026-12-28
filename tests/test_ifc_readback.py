@@ -10,7 +10,7 @@ import ifcopenshell.util.element
 
 from src.building_repair import Settings, ifc_files, inspect_building, repair_building
 from src.ifc_export import export_building, main
-from src.ifc_readback import box_differences, new_parts, read_back, read_written
+from src.ifc_readback import box_differences, new_parts, read_back, read_written, second_program
 from tests.test_ifc_export import Model
 
 
@@ -29,10 +29,13 @@ class ReadbackTests(unittest.TestCase):
         model.join(parts[0], parts[1])
         model.join(parts[1], parts[2])
         cls.neighbour = parts[0].GlobalId
+        same = model.guid()
+        parts[2].GlobalId = same  # the beam of the other file, which is read first, has the same id
         model.close()
         model.file.write(str(source / "pipes.ifc"))
         beams = Model("IFC4")
         beams.add("IfcBeam", "Beam", (3, -1, 0), (3, 1, 0), 0.1)
+        beams.parts[0].GlobalId = same
         beams.close()
         beams.file.write(str(source / "beams.ifc"))
         settings = Settings(name="test", files={path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in source.iterdir()})
@@ -49,7 +52,8 @@ class ReadbackTests(unittest.TestCase):
                 model = ifcopenshell.open(str(Path(folder) / file))
                 change(model)
                 model.write(str(Path(folder) / file))
-            return read_back(self.original, self.results, read_written(Path(folder), self.original.settings, cache=None, jobs=1))
+            written = read_written(Path(folder), self.original.settings, cache=None, jobs=1)
+            return read_back(self.original, self.results, written, self.root / "in", Path(folder))
 
     def test_exported_repair_passes(self) -> None:
         self.assertEqual((self.results["summary"]["clashes_before"], self.results["summary"]["clashes_after"], self.findings), (1, 0, []))
@@ -57,6 +61,50 @@ class ReadbackTests(unittest.TestCase):
         self.assertEqual((found.clashes, found.expected_clashes, found.broken, found.open_ends, found.changed), (0, 0, (), (), ()))
         self.assertTrue(found.ok)
         self.assertGreater(found.new_parts, 5)
+        self.assertEqual(found.wrong, ())
+
+    def new(self, model, kind="IfcPipeSegment"):
+        return [part for part in model.by_type(kind) if part.GlobalId not in self.original.elements]
+
+    def test_missing_port_connection_is_found(self) -> None:
+        """The parts still touch, so the positions alone would say that all is well."""
+        def cut(model) -> None:
+            for link in model.by_type("IfcRelConnectsPorts"):
+                model.remove(link)
+        found = self.check(cut)
+        self.assertTrue(found.broken)
+        self.assertFalse(found.ok)
+
+    def test_wrong_width_is_found(self) -> None:
+        def thin(model) -> None:
+            for part in (*self.new(model), *self.new(model, "IfcPipeFitting")):
+                part.Representation.Representations[0].Items[0].SweptArea.Radius *= 0.8
+        found = self.check(thin)
+        fittings = len(self.results["places"][0]["fittings"])
+        self.assertEqual(sum("not part of the reported route" in text for text in found.wrong), found.new_parts - 1)  # the cut pipe is as it was
+        self.assertEqual(sum("missing" in text for text in found.wrong), fittings)
+        self.assertFalse(found.ok)
+
+    def test_part_that_is_written_twice_is_found(self) -> None:
+        def double(model) -> None:
+            for part in (self.new(model)[0], self.new(model, "IfcPipeFitting")[0]):
+                copy = ifcopenshell.util.element.copy(model, part)
+                copy.ObjectPlacement, copy.Representation = part.ObjectPlacement, part.Representation
+                model.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements += (copy,)
+        wrong = self.check(double).wrong
+        self.assertEqual([sum(text in item for item in wrong) for text in ("is there twice", "lies on another new pipe")], [1, 1])
+
+    def test_part_without_storey_type_or_system_is_found(self) -> None:
+        for kind, word in (("IfcRelContainedInSpatialStructure", "storey"), ("IfcRelDefinesByType", "type"), ("IfcRelAssignsToGroup", "system")):
+            def lose(model) -> None:
+                name = self.new(model)[0].GlobalId
+                for relation in model.by_type(kind):
+                    side = "RelatedElements" if "Contained" in kind else "RelatedObjects"
+                    setattr(relation, side, [part for part in getattr(relation, side) if part.GlobalId != name])
+            with self.subTest(word):
+                found = self.check(lose)
+                self.assertEqual(len(found.wrong), 1)
+                self.assertIn(word, found.wrong[0])
 
     def test_missing_elbow_is_found(self) -> None:
         found = self.check(lambda model: model.remove(model.by_type("IfcPipeFitting")[0]))
@@ -106,9 +154,30 @@ class ReadbackTests(unittest.TestCase):
             with mock.patch("sys.argv", command):
                 self.assertEqual(main(), 0)
                 self.assertEqual(main(), 2)  # the folder is not empty any more
-            answer = json.loads((Path(folder) / "readback.json").read_text())
+            answer = json.loads((Path(folder) / "ifc_readback.json").read_text())
             self.assertEqual((answer["ok"], answer["clashes"], answer["broken"], answer["second_program"]), (True, 0, [], None))
             self.assertIn("already holds files", str(printed.call_args_list[-1]))
+
+    def test_command_refuses_before_it_reads_the_building(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print") as printed, mock.patch("src.ifc_export.load_building") as load:
+            results, broken = Path(folder) / "results.json", Path(folder) / "broken.json"
+            results.write_text(json.dumps(self.results))
+            broken.write_text("{")
+            command = ["ifc_export", str(self.root / "in"), "--output", str(Path(folder) / "ifc"), "--results"]
+            for extra, text in (([str(broken)], "not a results file"), ([str(results), "--web-ifc", folder], "web-ifc"), ([str(Path(folder) / "none.json")], "none.json"),
+                                ([str(results), "--output", str(results)], "is a file"), ([str(results), "--output", str(self.root / "in")], "already holds files")):
+                with self.subTest(text), mock.patch("sys.argv", [*command, *extra]):
+                    self.assertEqual(main(), 2)
+                    self.assertIn(text, str(printed.call_args_list[-1]))
+            load.assert_not_called()
+
+    def test_second_program_opens_every_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch("subprocess.run") as run:
+            (Path(folder) / "package.json").write_text('{"version": "1"}')
+            run.return_value.stdout = '{"boxes": {}}'
+            written = read_written(self.written, self.original.settings, cache=None, jobs=1)
+            answer = second_program(self.written, Path(folder), written, set())
+        self.assertEqual((answer["files"], run.call_count), (["beams.ifc", "pipes.ifc"], 2))
 
 
 if __name__ == "__main__":
