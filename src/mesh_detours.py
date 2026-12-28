@@ -24,6 +24,7 @@ from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteRequest, 
 
 TUBE_SIDES = 12
 STEP_M = 0.05
+HOPELESS = ("END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
 PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
 
@@ -69,11 +70,15 @@ class RepairPolicy:
     windows_m: tuple[float, ...] = (0.4, 1.0, 2.5)
     margins_m: tuple[float, ...] = (0.6, 1.0, 1.5)
     grid_step_m: float = 0.05
+    steps_per_reach: float = 1.5  # thin pipes get a finer grid, at most this many times radius plus clearance
     maximum_penetration_m: float = 0.6
     longer_in_wall_m: float = 0.25  # a pipe may run this much further inside a wall that holds its end
     maximum_nodes: int = 150_000
     tee_positions: int = 6
     rounds: int = 5
+    # Window, margin, grid step and node limit of the searches for what is left.  The coarse grid gets thin
+    # pipes round something large within the limit, the fine one finds narrow gaps.
+    last_searches: tuple[tuple[float, float, float, int], ...] = ((1.0, 1.5, 0.1, 150_000), (0.4, 0.4, 0.025, 600_000))
 
 
 @dataclass(frozen=True)
@@ -417,7 +422,7 @@ def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
 def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObstacle], policy: RepairPolicy, clearance: float, margin: float):
     """One checked pipe between two ports, or the reason why there is none with the obstacles in the way."""
     reach = radius + clearance
-    step = min(policy.grid_step_m, 1.5 * reach)
+    step = min(policy.grid_step_m, policy.steps_per_reach * reach)
     request = RouteRequest("repair", start, goal, radius_m=radius, clearance_m=clearance, grid_step_m=step, margin_m=margin, maximum_nodes=policy.maximum_nodes)
     if blocking := _stub_blocked(request, obstacles):
         return None, ("END_BLOCKED", blocking)
@@ -623,10 +628,13 @@ def repair_network(
     spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
     pool = Pool(jobs) if jobs > 1 else None
     try:
-        searches = [(hold, *size) for hold in dict.fromkeys((network.last, frozenset())) for size in zip(policy.windows_m, policy.margins_m)]
-        for hold, window, margin in searches:
-            for clearance in policy.clearances_m:
-                skip: set[str] = set()
+        searches = [(hold, *size, policy, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in zip(policy.windows_m, policy.margins_m)]
+        for window, margin, step, nodes in policy.last_searches:
+            last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
+            searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
+        for hold, window, margin, search, clearances in searches:
+            for clearance in clearances:
+                skip = set() if search is policy else {name for name, tried in reasons.items() if any(reason.endswith(HOPELESS) for item in tried[-1:] for reason in item[0])}
                 for _ in range(policy.rounds):
                     seeds = {name: nodes for name, nodes in open_seeds.items() if name not in skip and name not in hold}
                     if not seeds:
@@ -637,13 +645,13 @@ def repair_network(
                         points = [end.port.position for end in region.ends] or [graph.position[min(region.nodes)]]
                         reach = margin + 1.0
                         near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
-                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), policy, clearance, margin))
+                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin))
                     results = pool.map(_rebuild, work, chunksize=1) if pool else list(map(_rebuild, work))
                     fresh: list[Repair] = []
                     for region, result in zip(regions, results):
                         if result.status != "CLEARED":
                             skip |= result.clashing_ids
-                            for name in result.clashing_ids:
+                            for name in result.clashing_ids if search is policy else ():  # the ordinary search tells more
                                 reasons[name].append((result.reasons, result.blocked_by))
                             continue
                         if any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
@@ -660,7 +668,7 @@ def repair_network(
                             open_seeds[name] = rest
                     open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
                     if report:
-                        report(f"{'without valves and fixed fittings, ' if hold else ''}window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+                        report(f"{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
     finally:
         if pool:
             pool.close()

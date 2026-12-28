@@ -272,6 +272,30 @@ class RepairTests(unittest.TestCase):
         repair, = self.solve(network, [block, beam(x=1.0)], {"p": ["beam"]}, windows_m=(1.0,), margins_m=(1.0,))
         self.assertEqual((repair.reasons, repair.blocked_by), (("END_BLOCKED",), ("block",)))
 
+    def test_fine_search_finds_a_narrow_gap(self) -> None:
+        """A core closes the whole space except for a slot of 13 cm; a grid of 5 cm misses its middle."""
+        low, high = 0.21, 0.34
+        core = [MeshObstacle(f"core{n}", box_mesh(*box)) for n, box in enumerate((
+            ((4.9, -20, -20), (5.1, low, 20)), ((4.9, high, -20), (5.1, 20, 20))))]
+        options = dict(windows_m=(1.0,), margins_m=(1.0,), clearances_m=(0.01,))
+        repair, = self.solve(straight(), core, {"p": ["core0"]}, last_searches=(), **options)
+        self.assertEqual(repair.status, "NOT_CLEARED")
+        repair, = self.solve(straight(), core, {"p": ["core0"]}, **options)
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        for item in core:
+            self.assertEqual(len(mesh_contacts(all_tubes(repair), item.triangles)), 0)
+
+    def test_coarse_search_helps_a_thin_pipe_with_a_long_way_round(self) -> None:
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), 0.006)}, {}, ())
+        slab = MeshObstacle("slab", box_mesh((4.4, -1.2, -1.2), (5.6, 1.2, 1.2)))
+        options = dict(windows_m=(1.0,), margins_m=(1.4,), clearances_m=(0.01,), maximum_nodes=60_000)
+        repair, = self.solve(network, [slab], {"p": ["slab"]}, last_searches=(), **options)
+        self.assertEqual((repair.status, repair.reasons), ("NOT_CLEARED", ("SEARCH_LIMIT",)))
+        repair, = self.solve(network, [slab], {"p": ["slab"]}, last_searches=((1.0, 1.5, 0.1, 60_000),), **options)
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        self.assertGreaterEqual(repair.minimum_gap_m, 0.007)
+        self.assertEqual(len(mesh_contacts(all_tubes(repair), slab.triangles)), 0)
+
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:
         near, far = beam("near", 2.5), beam("far", 7.5)
         repairs = self.solve(straight(), [near, far], {"p": ["near", "far"]})
