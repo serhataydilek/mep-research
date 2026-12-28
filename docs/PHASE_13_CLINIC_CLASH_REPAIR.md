@@ -18,9 +18,9 @@ finds those clashes from the real geometry and repairs them locally, junctions i
   fittings; 35 have a size that the clinic does not contain, so it is derived from similar ones.
 - No new pipe, fitting or valve cuts into a structural part, duct, device, or pipe that it is not joined to.
 - 92 repairs were found with a 25 mm clearance and 12 with 10 mm.
-- 45 floor crossings, each at most 0.15 m long, need approval.
+- 45 crossings of floors and ceilings, each at most 0.15 m long, need approval (stage 2: 25).
 - **The repairs add 249 bends**, 35 % fewer than the 382 of stage 2, although more places are repaired. The goal was half
-  (191) and is not reached. The price is longer new pipe: 384 m instead of 264 m, because a whole run is moved instead of jumping around the obstacle.
+  (191) and is not reached. The price is longer new pipe: 384 m instead of 264 m, because a whole run is moved instead of jumping around the obstacle, and more floors and ceilings are crossed.
 
 | Service | Repaired | Places |
 |---|---:|---:|

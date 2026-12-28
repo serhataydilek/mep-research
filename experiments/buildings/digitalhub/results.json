@@ -86,6 +86,7 @@
  ],
  "places": [
   {
+   "bends_removed": 8,
    "blocked_by": [],
    "clashing_ids": [
     "2hMjjbZvP4CAN9xX2G5F3w"
@@ -93,6 +94,317 @@
    "clearance_m": 0.01,
    "design_fault": null,
    "explanation": "",
+   "fittings": [
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.24595,
+       15.87753,
+       -0.38601
+      ],
+      [
+       50.27995,
+       15.87753,
+       -0.42001
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.24595,
+      15.87753,
+      -0.42001
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       56.17951,
+       15.87753,
+       -0.42001
+      ],
+      [
+       56.21351,
+       15.91153,
+       -0.42001
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      56.21351,
+      15.87753,
+      -0.42001
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       56.21351,
+       15.94241,
+       -0.42001
+      ],
+      [
+       56.21351,
+       15.97641,
+       -0.38601
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      56.21351,
+      15.97641,
+      -0.42001
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       56.21351,
+       15.97641,
+       -0.15401
+      ],
+      [
+       56.24751,
+       15.97641,
+       -0.12001
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      56.21351,
+      15.97641,
+      -0.12001
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.24595,
+       15.87753,
+       0.066
+      ],
+      [
+       50.24595,
+       15.87753,
+       0.0122
+      ],
+      [
+       50.22851,
+       15.87753,
+       0.0391
+      ]
+     ],
+     "kind": "tee",
+     "position_m": [
+      50.24595,
+      15.87753,
+      0.0391
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.55395,
+       15.50753,
+       0.0591
+      ],
+      [
+       50.53395,
+       15.50753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.55395,
+      15.50753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.22695,
+       15.50753,
+       0.0391
+      ],
+      [
+       50.20695,
+       15.52753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.20695,
+      15.50753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.20695,
+       15.85753,
+       0.0391
+      ],
+      [
+       50.22695,
+       15.87753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.20695,
+      15.87753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.53395,
+       15.50753,
+       0.0391
+      ],
+      [
+       50.49907,
+       15.50753,
+       0.0391
+      ],
+      [
+       50.51651,
+       15.52497,
+       0.0391
+      ]
+     ],
+     "kind": "tee",
+     "position_m": [
+      50.51651,
+      15.50753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.55395,
+       18.30753,
+       0.0591
+      ],
+      [
+       50.57395,
+       18.30753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.55395,
+      18.30753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.63395,
+       18.30753,
+       0.0391
+      ],
+      [
+       50.65395,
+       18.28753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.65395,
+      18.30753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.65395,
+       16.94625,
+       0.0391
+      ],
+      [
+       50.63395,
+       16.92625,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.65395,
+      16.92625,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       50.53651,
+       16.92625,
+       0.0391
+      ],
+      [
+       50.51651,
+       16.90625,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      50.51651,
+      16.92625,
+      0.0391
+     ],
+     "radius_m": 0.005
+    }
+   ],
    "kept_pipes": [
     {
      "points_m": [
@@ -110,7 +422,7 @@
      "radius_m": 0.009
     }
    ],
-   "minimum_gap_m": 0.0015,
+   "minimum_gap_m": 0.00879,
    "moved_parts": [],
    "new_pipes": [
     {
@@ -158,32 +470,27 @@
       [
        50.55395,
        15.50753,
-       0.0423
+       0.0391
       ],
       [
        50.20695,
        15.50753,
-       0.0423
-      ],
-      [
-       50.20695,
-       15.50753,
-       0.076
+       0.0391
       ],
       [
        50.20695,
        15.87753,
-       0.076
+       0.0391
       ],
       [
        50.23695,
        15.87753,
-       0.076
+       0.0391
       ],
       [
        50.24595,
        15.87753,
-       0.076
+       0.0391
       ]
      ],
      "radius_m": 0.005
@@ -198,32 +505,32 @@
       [
        50.55395,
        18.30753,
-       0.0423
+       0.0391
       ],
       [
-       50.28495,
+       50.65395,
        18.30753,
-       0.0423
+       0.0391
       ],
       [
-       50.28495,
-       18.30753,
-       0.076
+       50.65395,
+       16.92625,
+       0.0391
       ],
       [
-       50.28495,
-       15.87753,
-       0.076
+       50.51651,
+       16.92625,
+       0.0391
       ],
       [
-       50.25495,
-       15.87753,
-       0.076
+       50.51651,
+       15.51253,
+       0.0391
       ],
       [
-       50.24595,
-       15.87753,
-       0.076
+       50.51651,
+       15.50753,
+       0.0391
       ]
      ],
      "radius_m": 0.005
@@ -269,8 +576,8 @@
     },
     {
      "class": "IfcWall",
-     "element_id": "0N58olkxr7Mww1RX8p2dt_",
-     "length_m": 0.1445
+     "element_id": "279opIq2rEtREtELGBVxSS",
+     "length_m": 0.3946
     }
    ],
    "place_id": 0,
@@ -306,6 +613,7 @@
    "status": "CLEARED"
   },
   {
+   "bends_removed": 0,
    "blocked_by": [],
    "clashing_ids": [
     "0WErJv5cj6NB5b$ofJagDu"
@@ -313,6 +621,7 @@
    "clearance_m": null,
    "design_fault": null,
    "explanation": "No way round was found near the pipe within the limits of the search.",
+   "fittings": [],
    "kept_pipes": [],
    "minimum_gap_m": null,
    "moved_parts": [],
@@ -383,6 +692,9 @@
  },
  "schema_version": 2,
  "summary": {
+  "bends": 11,
+  "bends_added": 3,
+  "bends_removed": 8,
   "clashes_after": 2,
   "clashes_before": 4,
   "clashes_of_unknown_service": 0,
@@ -391,8 +703,11 @@
    "drain": 1
   },
   "equipment_connections": 2,
+  "fittings": 13,
+  "fittings_with_derived_size": 0,
   "movable_parts": 2105,
   "new_pipe_clashes": 0,
+  "new_pipe_length_m": 10.78,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 2,
   "places_partly_repaired": 0,

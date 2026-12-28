@@ -123,6 +123,11 @@
    "code": "LINKS_FROM_GEOMETRY",
    "level": "info",
    "text": "14 of 10235 links between parts are not stored in the files and were read from positions."
+  },
+  {
+   "code": "SIZES_GUESSED",
+   "level": "info",
+   "text": "35 of 459 new fittings have a guessed size, because the building has no fitting of that size."
   }
  ],
  "places": [

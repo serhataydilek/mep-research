@@ -8,7 +8,7 @@ on. All numbers come from `experiments/buildings/*/results.json`.
 |---|---|---|---:|---|---:|---:|---:|---:|---:|
 | BimCraft plant room | BimCraft dev | IFC4 | 19 of 19 (100 %) | 35 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 |
 | DigitalHub | Autodesk Revit 2019 (DEU) | IFC4 | 1967 of 1967 (100 %) | 4106 stored, 16 from positions | 0 | 4 | 2 | 1 of 2 | 1 |
-| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 17 | 2 of 7 | 9 |
+| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 12 | 4 of 7 | 9 |
 | Infra-Plumbing scene | IFC manager for sketchup 5.6.0 | IFC4 | 0 of 24 (0 %) | 0 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 |
 | Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 287 | 20 | 104 of 111 | 927 |
 <!-- end of table -->
