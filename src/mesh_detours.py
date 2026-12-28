@@ -718,6 +718,12 @@ def end_reach(radius: float, clearance: float) -> float:
     return 2 * (radius + clearance) + 0.02
 
 
+def at_its_end(fitting: Fitting, tips: Sequence[Point], unit: np.ndarray, clearance: float) -> bool:
+    """Whether a fitting sits right where one of the pipe ends ``tips`` enters the equipment ``unit``.  Only there it may touch it."""
+    near = [tip for tip in tips if np.linalg.norm(np.subtract(tip, fitting.centre)) <= end_reach(fitting.radius_m, clearance)]
+    return bool(near) and bool(((surface_distance(np.array(near, float), unit, 1.0) < fitting.radius_m + 0.01) | inside_mesh(np.array(near, float), unit)).any())
+
+
 def _too_tight(fittings: Sequence[Fitting], obstacles: Sequence[MeshObstacle], clearance: float, ports: Sequence[Port], stub: float) -> tuple[tuple[str, ...], float]:
     """Obstacles too close to a fitting, and the smallest gap.
 
@@ -987,9 +993,8 @@ def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first:
             return failed("NO_ROOM_FOR_FITTING", tight)
         # Equipment that holds an end is no obstacle for the search; a fitting may touch it only right at that end.
         for unit in (item for item in walls if not item.penetrable):
-            tips = [np.array(end.port.position) for end in region.ends if inside_mesh(np.array([end.port.position]), unit.triangles)[0] or surface_distance(np.array([end.port.position]), unit.triangles, 1.0)[0] < end.radius_m + 0.01]
-            if any(item.kind != "reducer" and min((np.linalg.norm(tip - item.centre) for tip in tips), default=inf) > end_reach(item.radius_m, clearance)
-                   and mesh_gap(item.triangles, unit.triangles, TOUCH_M) < TOUCH_M for item in fittings):
+            tips = [end.port.position for end in region.ends]
+            if any(item.kind != "reducer" and mesh_gap(item.triangles, unit.triangles, TOUCH_M) < TOUCH_M and not at_its_end(item, tips, unit.triangles, max(policy.clearances_m)) for item in fittings):
                 return failed("NO_ROOM_FOR_FITTING", (unit.obstacle_id,))
         if any(mesh_gap(item.triangles, part.triangles, TOUCH_M) < TOUCH_M for item in fittings for part in placed):
             return failed("NO_ROOM_FOR_VALVE")

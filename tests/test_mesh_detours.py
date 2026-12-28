@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _solve, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _solve, _turned, at_its_end, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
-from src.pipe_fittings import FittingSizes
+from src.pipe_fittings import Fitting, FittingSizes
 
 R = 0.05
 
@@ -308,6 +308,26 @@ class SafeShiftTests(FittingCase):
         seeds = {"q1": _nodes_near(graph, "q1", walls[:1]), "q2": _nodes_near(graph, "q2", walls[1:])}
         for region in _regions(graph, seeds, others, 0.4, 0.025, set()):
             self.assertEqual(_solve((region, others, RepairPolicy(), 0.025, 0.6, frozenset()))[1].clashing_ids, region.clashing)
+
+
+class EquipmentEndTests(FittingCase):
+    unit = MeshObstacle("unit", box_mesh((-0.3, -0.09, -0.09), (0.13, 0.09, 0.09)))
+
+    def test_fitting_may_touch_equipment_only_near_the_end_in_it(self) -> None:
+        elbow = Fitting("elbow", (0.145, 0, 0), ((0.025, 0, 0), (0.145, 0.12, 0)), R, np.empty((0, 3, 3)))
+        for tip, clearance, allowed in (((0, 0, 0), 0.025, True), ((0, 0, 0), 0.01, False), ((0.145, 0.165, 0), 0.025, False)):
+            with self.subTest(tip=tip, clearance=clearance):  # the last end is near the elbow but not in the unit
+                self.assertIs(at_its_end(elbow, [tip], self.unit.triangles, clearance), allowed)
+
+    def test_search_uses_the_limit_of_the_final_check(self) -> None:
+        """That is the largest clearance of the settings, also while a smaller one is tried.  Here every elbow touches the unit too far from the end."""
+        network = line([(0, 0, 0), (1, 0, 0), (1, 3, 0)])
+        network = replace(network, links=(("unit", "p0"), *network.links))
+        block = MeshObstacle("block", box_mesh((0.3, -3, -3), (1.3, 1, 3)))
+        with patch("src.mesh_detours.at_its_end", side_effect=at_its_end) as asked:
+            repair, = self.solve(network, [self.unit, block], {"p0": ["block"], "e1": ["block"], "p1": ["block"]}, clearances_m=(0.025, 0.01))
+        self.assertEqual({call.args[3] for call in asked.call_args_list}, {0.025})
+        self.assertEqual((repair.status, repair.reasons, repair.blocked_by), ("NOT_CLEARED", ("NO_ROOM_FOR_FITTING",), ("unit",)))
 
 
 class NeighbourTests(FittingCase):

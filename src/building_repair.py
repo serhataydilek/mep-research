@@ -37,7 +37,7 @@ from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
     is_valve, uncertain_joints,
 )
-from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, end_reach, mesh_contacts, repair_network, tube_mesh
+from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, at_its_end, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 from .pipe_fittings import STRAIGHT_COSINE, read_sizes
 
@@ -892,10 +892,8 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
         if piece in fittings and fittings[piece].kind == "reducer":  # it sits between the pipe and the joined part
             return name in own[_repair_number(piece)]
         if piece in fittings and name in own[_repair_number(piece)]:
-            part = fittings[piece]
-            tips = [np.asarray(tip, float) for points, _ in repairs[_repair_number(piece)].new_pipes for tip in (points[0], points[-1])]
-            tips = [tip for tip in tips if np.linalg.norm(tip - part.centre) <= end_reach(part.radius_m, max(settings.clearances_m))]
-            return any((surface_distance(tip[None], others[name], 1.0)[0] < part.radius_m + 0.01) or inside_mesh(tip[None], others[name])[0] for tip in tips)
+            tips = [tip for points, _ in repairs[_repair_number(piece)].new_pipes for tip in (points[0], points[-1])]
+            return at_its_end(fittings[piece], tips, others[name], max(settings.clearances_m))
         if piece not in lines or name not in own[_repair_number(piece)]:
             return False
         before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[_repair_number(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
