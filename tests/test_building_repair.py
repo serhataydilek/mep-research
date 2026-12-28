@@ -807,9 +807,11 @@ class PublishedResultTests(unittest.TestCase):
         file = {"schema": "IFC4", "program": "Tool 1", "segments": 10, "segments_read": 9, "links": {"ports": 3, "geometry": 2}, "services": {"unknown": 1, "drain": 9}}
         payload = {"building": {"name": "House", "files": {"a.ifc": file, "b.ifc": {**file, "segments": 0, "segments_read": 0, "links": {}, "services": {}}}},
                    "summary": {"clashes_before": 7, "clashes_after": 2, "places": 4, "places_repaired": 3, "clashes_out_of_scope": 5, "clashes_of_unknown_service": 1}}
-        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 6 | not written |")
+        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 0 | 0 | 6 | not written |")
         payload["readback"] = {"ok": True, "clashes": 2, "new_parts": 9, "second_program": {"program": "web-ifc 1"}}
         self.assertTrue(table({"house": payload}).endswith("| 6 | 9 new parts, 2 clashes, also opened in web-ifc 1 |"))
+        moved = {**payload, "ducts": {"summary": {"clashes_before": 8, "clashes_after": 3}}, "readback": {**payload["readback"], "moved_ducts": 5, "duct_clashes": 3}}
+        self.assertTrue(table({"house": moved}).endswith("| 8 | 3 | 6 | 9 new parts, 2 clashes, 5 ducts changed, 3 duct clashes, also opened in web-ifc 1 |"))
         self.assertTrue(table({"house": {**payload, "readback": {**payload["readback"], "ok": False}}}).endswith("| check failed |"))
 
     def test_written_files_match_the_results(self) -> None:
@@ -818,7 +820,25 @@ class PublishedResultTests(unittest.TestCase):
                 answer = payload["readback"]
                 self.assertTrue(answer["ok"])
                 self.assertEqual(answer["clashes"], payload["summary"]["clashes_after"])
+                self.assertEqual(answer["duct_clashes"], payload["ducts"]["summary"]["clashes_after"])
+                self.assertEqual(answer["moved_ducts"], len({item["part_id"] for item in payload["ducts"]["moved"] + payload["ducts"]["adjusted"]}))
                 self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
+
+    def test_every_duct_clash_is_solved_or_explained(self) -> None:
+        clinic = self.payloads["medical_dental"]["ducts"]["summary"]
+        self.assertEqual(clinic["clashes_before"], 728)
+        self.assertLessEqual(clinic["clashes_after"], 60)
+        for name, payload in self.payloads.items():
+            with self.subTest(building=name):
+                ducts, policy = payload["ducts"], payload["ducts"]["policy"]
+                summary = ducts["summary"]
+                self.assertEqual(summary["clashes_before"], len(ducts["clashes"]))
+                left = [item for item in ducts["clashes"] if item["reason"]]
+                self.assertEqual(summary["clashes_after"], len(left))
+                self.assertTrue(all(item["explanation"].endswith(".") for item in left))
+                heights = [stretch[2] for item in ducts["moved"] for stretch in item["stretches"]]
+                self.assertLessEqual(max(map(abs, heights), default=0), policy["farthest_m"] + 1e-9)
+                self.assertNotIn("air", payload["summary"]["clashes_out_of_scope_by_service"])
 
     def test_summary_matches_the_listed_places(self) -> None:
         for name, payload in self.payloads.items():

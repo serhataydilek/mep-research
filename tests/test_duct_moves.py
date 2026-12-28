@@ -207,7 +207,7 @@ class DuctPageTests(unittest.TestCase):
         self.assertEqual(reach(np.concatenate(places["new"]))[1][2], 3.075)
         self.assertEqual([(item["clashes"], item["left"]) for item in places["runs"]], [(1, 0), (1, 1)])
         self.assertEqual([item["what"] for item in places["runs"]], ["a beam", "a column"])
-        self.assertIn("no free height", places["runs"][1]["why"][0])
+        self.assertIn("no free height", places["runs"][1]["why"][0][1])
 
 
 if __name__ == "__main__":

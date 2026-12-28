@@ -22,11 +22,15 @@ and is still treated as an obstacle.
 
 - **Connections:** taken from the file when it stores them, otherwise from the positions of the parts.
 - **Services:** taken from system and type names in English and German (`config/service_words.json`).
-  Pipes of unknown service are checked but never moved. Drains and ducts are not moved either; their
-  clashes are only counted.
+  Pipes of unknown service are checked but never moved. Drains are not moved either; their clashes are only counted.
 - **Connections to equipment:** a pipe that ends in a radiator, basin, tub or air handling unit of another file
   is joined to it and is not a clash. A line that comes out again on another side runs through it and is a clash.
 - **Valves:** a valve moves with its pipe and keeps its shape and its branch. Taps, meters and dampers stay.
+- **Ducts:** a run of ducts moves up or down, up to 0.6 m, as a whole or only for a stretch between two bends of at most
+  45°. Upright ducts get longer or shorter and flexible ones follow. Grilles, fans and other equipment stay where they
+  are. A duct never passes through a ceiling, slab or roof. Pipes are repaired first, and ducts respect their new places.
+  Every new shape is checked against all other parts, and a move that would cause a new clash is not made.
+- **Duct clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
 - **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
 - **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or
   another solid part, the program says that the design has to change.
@@ -42,7 +46,10 @@ and is still treated as an obstacle.
   small examples and prove little about real projects. No freely licensed building with pipes from
   MagiCAD, ArchiCAD, Trimble Nova or DDS-CAD was found; files from such a project are needed.
 - **Pipes with a socket** (Infra-Plumbing) are reported as not straight, because their width changes.
-- **Flexible ducts** and bent conduits are not understood as straight pieces.
+- **Flexible ducts** and bent conduits are not understood as straight pieces. A flexible duct can still follow its ends.
+- **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
+  walls do not stop a duct. Hangers, insulation, pressure loss and the height of the room have to be checked by hand.
+- **Duct clashes come from one building.** Only the clinic has ducts that cut into the structure or into other services.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
 - **Clinic numbers** count clashes with the structure and the ventilation file only, so that they stay
@@ -80,6 +87,10 @@ files are not changed. Files without repairs are copied.
   stored again. No pipe may end in the open. Every new part must have the place and width of the reported route, and a
   storey, type and system if the old pipe had one. No other part may be missing or moved. The answer is in
   `ifc_readback.json` beside the folder.
+- **Ducts:** a moved duct keeps its id. An upright duct gets a new length and a hose a new shape. Where a duct changes its
+  height, its longest piece keeps the id, the other pieces are new, and each change of height is one new fitting with
+  both bends. `MEP_Repair` says how far each part moved. Heights and lengths that are not true any more are removed.
+  The check compares every moved duct with the results, and counts the duct clashes of the written files again.
 - **Second program:** with `--web-ifc path/to/node_modules/web-ifc` the files are also opened in
   [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every file
   must open, and every new part must be at the same place there.

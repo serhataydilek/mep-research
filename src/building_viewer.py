@@ -58,10 +58,11 @@ def page_ducts(ducts: Mapping[str, Any], report: Report) -> dict[str, Any]:
     for number, clashes in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):
         spots = np.array([clash["position_m"] for clash in clashes])
         left = [clash for clash in clashes if clash["reason"]]
+        why = sorted(Counter(clash["explanation"] for clash in left).items(), key=lambda item: (-item[1], item[0]))
         moved = [height for name in (runs[number].parts if number >= 0 else ()) for height in heights.get(name, ()) if height]
         listed.append({
             "clashes": len(clashes), "left": len(left), "what": ", ".join(sorted({describe(clash["element_id"], report) for clash in clashes})),
-            "why": sorted({clash["explanation"] for clash in left}), "middle": (spots[np.argmin(np.linalg.norm(spots - np.median(spots, axis=0), axis=1))]).round(3).tolist(),
+            "why": [[count, text] for text, count in why[:2]], "more": sum(count for _, count in why[2:]), "middle": (spots[np.argmin(np.linalg.norm(spots - np.median(spots, axis=0), axis=1))]).round(3).tolist(),
             "view": round(float(np.clip(1.2 * np.linalg.norm(spots.max(axis=0) - spots.min(axis=0)), 5, 45)), 1), "moved_cm": [round(100 * min(moved), 1), round(100 * max(moved), 1)] if moved else None,
         })
     return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": listed, "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in ducts["clashes"]]}
