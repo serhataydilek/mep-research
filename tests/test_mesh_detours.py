@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _rebuild, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
 
 R = 0.05
@@ -387,6 +387,16 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
         for item in core:
             self.assertEqual(len(mesh_contacts(all_tubes(repair), item.triangles)), 0)
+
+    def test_clash_blocked_by_a_neighbouring_repair_says_so(self) -> None:
+        """The wide block needs more room on the pipe than the first repair left."""
+        block = MeshObstacle("block", box_mesh((5.55, -0.6, -0.6), (6.6, 0.6, 0.6)))
+        graph = _Graph(straight())
+        near = lambda x: min(range(len(graph.position)), key=lambda n: abs(graph.position[n][0] - x))
+        taken = set(range(near(4.5), near(5.5) + 1))
+        region, = _regions(graph, {"p": [near(6.0)]}, [*bodies(straight()), block], 0.4, 0.025, taken)
+        self.assertTrue(region.beside)
+        self.assertEqual(_rebuild((region, [], RepairPolicy(), 0.025, 0.5, frozenset())).reasons, ("BESIDE_ANOTHER_REPAIR",))
 
     def test_coarse_search_helps_a_thin_pipe_with_a_long_way_round(self) -> None:
         network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), 0.006)}, {}, ())

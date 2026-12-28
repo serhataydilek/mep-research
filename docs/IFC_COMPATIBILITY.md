@@ -7,10 +7,10 @@ on. All numbers come from `experiments/buildings/*/results.json`.
 | Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes of movable pipes before | After | Places repaired | Other clashes, only counted |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|
 | BimCraft plant room | BimCraft dev | IFC4 | 19 of 19 (100 %) | 35 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 |
-| DigitalHub | Autodesk Revit 2019 (DEU) | IFC4 | 1967 of 1967 (100 %) | 4106 stored, 16 from positions | 0 | 4 | 4 | 0 of 2 | 1 |
-| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 14 | 13 | 1 of 8 | 10 |
+| DigitalHub | Autodesk Revit 2019 (DEU) | IFC4 | 1967 of 1967 (100 %) | 4106 stored, 16 from positions | 0 | 4 | 2 | 1 of 2 | 1 |
+| Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 13 | 2 of 7 | 9 |
 | Infra-Plumbing scene | IFC manager for sketchup 5.6.0 | IFC4 | 0 of 24 (0 %) | 0 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 |
-| Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 281 | 99 | 89 of 140 | 934 |
+| Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 289 | 30 | 103 of 112 | 927 |
 <!-- end of table -->
 
 Pieces and links are counted in every file, so a pipe that two files share counts twice. Every piece that
@@ -23,6 +23,12 @@ and is still treated as an obstacle.
 - **Services:** taken from system and type names in English and German (`config/service_words.json`).
   Pipes of unknown service are checked but never moved. Drains and ducts are not moved either; their
   clashes are only counted.
+- **Connections to equipment:** a pipe that ends in a radiator, basin, tub or air handling unit of another file
+  is joined to it and is not a clash. A line that comes out again on another side runs through it and is a clash.
+- **Valves:** a valve moves with its pipe and keeps its shape and its branch. Taps, meters and dampers stay.
+- **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
+- **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or
+  another solid part, the program says that the design has to change.
 - **Uncertain joints:** parts that look joined although the file does not say so stay in place.
 - **Same pipes in two files:** counted once, and so are beams and columns. When two files hold two versions of one
   network, parts that lie along the other version are ignored, and the program says so.

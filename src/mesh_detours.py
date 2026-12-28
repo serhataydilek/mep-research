@@ -25,7 +25,7 @@ from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteRequest, 
 TUBE_SIDES = 12
 STEP_M = 0.05
 GAP_LIMIT_M = 0.1  # larger gaps are not measured
-HOPELESS = ("END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
+HOPELESS = ("BESIDE_ANOTHER_REPAIR", "END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
 PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
 
@@ -132,6 +132,7 @@ class _Region:
     # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
     inline: tuple[tuple[str, InlinePart, frozenset[Point] | None], ...] = ()
     fixed_ends: tuple[FixedEnd, ...] = ()
+    beside: bool = False  # an accepted repair took the rest of a pipe before it could be cut
     pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
 
 
@@ -437,7 +438,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
         group = reached(min(left))
         left -= group
         ends, fixed, fixed_ends = [], set(), []
-        possible = True
+        possible, beside = True, False
         for node in sorted(group):
             name = graph.owner[node]
             if cut_at.get(node):
@@ -447,7 +448,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 kept = (tuple(map(float, graph.position[node])), tuple(map(float, tip))) if np.linalg.norm(tip - graph.position[node]) > 1e-6 else ()
                 ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis))), segments[name][2], kept))
             elif node in cut_at:
-                possible = False
+                possible, beside = False, True
             elif node in fixed_at:
                 fixed |= fixed_at[node]
                 if node in graph.faces:
@@ -479,7 +480,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             fixed -= removed
             pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
                       for node in group for other, length in graph.neighbours[node] if other > node and other in group]
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), np.array(pieces).reshape(-1, 5)))
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, np.array(pieces).reshape(-1, 5)))
     return result
 
 
@@ -626,7 +627,7 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
     region, obstacles, policy, clearance, margin, ground = job
     failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
     if not region.ends:
-        return failed("FIXED_PART_AT_CLASH")
+        return failed("BESIDE_ANOTHER_REPAIR" if region.beside else "FIXED_PART_AT_CLASH")
     if len(region.ends) == 1:
         return failed("SINGLE_END")
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)

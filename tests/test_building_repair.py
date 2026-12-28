@@ -17,7 +17,7 @@ import numpy as np
 
 from src import building_repair
 from src.building_repair import (
-    RESULTS, Settings, default_output, describe, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
+    REASONS, RESULTS, Settings, _off_line, default_output, describe, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
@@ -128,7 +128,7 @@ class InspectBuildingTests(BuildingTestCase):
         footing, = [item[2] for item in report.elements.values() if item[0] == "IfcFooting"]
         self.assertEqual(surface_clashes({"valve": new}, {"footing": footing}), {})
 
-    def test_moved_valve_that_hits_something_would_be_counted(self) -> None:
+    def test_moved_valve_that_hits_something_is_withdrawn(self) -> None:
         """The final measurement looks at the valve itself, not only at the pipe through it."""
         self.valve_in_a_footing()
         report = self.inspect()
@@ -136,7 +136,8 @@ class InspectBuildingTests(BuildingTestCase):
         original = building_repair.repair_network
         with mock.patch.object(building_repair, "repair_network", lambda *args, **options: [place(item) for item in original(*args, **options)]):
             summary = repair_building(report, jobs=1)["summary"]
-        self.assertEqual((summary["new_pipe_clashes"], summary["clashes_after"]), (1, 1))
+        self.assertEqual([summary[key] for key in ("repairs_withdrawn", "places_repaired", "new_pipe_clashes")], [1, 0, 0])
+        self.assertEqual(summary["clashes_after"], summary["clashes_before"])
 
     def test_stopped_building_is_not_repaired(self) -> None:
         self.building(beam_x=5000.0)
@@ -397,6 +398,17 @@ class ReviewTests(BuildingTestCase):
         found = find_clashes(self.inspect())
         self.assertEqual((len(found.clashes), found.connections), (2, frozenset()))
 
+    def test_riser_that_grazes_connected_equipment_is_a_clash_of_its_own(self) -> None:
+        """The riser beside the unit cuts into its casing, but the pipe that enters the unit stays a connection."""
+        pipes, second = Model(), Model()
+        inner = pipes.pipe("Pipe Types:Cold Water:1", (0.1, 0, 0), 1.0)
+        elbow = pipes.bar("IfcPipeFitting", "Elbow", (-0.06, 0, 0), (1.0, 0.0, 0.0), 0.16, 0.2)
+        riser = pipes.add("IfcPipeSegment", "Pipe Types:Cold Water:2", (0, 0, 0.1), pipes.file.createIfcCircleProfileDef("AREA", None, None, 0.05), (0.0, 0.0, 1.0), 2.0)
+        second.bar("IfcSanitaryTerminal", "Bath tub", (0.04, 0, 0), (1.0, 0.0, 0.0), 2.0, 0.6)
+        self.files(pipes=pipes, second=second)
+        found = find_clashes(self.inspect())
+        self.assertEqual(({piece for piece, _ in found.clashes}, {piece for piece, _ in found.connections}), ({riser.GlobalId}, {inner.GlobalId, elbow.GlobalId}))
+
     def test_pipe_that_ends_in_a_lamp_is_a_clash(self) -> None:
         pipes, second = Model(), Model()
         pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 2.0)
@@ -421,11 +433,32 @@ class ReviewTests(BuildingTestCase):
         wrong = lambda *args, **options: [replace(item, new_pipes=((((0.5, 0, 0), (3.5, 0, 0)), 0.05),)) for item in original(*args, **options)]
         with mock.patch.object(building_repair, "repair_network", wrong):
             result = repair_building(report, jobs=1)
-        self.assertEqual((result["summary"]["places_repaired"], result["summary"]["new_pipe_clashes"]), (0, 1))
-        self.assertEqual((result["places"][0]["status"], result["places"][0]["reasons"]), ("PARTLY_CLEARED", ["NEW_CLASH"]))
+        summary, place = result["summary"], result["places"][0]
+        self.assertEqual((summary["places_repaired"], summary["new_pipe_clashes"], summary["clashes_after"]), (0, 0, summary["clashes_before"]))
+        self.assertEqual((place["status"], place["reasons"], place["new_pipes"], place["kept_pipes"], place["removed_ids"]), ("NOT_CLEARED", ["NEW_CLASH"], [], [], []))
+        self.assertEqual(place["clearance_m"], None)
         self.assertIn("clash", result["places"][0]["explanation"])
 
-    def test_moved_valve_that_cuts_its_own_pipe_is_counted(self) -> None:
+    def test_repairs_of_one_pipe_are_withdrawn_together(self) -> None:
+        """Two repairs cut the same pipe.  Without the first, the pieces it kept would be missing."""
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 12.0)
+        structure.beam(3)
+        structure.beam(9)
+        self.files(pipes=pipes, structure=structure)
+        report, original = self.inspect(), building_repair.repair_network
+        self.assertEqual(repair_building(report, jobs=1)["summary"]["places_repaired"], 2)
+        for bad in (0, 1):
+            def wrong(*args, **options):
+                repairs = original(*args, **options)
+                points = ((repairs[bad].spots[0][0] - 1, 0, 0), (repairs[bad].spots[0][0] + 1, 0, 0))
+                repairs[bad] = replace(repairs[bad], new_pipes=((points, 0.05),))
+                return repairs
+            with self.subTest(bad=bad), mock.patch.object(building_repair, "repair_network", wrong):
+                summary = repair_building(report, jobs=1)["summary"]
+                self.assertEqual((summary["places_repaired"], summary["new_pipe_clashes"], summary["clashes_after"]), (0, 0, 2))
+
+    def test_moved_valve_that_cuts_its_own_pipe_is_noticed(self) -> None:
         self.valve_in_a_footing()
         report, original = self.inspect(), building_repair.repair_network
         def wrong(*args, **options):
@@ -434,8 +467,8 @@ class ReviewTests(BuildingTestCase):
             far = box_mesh(np.subtract(corner, 0.07), np.add(corner, 0.07))
             return [replace(repair, placed_parts=(replace(repair.placed_parts[0], triangles=far),))]
         with mock.patch.object(building_repair, "repair_network", wrong):
-            summary = repair_building(report, jobs=1)["summary"]
-        self.assertEqual((summary["new_pipe_clashes"] > 0, summary["places_repaired"]), (True, 0))
+            result = repair_building(report, jobs=1)
+        self.assertEqual((result["summary"]["places_repaired"], result["summary"]["valves_moved"], result["places"][0]["reasons"]), (0, 0, ["NEW_CLASH"]))
 
     def test_open_sheet_has_no_inside(self) -> None:
         """Ground is often drawn as one surface without a bottom."""
@@ -525,7 +558,7 @@ class ExplanationTests(unittest.TestCase):
 
     def test_every_reason_has_its_own_sentence(self) -> None:
         names = ("END_BLOCKED", "SEARCH_LIMIT", "NO_PATH_IN_REGION", "CLASH", "CLEARANCE", "NO_ROOM_FOR_VALVE", "VALVE_SIZE", "VALVE_IN_LOOP", "LEAVES_THE_GROUND", "NEW_CLASH", "NO_ROOM_FOR_TEE",
-                 "UNCERTAIN_JOINT", "FITTING_ON_A_FIXED_PART", "FIXED_PART_AT_CLASH", "SINGLE_END", "LONGER_IN_WALL", "LONG_CROSSING", "BEND_INSIDE_WALL", "PORT_STUB_BLOCKED")
+                 "UNCERTAIN_JOINT", "FITTING_ON_A_FIXED_PART", "FIXED_PART_AT_CLASH", "BESIDE_ANOTHER_REPAIR", "SINGLE_END", "LONGER_IN_WALL", "LONG_CROSSING", "BEND_INSIDE_WALL", "PORT_STUB_BLOCKED")
         for name in names:
             with self.subTest(name=name):
                 self.assertNotIn("_", self.why(name))
@@ -720,6 +753,34 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual(summary["clashes_before"], sum(len(place["original_clashes"]) for place in places))
                 self.assertEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED"))
                 self.assertFalse([item for item in payload["findings"] if item["level"] == "stop"])
+
+    def test_every_place_is_repaired_or_explained(self) -> None:
+        """Stage 2 is done when no place is left without a repair or a reason that a person can act on."""
+        for name, payload in self.payloads.items():
+            for place in payload["places"]:
+                with self.subTest(building=name, place=place["place_id"]):
+                    if place["status"] == "CLEARED":
+                        self.assertEqual((place["reasons"], place["design_fault"], place["explanation"]), ([], None, ""))
+                        continue
+                    self.assertTrue(place["reasons"])
+                    self.assertLessEqual({word for reason in place["reasons"] for word in reason.removeprefix("BRANCH_").split("+")}, set(REASONS))
+                    self.assertTrue(place["explanation"].endswith("."))
+                    if place["design_fault"]:
+                        self.assertIn("design has to change", place["explanation"])
+            self.assertEqual(payload["summary"]["places_with_design_fault"], sum(place["design_fault"] is not None for place in payload["places"]))
+            self.assertEqual(payload["summary"]["valves_moved"], sum(len(place["moved_parts"]) for place in payload["places"]))
+
+    def test_moved_valves_keep_their_shape_and_sit_on_a_new_pipe(self) -> None:
+        for name, payload in self.payloads.items():
+            for place in payload["places"]:
+                for part in place["moved_parts"]:
+                    with self.subTest(building=name, part=part["part_id"]):
+                        matrix = np.array(part["matrix"])
+                        np.testing.assert_allclose(matrix[:, :3] @ matrix[:, :3].T, np.eye(3), atol=1e-4)
+                        self.assertAlmostEqual(float(np.linalg.det(matrix[:, :3])), 1.0, places=3)
+                        for end in (part["start_m"], part["end_m"]):
+                            gaps = [_off_line(np.array(end), *leg) for pipe in place["new_pipes"] for leg in zip(pipe["points_m"], pipe["points_m"][1:])]
+                            self.assertLess(min(gaps), 0.002)
 
     def test_repaired_places_are_clash_free_and_continuous(self) -> None:
         for name, payload in self.payloads.items():

@@ -80,6 +80,8 @@
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 0,
   "places_partly_repaired": 0,
-  "places_repaired": 0
+  "places_repaired": 0,
+  "places_with_design_fault": 0,
+  "valves_moved": 0
  }
 }

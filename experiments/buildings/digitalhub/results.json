@@ -76,7 +76,7 @@
   {
    "code": "UNCERTAIN_JOINTS",
    "level": "info",
-   "text": "At 10 places parts look joined, but the files do not say so. These parts stay in place."
+   "text": "At 9 places parts look joined, but the files do not say so. These parts stay in place."
   },
   {
    "code": "LINKS_FROM_GEOMETRY",
@@ -86,12 +86,236 @@
  ],
  "places": [
   {
+   "blocked_by": [],
+   "clashing_ids": [
+    "2hMjjbZvP4CAN9xX2G5F3w"
+   ],
+   "clearance_m": 0.01,
+   "design_fault": null,
+   "explanation": "",
+   "kept_pipes": [
+    {
+     "points_m": [
+      [
+       56.25151,
+       15.97641,
+       -0.12001
+      ],
+      [
+       57.29552,
+       15.97641,
+       -0.12001
+      ]
+     ],
+     "radius_m": 0.009
+    }
+   ],
+   "minimum_gap_m": 0.0015,
+   "moved_parts": [],
+   "new_pipes": [
+    {
+     "points_m": [
+      [
+       50.24595,
+       15.87753,
+       0.1
+      ],
+      [
+       50.24595,
+       15.87753,
+       -0.42001
+      ],
+      [
+       56.21351,
+       15.87753,
+       -0.42001
+      ],
+      [
+       56.21351,
+       15.97641,
+       -0.42001
+      ],
+      [
+       56.21351,
+       15.97641,
+       -0.12001
+      ],
+      [
+       56.25151,
+       15.97641,
+       -0.12001
+      ]
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "points_m": [
+      [
+       50.55395,
+       15.50753,
+       0.0723
+      ],
+      [
+       50.55395,
+       15.50753,
+       0.0423
+      ],
+      [
+       50.20695,
+       15.50753,
+       0.0423
+      ],
+      [
+       50.20695,
+       15.50753,
+       0.076
+      ],
+      [
+       50.20695,
+       15.87753,
+       0.076
+      ],
+      [
+       50.23695,
+       15.87753,
+       0.076
+      ],
+      [
+       50.24595,
+       15.87753,
+       0.076
+      ]
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "points_m": [
+      [
+       50.55395,
+       18.30753,
+       0.0723
+      ],
+      [
+       50.55395,
+       18.30753,
+       0.0423
+      ],
+      [
+       50.28495,
+       18.30753,
+       0.0423
+      ],
+      [
+       50.28495,
+       18.30753,
+       0.076
+      ],
+      [
+       50.28495,
+       15.87753,
+       0.076
+      ],
+      [
+       50.25495,
+       15.87753,
+       0.076
+      ],
+      [
+       50.24595,
+       15.87753,
+       0.076
+      ]
+     ],
+     "radius_m": 0.005
+    }
+   ],
+   "original_clashes": [
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "37fQjlRFnBxAG9S0ji8DW_",
+     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
+     "position_m": [
+      50.679,
+      16.494,
+      -0.12
+     ]
+    },
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "37fQjlRFnBxAG9S0ji8DWm",
+     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
+     "position_m": [
+      50.679,
+      16.838,
+      -0.12
+     ]
+    }
+   ],
+   "penetrations": [
+    {
+     "class": "IfcSlab",
+     "element_id": "3LJODRGPbDdfXHXShFLAnr",
+     "length_m": 0.1436
+    },
+    {
+     "class": "IfcSlab",
+     "element_id": "3LJODRGPbDdfXHXShFL8tL",
+     "length_m": 0.213
+    },
+    {
+     "class": "IfcWall",
+     "element_id": "0N58olkxr7Mww1RX8p2dt_",
+     "length_m": 0.1487
+    },
+    {
+     "class": "IfcWall",
+     "element_id": "0N58olkxr7Mww1RX8p2dt_",
+     "length_m": 0.1445
+    }
+   ],
+   "place_id": 0,
+   "reasons": [],
+   "removed_ids": [
+    "0KDl_Pd9bF6RK3eO7wIX_m",
+    "0KDl_Pd9bF6RK3eO7wIX_u",
+    "0KDl_Pd9bF6RK3eO7wIY2w",
+    "0KDl_Pd9bF6RK3eO7wIY3W",
+    "0KDl_Pd9bF6RK3eO7wIY5D",
+    "0vkf5AvWL7NuEeI4Yo4U1j",
+    "0vkf5AvWL7NuEeI4Yo4U2y",
+    "1PO8_6BBT97gCnBagBct3$",
+    "1PO8_6BBT97gCnBagBct3F",
+    "1PO8_6BBT97gCnBagBct3n",
+    "1_iL4uYlj8i8E82DrFR2I5",
+    "1_iL4uYlj8i8E82DrFR2Ia",
+    "1_iL4uYlj8i8E82DrFR2Id",
+    "2hMjjbZvP4CAN9xX2G5F23",
+    "2hMjjbZvP4CAN9xX2G5F2B",
+    "2hMjjbZvP4CAN9xX2G5F3$",
+    "2hMjjbZvP4CAN9xX2G5F3w",
+    "2hMjjbZvP4CAN9xX2G5F3x",
+    "2hMjjbZvP4CAN9xX2G5F8Z",
+    "2hMjjbZvP4CAN9xX2G5F8h",
+    "2hMjjbZvP4CAN9xX2G5FA0",
+    "2hMjjbZvP4CAN9xX2G5FA8",
+    "2hMjjbZvP4CAN9xX2G5FBu"
+   ],
+   "services": [
+    "H_VL"
+   ],
+   "status": "CLEARED"
+  },
+  {
+   "blocked_by": [],
    "clashing_ids": [
     "0WErJv5cj6NB5b$ofJagDu"
    ],
    "clearance_m": null,
+   "design_fault": null,
+   "explanation": "No way round was found near the pipe within the limits of the search.",
    "kept_pipes": [],
    "minimum_gap_m": null,
+   "moved_parts": [],
    "new_pipes": [],
    "original_clashes": [
     {
@@ -116,50 +340,9 @@
     }
    ],
    "penetrations": [],
-   "place_id": 0,
-   "reasons": [
-    "END_BLOCKED"
-   ],
-   "removed_ids": [],
-   "services": [
-    "H_VL"
-   ],
-   "status": "NOT_CLEARED"
-  },
-  {
-   "clashing_ids": [
-    "2hMjjbZvP4CAN9xX2G5F3w"
-   ],
-   "clearance_m": null,
-   "kept_pipes": [],
-   "minimum_gap_m": null,
-   "new_pipes": [],
-   "original_clashes": [
-    {
-     "class": "IfcFlowTerminal",
-     "element_id": "37fQjlRFnBxAG9S0ji8DW_",
-     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
-     "position_m": [
-      50.679,
-      16.494,
-      -0.12
-     ]
-    },
-    {
-     "class": "IfcFlowTerminal",
-     "element_id": "37fQjlRFnBxAG9S0ji8DWm",
-     "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
-     "position_m": [
-      50.679,
-      16.838,
-      -0.12
-     ]
-    }
-   ],
-   "penetrations": [],
    "place_id": 1,
    "reasons": [
-    "END_BLOCKED"
+    "SEARCH_LIMIT"
    ],
    "removed_ids": [],
    "services": [
@@ -200,7 +383,7 @@
  },
  "schema_version": 2,
  "summary": {
-  "clashes_after": 4,
+  "clashes_after": 2,
   "clashes_before": 4,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 1,
@@ -208,11 +391,13 @@
    "drain": 1
   },
   "equipment_connections": 2,
-  "movable_parts": 2016,
+  "movable_parts": 2105,
   "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 2,
   "places_partly_repaired": 0,
-  "places_repaired": 0
+  "places_repaired": 1,
+  "places_with_design_fault": 0,
+  "valves_moved": 0
  }
 }

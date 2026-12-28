@@ -576,7 +576,8 @@ def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool
 def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set[str]]) -> set[Pair]:
     """Pipes and fittings of a line that ends in equipment or a fixture of another file.
 
-    The joined parts of a line that touch the same equipment are taken together.  One of them must end
+    A pipe that cuts into the equipment with both ends outside is a clash of its own.
+    The other joined parts of a line that touch the same equipment are taken together.  One of them must end
     inside it, and the line may come out at one place only; else it runs through and is a clash.
     """
     touching: dict[str, set[str]] = defaultdict(set)
@@ -587,6 +588,7 @@ def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set
     result: set[Pair] = set()
     for name, left in touching.items():
         mesh = report.elements[name][2]
+        left = {piece for piece in left if not (axis := report.straights.get(piece)) or inside_mesh(np.array([axis.start, axis.end], dtype=float), mesh).any()}
         while left:
             line, stack = set(), [min(left)]
             while stack:
@@ -670,10 +672,11 @@ REASONS = {
     "NO_ROOM_FOR_TEE": "The new route has no room for the branch", "NO_ROOM_FOR_VALVE": "The new route has no straight piece with room for the valve",
     "VALVE_SIZE": "The valve does not fit the size of the new pipe", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
     "UNCERTAIN_JOINT": "It is not certain what the pipe is joined to, so it was not moved", "FITTING_ON_A_FIXED_PART": "The fitting is held by a part that stays",
-    "FIXED_PART_AT_CLASH": "The clash lies next to another repair or to a part that stays", "SINGLE_END": "The other end of the pipe is open, so its place is not known",
+    "FIXED_PART_AT_CLASH": "The clash lies at a part that stays",
+    "BESIDE_ANOTHER_REPAIR": "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand", "SINGLE_END": "The other end of the pipe is open, so its place is not known",
     "LONGER_IN_WALL": "The only way found runs too far inside a wall, a slab or the part the pipe belongs to", "LONG_CROSSING": "The only way found runs too far inside a wall or slab",
     "BEND_INSIDE_WALL": "The only way found has a bend inside a wall",
-    "LEAVES_THE_GROUND": "The only way found comes out of the ground or body that the pipe runs in", "NEW_CLASH": "The final check found a new clash{by}",
+    "LEAVES_THE_GROUND": "The only way found comes out of the ground or body that the pipe runs in", "NEW_CLASH": "The only repair found made a new clash{by}, so it was withdrawn",
     "PORT_AXIS": "The pipe cannot leave its joint in a straight line",
 }
 
@@ -827,6 +830,67 @@ def _length_at(pipe: PipeLine, mesh: np.ndarray) -> tuple[float, bool]:
     return float(touching.sum()) * 0.01, len(free) > 0 and not touching[free[0]:free[-1] + 1].any()
 
 
+@dataclass(frozen=True)
+class _Measured:
+    """The repaired building, measured again."""
+
+    new: dict[str, np.ndarray]  # bodies of the new parts, named "number of the repair/new/..."
+    removed: set[str]
+    others: dict[str, np.ndarray]
+    allowed: Callable[[str, str], bool]
+    wrong: dict[int, set[str]]  # repairs that clash, with what they cut into
+    clashes: int  # new parts that cut into the building
+    crossing: int  # new parts of different repairs that cut into each other
+
+
+def _repair_number(piece: str) -> int:
+    return int(piece.split("/")[0])
+
+
+def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements: Mapping[str, Element], links: Sequence[Pair]) -> _Measured:
+    settings = report.settings
+    penetrable = lambda item: item[0].startswith(settings.penetrable)
+    new = {f"{n}/new/{k}": tube_mesh(*pipe) for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
+    new |= {f"{n}/new/{part.part_id}": part.triangles for n, item in enumerate(repairs) for part in item.placed_parts}
+    removed = {name for item in repairs for name in item.removed_ids}
+    others = {name: item[2] for name, item in elements.items() if name not in removed and not penetrable(item)}
+    joined_to = _neighbours(links)
+    own = [_joined_parts(item.removed_ids, joined_to, found) for item in repairs]
+    # A pipe that ran inside the ground and still does, without cutting its surface, does not clash with it.
+    in_ground = {(piece, name) for name in found.network.ground & set(others) for piece in new
+                 if (old := [report.straights[part] for part in repairs[_repair_number(piece)].removed_ids if part in report.straights])
+                 and inside_mesh(np.array([point for item in old for point in (item.start, item.end)]), others[name]).all() and not len(mesh_contacts(new[piece], others[name]))}
+    lines = {f"{n}/new/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
+
+    def allowed(piece: str, name: str) -> bool:
+        """A new pipe may touch what it is joined to, but only at its end."""
+        if (piece, name) in in_ground:
+            return True
+        if piece not in lines or name not in own[_repair_number(piece)]:
+            return False
+        before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[_repair_number(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
+        length, at_ends = _length_at(lines[piece], others[name])
+        return at_ends and length <= max(before + 0.05, 2 * (lines[piece][1] + max(settings.clearances_m)) + 0.02)
+
+    new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if not allowed(*pair)}
+    for n, item in enumerate(repairs):
+        # A valve must also keep off the pipes of its own repair, except the straight piece that runs through it.
+        for part in item.placed_parts:
+            middle = np.add(part.start, part.end) / 2
+            for k, (points, radius) in enumerate((*item.new_pipes, *item.kept_pipes)):
+                for ends in zip(points, points[1:]):
+                    if _off_line(middle, *ends) > 0.001 and len(cut := mesh_contacts(part.triangles, tube_mesh(ends, radius))):
+                        new_clashes[f"{n}/new/{part.part_id}", f"{n}/own/{k}"] = cut[0].tolist()
+    ids = sorted(new)
+    crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
+    wrong: dict[int, set[str]] = {_repair_number(piece): set() for piece, _ in new_clashes}
+    for piece, name in new_clashes:
+        wrong[_repair_number(piece)].add(name)
+    for one, two in crossing:  # of two repairs that touch, the first stays
+        wrong.setdefault(max(_repair_number(one), _repair_number(two)), set())
+    return _Measured(new, removed, others, allowed, wrong, len(new_clashes), len(crossing))
+
+
 def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     """Repair every clash that can be repaired and measure the whole result again."""
     if report.stopped:
@@ -848,48 +912,13 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     repairs += [Repair("NOT_CLEARED", frozenset({name}), reasons=("UNCERTAIN_JOINT" if name in unsure else "FITTING_ON_A_FIXED_PART",)) for name in sorted(set(clashes) & found.stuck)]
 
     # Everything is measured again as closed tubes with the same surface test as the original parts.
-    new = {f"{n}/new/{k}": tube_mesh(*pipe) for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
-    new |= {f"{n}/new/{part.part_id}": part.triangles for n, item in enumerate(repairs) for part in item.placed_parts}
+    # A repair that clashes here is withdrawn, with all others that cut the same pipes, and the rest is measured again.
+    while wrong := (measured := _measure(repairs, report, found, elements, links)).wrong:
+        lost = {name for n in wrong for name in repairs[n].removed_ids}
+        repairs = [Repair("NOT_CLEARED", item.clashing_ids, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong.get(n, set()) & set(elements))), spots=item.spots)
+                   if n in wrong or item.removed_ids & lost else item for n, item in enumerate(repairs)]
+    new, removed, others, allowed, of = measured.new, measured.removed, measured.others, measured.allowed, _repair_number
     leftovers = {f"{n}/kept/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.kept_pipes)}
-    removed = {name for item in repairs for name in item.removed_ids}
-    others = {name: item[2] for name, item in elements.items() if name not in removed and not penetrable(item)}
-    joined_to = _neighbours(links)
-    own = [_joined_parts(item.removed_ids, joined_to, found) for item in repairs]
-    of = lambda piece: int(piece.split("/")[0])
-    # A pipe that ran inside the ground and still does, without cutting its surface, does not clash with it.
-    in_ground = {(piece, name) for name in found.network.ground & set(others) for piece in new
-                 if (old := [report.straights[part] for part in repairs[of(piece)].removed_ids if part in report.straights])
-                 and inside_mesh(np.array([point for item in old for point in (item.start, item.end)]), others[name]).all() and not len(mesh_contacts(new[piece], others[name]))}
-    lines = {f"{n}/new/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
-
-    def allowed(piece: str, name: str) -> bool:
-        """A new pipe may touch what it is joined to, but only at its end."""
-        if (piece, name) in in_ground:
-            return True
-        if piece not in lines or name not in own[of(piece)]:
-            return False
-        before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[of(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
-        length, at_ends = _length_at(lines[piece], others[name])
-        return at_ends and length <= max(before + 0.05, 2 * (lines[piece][1] + max(settings.clearances_m)) + 0.02)
-
-    new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if not allowed(*pair)}
-    for n, item in enumerate(repairs):
-        # A valve must also keep off the pipes of its own repair, except the straight piece that runs through it.
-        for part in item.placed_parts:
-            middle = np.add(part.start, part.end) / 2
-            for k, (points, radius) in enumerate((*item.new_pipes, *item.kept_pipes)):
-                for ends in zip(points, points[1:]):
-                    if _off_line(middle, *ends) > 0.001 and len(cut := mesh_contacts(part.triangles, tube_mesh(ends, radius))):
-                        new_clashes[f"{n}/new/{part.part_id}", f"{n}/own/{k}"] = cut[0].tolist()
-    ids = sorted(new)
-    crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
-    # The final measurement decides: what clashes here is never reported as repaired.
-    wrong: dict[int, set[str]] = defaultdict(set)
-    for one, two in [*new_clashes, *crossing]:
-        wrong[of(one)].add(two)
-        if two in new:
-            wrong[of(two)].add(one)
-    repairs = [replace(item, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong[n] & set(elements)))) if n in wrong else item for n, item in enumerate(repairs)]
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)
     for name, mesh in {**new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}.items():
         by_file[report.file_of[min(repairs[int(name.split("/")[0])].removed_ids)]][name] = mesh
@@ -921,8 +950,8 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "places_with_design_fault": sum(place["design_fault"] is not None for place in places),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
-            "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": len(new_clashes), "equipment_connections": len(found.connections),
-            "new_pipe_to_new_pipe_clashes": len(crossing), "clashes_of_unknown_service": len(found.unknown_service),
+            "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
+            "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },
         "places": [{"place_id": n, **place} for n, place in enumerate(places)],
