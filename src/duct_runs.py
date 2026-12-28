@@ -603,22 +603,22 @@ class Heights:
         return "NO_FREE_HEIGHT", tuple(name for name in in_way[:2] if (blocked[name] >= 1).any())
 
     def moves(self, chosen: np.ndarray) -> Moves:
-        """The chosen heights as stretches and offsets."""
+        """The chosen heights as stretches and offsets, rounded as they are stored, so that the stored result is the one that is checked."""
         height_of = self.shifts[chosen].round(6) + 0.0
         offsets, stretches = [], {}
         for zone in self.zones:
             low, high = float(height_of[zone.first]), float(height_of[zone.second])
             if low != high:
                 length, angle = offset_size(high - low, _depth(self.report.straights[zone.part]))
-                offsets.append(Offset(zone.part, (zone.start + zone.end - length) / 2, length, low, high, angle))
+                offsets.append(Offset(zone.part, round((zone.start + zone.end - length) / 2, 5), round(length, 5), low, high, float(np.radians(round(float(np.degrees(angle)), 5)))))
         for part, cells in self.holder.items():
             joined: list[Stretch] = []
             for cell in (self.cells[index] for index in cells):
-                height = float(height_of[cell.node])
+                height, start, end = float(height_of[cell.node]), round(cell.start, 5), round(cell.end, 5)
                 if joined and joined[-1].height_m == height:
-                    joined[-1] = Stretch(joined[-1].start_m, cell.end, height)
+                    joined[-1] = Stretch(joined[-1].start_m, end, height)
                 else:
-                    joined.append(Stretch(cell.start, cell.end, height))
+                    joined.append(Stretch(start, end, height))
             if any(stretch.height_m for stretch in joined):
                 stretches[part] = tuple(joined)
         return Moves(stretches, tuple(offsets))

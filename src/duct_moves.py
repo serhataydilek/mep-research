@@ -52,7 +52,7 @@ def offset_line(line: Straight, offset: Offset) -> np.ndarray:
     turn = np.linspace(0, offset.angle, BEND_STEPS + 1)
     bend = depth * np.stack([np.sin(turn), 1 - np.cos(turn)], axis=1)
     points = np.concatenate([bend, np.array([offset.length_m, rise]) - bend[::-1]])
-    if np.linalg.norm(points[BEND_STEPS] - points[BEND_STEPS + 1]) < 1e-6:  # nothing straight between the bends
+    if np.linalg.norm(points[BEND_STEPS] - points[BEND_STEPS + 1]) < 1e-4:  # nothing straight between the bends, up to rounding
         points = np.delete(points, BEND_STEPS, axis=0)
     points[:, 1] = offset.from_m + np.sign(offset.to_m - offset.from_m) * points[:, 1]
     return np.array(line.start) + (offset.start_m + points[:, :1]) * along + points[:, 1:] * np.array([0, 0, 1])

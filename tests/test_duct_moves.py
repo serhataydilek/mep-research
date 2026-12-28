@@ -4,9 +4,10 @@ import unittest
 import numpy as np
 
 from src.building_repair import surface_clashes
-from src.duct_moves import follow, move_ducts, moves_from, new_clashes, repair_ducts, with_new_pipes
+from src.duct_moves import follow, move_ducts, moves_from, new_clashes, offset_mesh, repair_ducts, with_new_pipes
 from src.building_viewer import page_ducts
 from src.duct_runs import Moves, Offset, Stretch, offset_size, read_runs
+from src.ifc_network import Straight
 from src.mesh_detours import box_mesh
 from tests.test_duct_runs import Ducts
 
@@ -191,6 +192,30 @@ class RepairDuctsTests(unittest.TestCase):
         for ducts in (Ducts(), Ducts().between_risers()):
             result = self.repair(ducts)
             self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["offsets"], result["clashes"]), (0, [], [], []))
+
+
+class StoredResultTests(unittest.TestCase):
+    def test_offsets_of_every_height_keep_their_shape_when_they_are_stored(self) -> None:
+        for depth in (0.1, 0.15, 0.25, 0.3, 0.45, 0.5, 0.6):
+            line = Straight((0.0, 0.0, 3.0), (6.0, 0.0, 3.0), "rectangular", 0.5, depth, "solid")
+            for step in range(1, 25):
+                for sign in (-1, 1):
+                    rise = sign * step * 0.025
+                    length, angle = offset_size(rise, depth)
+                    stored = {"moved": [], "offsets": [{"part_id": "level", "start_m": 1.0, "length_m": round(length, 5), "from_m": 0.0, "to_m": rise, "angle_deg": round(float(np.degrees(angle)), 5)}]}
+                    mesh = offset_mesh(line, moves_from(stored).offsets[0])
+                    with self.subTest(depth=depth, rise=rise):
+                        low, high = reach(mesh)
+                        np.testing.assert_allclose([low, high], [[1.0, -0.25, 3 - depth / 2 + min(rise, 0)], [1 + length, 0.25, 3 + depth / 2 + max(rise, 0)]], atol=0.0002)
+                        self.assertAlmostEqual(volume(mesh), volume(offset_mesh(line, Offset("level", 1.0, length, 0.0, rise, angle))), places=4)
+
+    def test_what_was_checked_is_what_is_stored(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("grille", "IfcFlowTerminal", (1, -0.1, 2.7), (1.2, 0.1, 2.85), "air")
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
+        result = move_ducts(ducts.report, {("level", "beam")}, jobs=1)
+        self.assertTrue(result.moves.offsets)
+        self.assertEqual(moves_from(json.loads(json.dumps(repair_ducts(ducts.report, [], jobs=1)))), result.moves)
 
 
 class NothingIsTornOffTests(unittest.TestCase):

@@ -242,7 +242,7 @@ class OffsetTests(HeightCase):
         self.assertEqual((offset.part, offset.from_m, offset.to_m), ("level", 0.0, -0.075))
         self.assertGreater(offset.start_m + 0.15, 1.15)  # behind the grille
         self.assertLess(offset.start_m + offset.length_m + 0.15, 5 - 0.025)  # and in front of the beam
-        self.assertAlmostEqual(offset.length_m, offset_size(0.075, 0.3)[0])
+        self.assertAlmostEqual(offset.length_m, offset_size(0.075, 0.3)[0], places=5)
 
     def test_no_offset_where_the_duct_is_too_short(self) -> None:
         self.assertEqual(self.heights(self.held(beam_at=1.35), {("level", "beam")}), {})
