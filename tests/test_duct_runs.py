@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from src.building_repair import Report, Settings
-from src.duct_runs import RunEnd, read_runs
+from src.duct_runs import RunEnd, RunPolicy, blocked_shifts, choose_heights, offset_size, read_runs
 from src.ifc_network import Link, Straight
 from src.mesh_detours import box_mesh
 
@@ -105,6 +105,168 @@ class ReadRunsTests(unittest.TestCase):
         ducts.duct("a", (0, 0, 3), (2, 0, 3))
         ducts.duct("b", (0, 2, 3), (2, 2, 3))
         self.assertEqual([(run.parts, run.ends) for run in read_runs(ducts.report)], [({"a"}, ()), ({"b"}, ())])
+
+
+class BlockedShiftTests(unittest.TestCase):
+    def shifts(self, obstacle, clearance=0.0, part=box_mesh((0, 0, 3), (2, 0.3, 3.3))):
+        return [tuple(round(float(value), 4) for value in pair) for pair in blocked_shifts(part, obstacle, clearance)]
+
+    def test_beam_across_blocks_one_stretch(self) -> None:
+        self.assertEqual(self.shifts(box_mesh((1, -1, 3.1), (1.2, 1, 3.6))), [(-0.2, 0.6)])
+        self.assertEqual(self.shifts(box_mesh((1, -1, 3.1), (1.2, 1, 3.6)), 0.025), [(-0.225, 0.625)])
+
+    def test_part_beside_blocks_only_with_its_clearance(self) -> None:
+        beside = box_mesh((1, 0.32, 0), (1.2, 1, 9))
+        self.assertEqual(self.shifts(beside), [])
+        self.assertEqual(self.shifts(beside, 0.025), [(-3.325, 6.025)])
+
+    def test_large_body_is_solid(self) -> None:
+        """The duct can lie wholly inside, away from every face."""
+        self.assertEqual(self.shifts(box_mesh((-9, -9, 0), (9, 9, 9))), [(-3.3, 6.0)])
+
+    def test_bars_leave_a_gap_between_them(self) -> None:
+        bars = np.concatenate([box_mesh((1, -1, 3.1), (1.1, 1, 3.2)), box_mesh((1, -1, 4.1), (1.1, 1, 4.2))])
+        self.assertEqual(self.shifts(bars), [(-0.2, 0.2), (0.8, 1.2)])
+
+    def test_turned_duct_has_a_turned_footprint(self) -> None:
+        turn = np.array([[1, -1, 0], [1, 1, 0], [0, 0, 2 ** 0.5]]) / 2 ** 0.5
+        duct = box_mesh((0, 0, 3), (2, 0.3, 3.3)) @ turn.T
+        self.assertEqual(self.shifts(box_mesh((1.2, 0, 3), (1.4, 0.2, 3.3)), part=duct), [])  # inside its box, but not inside the duct
+
+
+class HeightCase(unittest.TestCase):
+    def heights(self, ducts, clashes, **policy):
+        """The height of every part that moves; a list where a duct has several."""
+        self.moves = choose_heights(ducts.report, read_runs(ducts.report), clashes, RunPolicy(**policy))
+        return {name: heights[0] if len(heights) == 1 else heights for name, stretches in self.moves.stretches.items()
+                for heights in [[round(stretch.height_m, 4) for stretch in stretches]]}
+
+    def all_at(self, height):
+        return dict.fromkeys(("elbow 1", "level", "elbow 2"), height)
+
+
+class HeightTests(HeightCase):
+    def test_run_goes_down_by_the_least_height_that_clears_the_beam(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 3.6))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), self.all_at(-0.075))
+
+    def test_run_goes_up_where_that_is_nearer(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 2.4), (3.2, 1, 2.9))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), self.all_at(0.075))
+
+    def test_nothing_moves_without_a_clash(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.16), (3.2, 1, 3.6))
+        self.assertEqual(self.heights(ducts, set()), {})
+
+    def test_crossing_runs_go_down_together(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.duct("cross", (3, -2, 2.68), (3, 2, 2.68))
+        ducts.part("beam", "IfcBeam", (4, -1, 3.0), (4.2, 1, 3.6))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), {**self.all_at(-0.175), "cross": -0.175})
+
+    def test_ceiling_stops_the_run(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.0), (3.2, 1, 4.6))
+        ducts.part("ceiling", "IfcCovering", (0.5, -5, 2.7), (5.5, 5, 2.72))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), {})
+
+    def test_wall_does_not_stop_the_run(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 3.6))
+        ducts.part("wall", "IfcWallStandardCase", (2, -5, 0), (2.1, 5, 2.8))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), self.all_at(-0.075))
+
+    def test_run_on_a_fixed_part_stays(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.fitting("grille", (3, 0, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille", "level")
+        ducts.part("beam", "IfcBeam", (4, -1, 3.1), (4.2, 1, 3.6))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), {})
+
+    def test_short_upright_limits_the_run(self) -> None:
+        for length, height in ((0.2, -0.1), (0.15, 0.0)):
+            with self.subTest(length):
+                ducts = Ducts().between_risers()
+                ducts.duct("short", (3, 0, 2.85 - length), (3, 0, 2.85))
+                ducts.link("short", "level")
+                ducts.part("beam", "IfcBeam", (4, -1, 3.075), (4.2, 1, 3.9))
+                self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), self.all_at(height) if height else {})
+
+    def test_what_is_close_beside_may_stay_that_close(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 3.6))
+        ducts.part("column", "IfcColumn", (2, 0.16, 0), (2.3, 0.5, 6))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), self.all_at(-0.075))
+
+    def test_touching_ducts_do_not_go_deeper_into_each_other(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.duct("stacked", (1, 0, 2.71), (5, 0, 2.71))
+        ducts.fitting("grille", (3, 0, 2.5), size=0.2, kind="IfcFlowTerminal")
+        ducts.link("grille", "stacked")
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), {})
+
+
+class OffsetTests(HeightCase):
+    def test_size_of_an_offset(self) -> None:
+        length, angle = offset_size(0.4, 0.3)
+        self.assertAlmostEqual(angle, np.pi / 4)
+        self.assertAlmostEqual(length, 0.4 + 2 * 0.3 * np.tan(np.pi / 8))
+        length, angle = offset_size(0.1, 0.3)  # too low for two bends of 45 degrees
+        self.assertAlmostEqual(2 * 0.3 * (1 - np.cos(angle)), 0.1)
+        self.assertAlmostEqual(length, 2 * 0.3 * np.sin(angle))
+        self.assertEqual(offset_size(0.0, 0.3), (0.0, 0.0))
+
+    def held(self, beam_at=5.0):
+        ducts = Ducts().between_risers()
+        ducts.fitting("grille", (1, 0, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille", "level")
+        ducts.part("beam", "IfcBeam", (beam_at, -1, 3.1), (beam_at + 0.2, 1, 3.6))
+        return ducts
+
+    def test_only_the_stretch_at_the_beam_moves(self) -> None:
+        heights = self.heights(self.held(), {("level", "beam")})
+        self.assertEqual(heights, {"level": [0.0, -0.075], "elbow 2": -0.075})
+        (offset,) = self.moves.offsets
+        self.assertEqual((offset.part, offset.from_m, offset.to_m), ("level", 0.0, -0.075))
+        self.assertGreater(offset.start_m + 0.15, 1.15)  # behind the grille
+        self.assertLess(offset.start_m + offset.length_m + 0.15, 5 - 0.025)  # and in front of the beam
+        self.assertAlmostEqual(offset.length_m, offset_size(0.075, 0.3)[0])
+
+    def test_no_offset_where_the_duct_is_too_short(self) -> None:
+        self.assertEqual(self.heights(self.held(beam_at=1.35), {("level", "beam")}), {})
+
+    def test_offset_keeps_off_a_branch(self) -> None:
+        ducts = self.held(beam_at=3.0)
+        ducts.duct("branch", (2.2, 0.15, 3), (2.2, 3, 3), width=1.6)
+        ducts.link("branch", "level")
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), {})
+
+    def test_whole_run_moves_rather_than_two_offsets(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 3.6))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), self.all_at(-0.075))
+        self.assertEqual(self.moves.offsets, ())
+
+    def test_duct_dips_under_the_beam_between_two_grilles(self) -> None:
+        ducts = self.held(beam_at=3.0)
+        ducts.fitting("grille 2", (5.4, 0, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille 2", "level")
+        self.assertEqual(self.heights(ducts, {("level", "beam")}), {"level": [0.0, -0.075, 0.0]})
+
+    def test_upright_does_not_grow_into_something(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.duct("riser", (3, 0, 3.15), (3, 0, 5))
+        ducts.link("riser", "level")
+        ducts.part("beam", "IfcBeam", (4, -1, 2.4), (4.2, 1, 2.9))
+        self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), self.all_at(0.075))
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (4, -1, 2.4), (4.2, 1, 2.9))
+        ducts.part("pipe", "IfcFlowSegment", (-1, 0, 2.86), (-0.1, 0.02, 2.88), "heating")
+        self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), {})
 
 
 if __name__ == "__main__":
