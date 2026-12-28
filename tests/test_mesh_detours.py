@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _rebuild, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
 from src.pipe_fittings import FittingSizes
 
@@ -232,6 +233,40 @@ class ShiftedRunTests(FittingCase):
             self.check(item, [beam(), upper])
         gap = min(mesh_gap(tube_mesh(*one), tube_mesh(*two), 1.0) for one in repairs[0].new_pipes for two in repairs[1].new_pipes)
         self.assertGreaterEqual(gap, 0.01 - 1e-9)
+
+
+class NeighbourTests(FittingCase):
+    """A repair that shifted along a riser holds the place where a second repair has to cut it."""
+
+    def setUp(self) -> None:
+        segments = {"riser": ((0, 0, 0.12), (0, 0, 1.08), R), "low": ((0.12, 0, 0), (9, 0, 0), R), "high": ((0.12, 0, 1.2), (9, 0, 1.2), R)}
+        network = PipeNetwork(segments, {"e1": (0, 0, 0), "e2": (0, 0, 1.2)}, (("riser", "e1"), ("e1", "low"), ("riser", "e2"), ("e2", "high")))
+        network = replace(network, sizes={name: self.sizes for name in (*segments, "e1", "e2")})
+        self.post = MeshObstacle("post", box_mesh((-0.1, 0.03, 1.1), (0.3, 0.3, 3)))  # beside the upper corner
+        self.others, self.policy = [*bodies(network), beam(), self.post], RepairPolicy()
+        graph = _Graph(network)
+        seeds = {"low": _nodes_near(graph, "low", [beam()]), "high": _nodes_near(graph, "high", [self.post]), "e2": _nodes_near(graph, "e2", [self.post])}
+        self.progress = _Progress(graph, self.others, seeds, self.policy, None, None)
+        region, = _regions(graph, {"low": seeds["low"]}, self.others, 0.4, 0.01, set())
+        shifted = min(region.shifted, key=lambda item: -len(item.nodes))
+        self.progress.add(shifted, _rebuild((shifted, [item for item in self.others if item is not self.post], self.policy, 0.01, 0.6, frozenset()), simple=True))
+        self.searches = [(frozenset(), 0.4, 0.6, self.policy, self.policy.clearances_m)]
+
+    def test_both_are_solved_in_another_order(self) -> None:
+        self.progress.search(self.searches)
+        self.assertEqual(set(self.progress.open), {"high", "e2"})
+        self.progress.solve_with_neighbours(self.searches)
+        self.assertEqual(self.progress.open, {})
+        repairs = [repair for repair, *_ in self.progress.repairs.values()]
+        self.assertEqual(frozenset().union(*(item.clashing_ids for item in repairs)), {"low", "high", "e2"})
+        for item in repairs:
+            self.check(item, [beam(), self.post])
+
+    def test_worse_order_is_undone(self) -> None:
+        before = dict(self.progress.repairs), dict(self.progress.open)
+        with patch.object(_Progress, "search", lambda *_: None):
+            self.progress.solve_with_neighbours(self.searches)
+        self.assertEqual((self.progress.repairs, self.progress.open), before)
 
 
 class TurnedValveTests(unittest.TestCase):

@@ -391,10 +391,10 @@ def _nodes_near(graph: _Graph, name: str, targets: Sequence[MeshObstacle]) -> li
 
 
 def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Sequence[MeshObstacle], window: float, clearance: float, taken: set[int],
-             hold: frozenset[str] = frozenset()) -> list[_Region]:
+             hold: frozenset[str] = frozenset(), *, shift: bool = True) -> list[_Region]:
     """Walk outward from the clashes and return the separate parts to rebuild.
 
-    Parts in ``hold`` are treated as fixed.
+    Parts in ``hold`` are treated as fixed.  With ``shift`` each region also lists its versions with ends moved on.
     """
     segments = graph.network.segments
     free: dict[str, np.ndarray] = {}
@@ -536,7 +536,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             pieces, bends = around(group)
             cut_steps.append(steps)
             result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends))
-    return [replace(region, shifted=tuple(shifted(region, steps))) if region.sizes and region.ends else region for region, steps in zip(result, cut_steps)]
+    return [replace(region, shifted=tuple(shifted(region, steps))) if shift and region.sizes and region.ends else region for region, steps in zip(result, cut_steps)]
 
 
 def _is_bend(graph: _Graph, node: int) -> bool:
@@ -969,6 +969,107 @@ def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first:
                   (*(item for report in reports for item in report.penetrations), *crossings), placed_parts=placed, straights=tuple(straights), fittings=tuple(fittings))
 
 
+Search = tuple[frozenset[str], float, float, RepairPolicy, tuple[float, ...]]  # parts to hold, window, margin, policy and clearances
+
+
+class _Progress:
+    """What is repaired so far, and what still clashes."""
+
+    def __init__(self, graph: _Graph, obstacles: Sequence[MeshObstacle], seeds: dict[str, list[int]], policy: RepairPolicy, pool, report: Callable[[str], None] | None) -> None:
+        self.graph, self.obstacles, self.policy, self.pool, self.report = graph, obstacles, policy, pool, report
+        self.low, self.high = _boxes(obstacles)
+        self.seeds, self.open = seeds, dict(seeds)
+        self.reasons: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {name: [] for name in seeds}
+        self.repairs: dict[int, tuple[Repair, _Region, list[MeshObstacle]]] = {}  # with the bodies of the new parts
+        self.count = 0
+
+    @property
+    def taken(self) -> set[int]:
+        return set().union(*(region.nodes for _, region, _ in self.repairs.values()))
+
+    def spots(self, region: _Region, seeds: Mapping[str, Sequence[int]]) -> tuple[Point, ...]:
+        return tuple(tuple(map(float, self.graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
+
+    def score(self) -> tuple[int, int]:
+        """Points that still clash, then added bends."""
+        return sum(map(len, self.open.values())), sum(sum(item.kind == "elbow" for item in repair.fittings) - region.bends for repair, region, _ in self.repairs.values())
+
+    def add(self, region: _Region, repair: Repair) -> None:
+        number, self.count = self.count, self.count + 1
+        bodies = [*(tube_mesh(*item) for item in repair.new_pipes), *(item.triangles for item in (*repair.placed_parts, *repair.fittings))]
+        self.repairs[number] = replace(repair, spots=self.spots(region, self.open)), region, [MeshObstacle(f"new/{number}/{n}", mesh) for n, mesh in enumerate(bodies)]
+        # A long pipe can clash again elsewhere; only the nodes in this region are solved.
+        self.open = {name: rest for name, nodes in self.open.items() if (rest := [node for node in nodes if node not in region.nodes])}
+
+    def withdraw(self, numbers: Collection[int]) -> set[str]:
+        """Take repairs back.  Returns the parts that clash again."""
+        nodes = set().union(*(self.repairs.pop(number)[1].nodes for number in numbers))
+        back = {name: again for name, seeds in self.seeds.items() if (again := [node for node in seeds if node in nodes])}
+        self.open = {name: [node for node in self.seeds[name] if node in self.open.get(name, ()) or node in back.get(name, ())] for name in self.seeds if name in self.open or name in back}
+        return set(back)
+
+    def search(self, searches: Sequence[Search], only: Collection[str] | None = None) -> None:
+        """Run the searches one after another on everything that still clashes, or on the parts in ``only``."""
+        graph, policy = self.graph, self.policy
+        for hold, window, margin, search, clearances in searches:
+            for clearance in clearances:
+                skip = set() if search is policy else {name for name, tried in self.reasons.items() if any(reason.endswith(HOPELESS) for item in tried[-1:] for reason in item[0])}
+                for _ in range(policy.rounds):
+                    seeds = {name: nodes for name, nodes in self.open.items() if name not in skip and name not in hold and (only is None or name in only)}
+                    if not seeds:
+                        break
+                    regions = _regions(graph, seeds, self.obstacles, window, clearance, self.taken, hold, shift=window == policy.windows_m[0] and (search is policy or search.few_bends_only))
+                    added = [body for *_, bodies in self.repairs.values() for body in bodies]
+                    work = []
+                    for region in regions:
+                        points = [end.port.position for choice in (region, *region.shifted) for end in choice.ends] or [graph.position[min(region.nodes)]]
+                        reach = margin + 1.0
+                        near = (self.low <= np.max(points, axis=0) + reach) & (self.high >= np.min(points, axis=0) - reach)
+                        work.append((region, [self.obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, graph.network.ground))
+                    results = self.pool.map(_solve, work, chunksize=1) if self.pool else list(map(_solve, work))
+                    fresh: list[Repair] = []
+                    for region, result in results:
+                        if result.status != "CLEARED":
+                            skip |= result.clashing_ids
+                            for name in result.clashing_ids if search is policy else ():  # the ordinary search tells more
+                                self.reasons[name].append((result.reasons, result.blocked_by))
+                        elif not region.nodes & self.taken and not any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
+                            fresh.append(result)
+                            self.add(region, result)
+                    if self.report:
+                        self.report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(self.repairs)} repaired in total, {len(self.open)} parts still clash")
+
+    def solve_with_neighbours(self, searches: Sequence[Search]) -> None:
+        """Where a repair took the pipe that another place needs, take it back and solve both in another order.
+
+        The new solution stays only if less clashes than before.
+        """
+        tried: set[frozenset[str]] = set()
+        while True:
+            regions = _regions(self.graph, self.open, self.obstacles, self.policy.windows_m[0], self.policy.clearances_m[-1], self.taken, shift=False) if self.open else []
+            region = next((item for item in regions if item.clashing not in tried), None)
+            if region is None:
+                return
+            tried.add(region.clashing)
+            near = region.nodes | {other for node in region.nodes for other, _ in self.graph.neighbours[node]}
+            beside = [number for number, (_, other, _) in self.repairs.items() if other.nodes & near]
+            if not beside:
+                continue
+            before = dict(self.repairs), dict(self.open), {name: list(items) for name, items in self.reasons.items()}
+            best, best_score = before, self.score()
+            for first in (True, False):  # the open place first, then all together
+                self.repairs, self.open, self.reasons = dict(before[0]), dict(before[1]), {name: list(items) for name, items in before[2].items()}
+                again = self.withdraw(beside)
+                if first:
+                    self.search(searches, region.clashing)
+                self.search(searches, region.clashing | again)
+                if self.score() < best_score and self.score()[0] < sum(map(len, before[1].values())):
+                    best, best_score = (self.repairs, self.open, self.reasons), self.score()
+                if best_score[0] <= sum(map(len, before[1].values())) - sum(len(before[1][name]) for name in region.clashing):
+                    break
+            self.repairs, self.open, self.reasons = best
+
+
 def repair_network(
     network: PipeNetwork, obstacles: Sequence[MeshObstacle], clashes: Mapping[str, Sequence[str]], policy: RepairPolicy, *,
     jobs: int = 4, report: Callable[[str], None] | None = None,
@@ -979,69 +1080,29 @@ def repair_network(
     """
     graph = _Graph(network)
     by_id = {item.obstacle_id: item for item in obstacles}
-    open_seeds = {name: _nodes_near(graph, name, [by_id[other] for other in others]) for name, others in sorted(clashes.items())}
-    low, high = _boxes(obstacles)
-    repairs: list[Repair] = []
-    solved: list[frozenset[int]] = []
-    reasons: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {name: [] for name in open_seeds}
-    taken: set[int] = set()
-    added: list[MeshObstacle] = []
-    spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
+    seeds = {name: _nodes_near(graph, name, [by_id[other] for other in others]) for name, others in sorted(clashes.items())}
+    sizes = list(zip(policy.windows_m, policy.margins_m))
+    few = [(*sizes[0], replace(policy, few_bends_only=True))] if network.sizes else []  # a smaller clearance is better than two more bends
+    searches = [(hold, *size, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in (*few, *((*size, policy) for size in sizes))]
+    ordinary = list(searches)
+    for window, margin, step, nodes in policy.last_searches:
+        last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
+        searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
     pool = Pool(jobs) if jobs > 1 else None
     try:
-        sizes = list(zip(policy.windows_m, policy.margins_m))
-        few = [(*sizes[0], replace(policy, few_bends_only=True))] if network.sizes else []  # a smaller clearance is better than two more bends
-        searches = [(hold, *size, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in (*few, *((*size, policy) for size in sizes))]
-        for window, margin, step, nodes in policy.last_searches:
-            last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
-            searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
-        for hold, window, margin, search, clearances in searches:
-            for clearance in clearances:
-                skip = set() if search is policy else {name for name, tried in reasons.items() if any(reason.endswith(HOPELESS) for item in tried[-1:] for reason in item[0])}
-                for _ in range(policy.rounds):
-                    seeds = {name: nodes for name, nodes in open_seeds.items() if name not in skip and name not in hold}
-                    if not seeds:
-                        break
-                    regions = _regions(graph, seeds, obstacles, window, clearance, taken, hold)
-                    work = []
-                    for region in regions:
-                        points = [end.port.position for choice in (region, *region.shifted) for end in choice.ends] or [graph.position[min(region.nodes)]]
-                        reach = margin + 1.0
-                        near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
-                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, network.ground))
-                    results = pool.map(_solve, work, chunksize=1) if pool else list(map(_solve, work))
-                    fresh: list[Repair] = []
-                    for region, result in results:
-                        if result.status != "CLEARED":
-                            skip |= result.clashing_ids
-                            for name in result.clashing_ids if search is policy else ():  # the ordinary search tells more
-                                reasons[name].append((result.reasons, result.blocked_by))
-                            continue
-                        if region.nodes & taken or any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
-                            continue
-                        fresh.append(result)
-                        taken |= region.nodes
-                        added += [MeshObstacle(f"new/{len(repairs)}/{n}", tube_mesh(*item)) for n, item in enumerate(result.new_pipes)]
-                        added += [MeshObstacle(f"new/{len(repairs)}/{part.part_id}", part.triangles) for part in result.placed_parts]
-                        added += [MeshObstacle(f"new/{len(repairs)}/fitting/{n}", item.triangles) for n, item in enumerate(result.fittings)]
-                        repairs.append(replace(result, spots=spots(region, seeds)))
-                        solved.append(region.nodes)
-                        for name in result.clashing_ids:
-                            # A long pipe can clash again elsewhere; only the nodes in this region are solved.
-                            rest = [node for node in open_seeds[name] if node not in region.nodes]
-                            open_seeds[name] = rest
-                    open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
-                    if report:
-                        report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+        progress = _Progress(graph, obstacles, seeds, policy, pool, report)
+        progress.search(searches)
+        progress.solve_with_neighbours(ordinary)
     finally:
         if pool:
             pool.close()
             pool.join()
-    repairs = [replace(item, kept_pipes=pieces) for item, pieces in zip(repairs, _leftovers(graph, solved))]
-    if open_seeds:
-        for region in _regions(graph, open_seeds, obstacles, policy.windows_m[0], policy.clearances_m[-1], taken):
-            why, blocking = (sorted({item for name in region.clashing for attempt in reasons[name][-1:] for item in attempt[n]}) for n in (0, 1))
-            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), blocked_by=tuple(blocking), spots=spots(region, open_seeds), fixed_ends=region.fixed_ends))
+    done = [(repair, region) for repair, region, _ in progress.repairs.values()]
+    repairs = [replace(repair, kept_pipes=pieces) for (repair, _), pieces in zip(done, _leftovers(graph, [region.nodes for _, region in done]))]
+    if progress.open:
+        for region in _regions(graph, progress.open, obstacles, policy.windows_m[0], policy.clearances_m[-1], progress.taken, shift=False):
+            why, blocking = (sorted({item for name in region.clashing for attempt in progress.reasons[name][-1:] for item in attempt[n]}) for n in (0, 1))
+            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), blocked_by=tuple(blocking), spots=progress.spots(region, progress.open), fixed_ends=region.fixed_ends))
     return repairs
 
 
