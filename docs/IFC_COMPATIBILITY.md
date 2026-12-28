@@ -22,7 +22,7 @@ and is still treated as an obstacle.
 
 - **Connections:** taken from the file when it stores them, otherwise from the positions of the parts.
 - **Services:** taken from system and type names in English and German (`config/service_words.json`).
-  Pipes of unknown service are checked but never moved. Drains are not moved either; their clashes are only counted.
+  Pipes of unknown service are checked but never moved.
 - **Connections to equipment:** a pipe that ends in a radiator, basin, tub or air handling unit of another file
   is joined to it and is not a clash. A line that comes out again on another side runs through it and is a clash.
 - **Valves:** a valve moves with its pipe and keeps its shape and its branch. Taps, meters and dampers stay.
@@ -32,14 +32,22 @@ and is still treated as an obstacle.
   Every new shape is checked against all other parts except walls and what is joined to it, and a move that would cause
   a new clash is not made. A duct that touches a grille, a unit or another duct counts as joined to it there, even if
   no file says so. A run that ends in the side of an upright duct keeps its height at that end.
-- **Clashes of ducts and drains** belong to the duct, because drains are never moved.
-- **Duct clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
+- **Clashes of ducts and drains:** the duct is moved first. What is left is tried again with the drain.
+- **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
+  outlet, moved up or down by up to 0.6 m from there, and led past a beam with a drop of two 45° bends or past an
+  obstacle beside an upright pipe with a sidestep. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Fixtures, floor drains
+  and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
+- **Least fall:** a setting, `least_fall` with its source in `least_fall_source`, 1 % if nothing is set. The clinic uses
+  table 704.1 of the International Plumbing Code. The results list the fall of every piece before and after.
+- **Vent low points:** places where water can stay in a vent are listed. A repair does not add any.
+- **Duct and drain clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
 - **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
 - **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or
   another solid part, the program says that the design has to change.
 - **Uncertain joints:** parts that look joined although the file does not say so stay in place.
 - **Same pipes in two files:** counted once, and so are beams and columns. When two files hold two versions of one
-  network, parts that lie along the other version are ignored, and the program says so.
+  network, parts that lie along the other version are ignored, and the program says so. A moved duct or drain that two files
+  hold is moved in both files.
 - **Damaged files:** a file that is cut off stops the run. Shapes that cannot be built are listed.
 - **Different origins:** if the files do not lie on top of each other, the program stops with a message.
 
@@ -53,6 +61,12 @@ and is still treated as an obstacle.
 - **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
   walls do not stop a duct. Hangers, pressure loss and the height of the room have to be checked by hand.
   Insulation stays at its old place, and the program names it.
+- **Drains** keep their size and their place in plan, apart from sidesteps. Sizing, vents that are missing, cleanouts, trap
+  heights, slope of fixture drains inside walls and the level of the sewer have to be checked by hand. A drain that ends at the
+  edge of the model may leave the building lower than before; the results list these ends.
+- **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
+  have no fittings at all.
+- **Drain clashes come from one building** as well. Its drains are drawn level, so most of them had no fall to keep.
 - **Duct clashes come from one building.** Only the clinic has ducts that cut into the structure or into other services.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
@@ -95,6 +109,9 @@ files are not changed. Files without repairs are copied.
   height, its longest piece keeps the id, the other pieces are new, and each change of height is one new fitting with
   both bends. `MEP_Repair` says how far each part moved. Heights and lengths that are not true any more are removed.
   The check compares the surface of every moved duct with the results, looks whether ducts still touch what they touched, and counts the duct clashes of the written files again.
+- **Drains:** a pipe with a new fall keeps its id and stays a plain pipe. `MEP_Repair` gives its fall and how far each end
+  moved. Around a drop or a sidestep the longest piece keeps the id, the other pieces are new, and each pair of bends is one new
+  fitting. The check compares every surface with the results and counts the drain clashes of the written files again.
 - **Second program:** with `--web-ifc path/to/node_modules/web-ifc` the files are also opened in
   [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every file
   must open, and every new part must be at the same place there.

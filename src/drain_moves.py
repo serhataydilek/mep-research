@@ -17,7 +17,7 @@ from multiprocessing import Pool
 import numpy as np
 
 from .building_repair import Pair, Report, surface_clashes
-from .drain_network import LEVEL, STUB_M, Branch, Joints, fall_of, least_fall, plan_length, read_branches
+from .drain_network import LEVEL, STUB_M, Branch, Joints, fall_of, inlets, least_fall, plan_length, read_branches
 from .duct_joints import between
 from .duct_moves import Meshes, _still_there, new_clashes, offset_mesh
 from .duct_runs import IMPOSSIBLE, NEVER_STOPS, NEW_CLASH, NOT_BEYOND, Offset, _hull, beyond, blocked_shifts, closed_beyond, is_upright, room_beyond
@@ -198,7 +198,7 @@ class _Search:
         for link in report.uncertain:
             self.unsure[link.first].add(link.second)
             self.unsure[link.second].add(link.first)
-        self._read_nodes(set(held))
+        self._read_nodes(set(held) | inlets(report, self.joints))
         self._set_values()
         self.alone = np.zeros(self.values.shape)
         self.pairs: dict[tuple[int, int], np.ndarray] = {}

@@ -7,6 +7,7 @@ Files often leave out fittings, so pipe ends that point at each other count as j
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ LEVEL = 0.0005  # less fall than this is level
 SAME_HEIGHT_M = 0.005
 OUTLET_M = 1.0  # a pipe that leaves the building is at least this long; a cleaning opening is shorter
 SAME_SIZE = 0.98
+INLET_WORDS = re.compile(r"(floor|roof|area|balcony|terrace|deck|shower|trench|overflow)[ _-]*(drain|outlet)|gull(y|ies)\b|(boden|dach|flachdach|hof|balkon|terrassen|dusch|decken)[ _-]*(ablauf|einlauf|gully)", re.IGNORECASE)
 STUB_M = 0.1  # a pipe shorter than this in plan counts as part of the fittings at its ends
 
 Verdict = Literal["ok", "too flat", "level", "against the flow", "flow unknown"]
@@ -236,6 +238,19 @@ def check_fall(report: Report, branches: Sequence[Branch]) -> list[Piece]:
             verdict: Verdict = "ok" if fall >= needed - LEVEL else "flow unknown" if flow is None else "against the flow" if fall < -LEVEL else "level" if fall < LEVEL else "too flat"
             pieces.append(Piece(name, fall, needed, verdict))
     return pieces
+
+
+def inlets(report: Report, joints: Joints) -> set[str]:
+    """Drains that sit in a floor or a roof, though the file calls them fittings: by their name, or as the only part on top of an upright pipe."""
+    found = set()
+    for name, service in joints.fittings.items():
+        if service in ("drain", "vent") and name in report.elements:
+            around = joints.of(name)
+            on_top = [other for other in around if other in joints.pipes and is_upright(report, other) and (side := joints.end_at(other, name)) is not None
+                      and joints.point((other, side))[2] > joints.point((other, 1 - side))[2]]
+            if INLET_WORDS.search(report.elements[name][1]) or len(around) == 1 and on_top:
+                found.add(name)
+    return found
 
 
 def low_points(report: Report, joints: Joints | None = None) -> list[LowPoint]:

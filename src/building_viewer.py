@@ -84,7 +84,7 @@ def ducts_after_drains(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {**payload["ducts"], "clashes": [{**item, "reason": "", "explanation": ""} if (item["part_id"], item["element_id"]) in solved else item for item in payload["ducts"]["clashes"]]}
 
 
-def page_drains(drains: Mapping[str, Any], report: Report) -> dict[str, Any]:
+def page_drains(drains: Mapping[str, Any], report: Report, ducts: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Drains that moved, at their old and new places, the clashes of every branch, and what a person has to look at."""
     meshes, joints, run_of = changed_drains(report, drains), Joints(report), {}
     for number, branch in enumerate(read_branches(report, joints)):
@@ -97,7 +97,7 @@ def page_drains(drains: Mapping[str, Any], report: Report) -> dict[str, Any]:
     for item in drains["moved"]:
         if item["part_id"] in run_of:
             heights[run_of[item["part_id"]]] += [height for height in (item["start_m"], item["end_m"]) if height]
-    air = lambda name: name in report.services and report.services[name][1] == "air"
+    of_ducts = {(item["element_id"], item["part_id"]) for item in ducts["clashes"]} if ducts else set()  # shown with the ducts
     summary, notes = drains["summary"], []
     if summary["length_m"]:
         notes.append(f"{summary['length_with_fall_after_m']:.0f} of {summary['length_m']:.0f} m of drains have enough fall, {summary['length_with_fall_before_m']:.0f} m in the original design. Used for this: {drains['policy']['least_fall_source']}.")
@@ -106,7 +106,7 @@ def page_drains(drains: Mapping[str, Any], report: Report) -> dict[str, Any]:
     if drains["low_points"]:
         notes.append(f"Vents have {many(len(drains['low_points']), 'low point')} where water can stay.")
     return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": _listed(groups, heights, report), "notes": notes,
-            "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in drains["clashes"] if not air(clash["element_id"])]}  # clashes with ducts are shown with the ducts
+            "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in drains["clashes"] if (clash["part_id"], clash["element_id"]) not in of_ducts]}
 
 
 def many(count: int, what: str) -> str:
@@ -122,7 +122,7 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     air = {name for name, item in services.items() if name in elements and (item[1] == "air" or item[0] in ("IfcEnergyConversionDevice", "IfcFlowMovingDevice"))}
     nothing = {"gone": set(), "new": [], "runs": [], "spots": [], "notes": []}
     ducts = page_ducts(ducts_after_drains(payload), report) if payload.get("ducts") else nothing
-    drains = page_drains(payload["drains"], report) if payload.get("drains") else nothing
+    drains = page_drains(payload["drains"], report, payload.get("ducts")) if payload.get("drains") else nothing
     air -= ducts["gone"]
     pipes = {name for name, item in services.items() if name in elements and name not in air | ducts["gone"] | drains["gone"] | removed | stuck and item[1] != "electrical"
              and item[0] in ("IfcFlowSegment", "IfcFlowFitting") and len(elements[name][2]) < DETAILED}

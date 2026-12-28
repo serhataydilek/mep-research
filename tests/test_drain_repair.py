@@ -93,6 +93,22 @@ class RepairDrainsTests(unittest.TestCase):
         summary = repair(drains, ducts=ducts)["summary"]
         self.assertEqual((summary["clashes_before"], summary["clashes_with_ducts"]), (3, 1))
 
+    def test_clash_with_an_air_unit_is_not_a_duct_clash(self) -> None:
+        """The duct step does not list it, so it would be missing in the sum."""
+        drains = Drains().stack()
+        drains.part("fan", "IfcFlowMovingDevice", (2, -1, -0.02), (3, 1, 0.5), "air", "air.ifc")
+        summary = repair(drains, ducts={"moved": [], "offsets": [], "adjusted": [], "clashes": []})["summary"]
+        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "clashes_with_ducts", "duct_clashes_solved")], [1, 0, 0, 0])
+
+    def test_floor_drain_in_a_beam_is_a_matter_of_the_design(self) -> None:
+        drains = Drains().stack()
+        drains.fitting("Floor Drain", (0, 0, 3.06))
+        drains.link("Floor Drain", "inlet")
+        drains.part("beam", "IfcBeam", (-1, 0.03, 3.04), (1, 0.2, 3.5), file="structure.ifc")
+        clash, = repair(drains)["clashes"]
+        self.assertEqual(clash["reason"], "INLET")
+        self.assertIn("another place in the design", clash["explanation"])
+
     def test_building_without_drains(self) -> None:
         drains = Drains()
         drains.part("beam", "IfcBeam", (0, 0, 0), (1, 1, 1))

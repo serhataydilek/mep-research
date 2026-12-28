@@ -153,6 +153,20 @@ class MoveDrainsTests(unittest.TestCase):
         drains = Drains().stack()
         self.assertEqual(solve(drains, held={"elbow 1", "elbow 2"}).heights, {})
 
+    def test_drain_in_a_floor_or_roof_stays(self) -> None:
+        for name, centre in (("part on top", (0, 0, 3.06)), ("M_Roof Drain:100 mm", (0.1, 0, 3.0)), ("Bodenablauf DN 100", (0.1, 0, 3.0))):
+            with self.subTest(name):
+                drains = Drains().stack()
+                drains.fitting(name, centre)
+                drains.link(name, "inlet")
+                drains.part("footing", "IfcFooting", (2, -1, -0.02), (3, 1, 0.5), file="structure.ifc")
+                drains.part("beam", "IfcBeam", (-1, 0.03, 3.04), (1, 0.2, 3.5), file="structure.ifc")
+                moves = solve(drains, ("level", "footing"), (name, "beam"))
+                self.assertEqual(set(moves.left), {(name, "beam")})
+                self.assertLess(moves.heights["level"][0], 0)
+                self.assertFalse(any(moves.heights.get(name, (0, 0))))
+                self.assertEqual(moves.heights["inlet"][1], 0)
+
     def test_part_that_touches_something_without_a_link_stays(self) -> None:
         drains = Drains()
         drains.pipe("alone", (0, 0, 0), (5, 0, 0))

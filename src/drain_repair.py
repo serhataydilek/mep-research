@@ -14,13 +14,14 @@ import numpy as np
 
 from .building_repair import Pair, Report, _neighbours, describe, outside_pairs
 from .drain_moves import Drop, DrainMoves, DrainPolicy, Sidestep, follow_drains, move_drains, moved_line
-from .drain_network import Joints, check_fall, low_points, plan_length, read_branches
+from .drain_network import Joints, check_fall, inlets, low_points, plan_length, read_branches
 from .drain_sidesteps import add_sidesteps, stepped_mesh
 from .duct_moves import Meshes, changed_ducts, with_new_pipes
 
 DRAINS = ("drain", "vent")
 REASONS = {
     "HELD": "The drain is joined to parts that stay, and has no pipe between that could get steeper",
+    "INLET": "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design",
     "NO_FREE_HEIGHT": "There is no free height within {reach} m{beside}. A smaller drain or another route is needed",
     "NEEDS_LOWER_CEILING": "The drain would only be clear below the ceiling, so it needs a lower ceiling or another route",
     "NO_ROOM_FOR_FALL": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts",
@@ -72,6 +73,9 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     wide, *less = report.settings.clearances_m
     policy = DrainPolicy(clearance_m=wide, least_clearance_m=min((wide, *less)))
     moves = add_sidesteps(building, move_drains(building, clashes, policy, held=held, jobs=jobs), policy)
+    openings = inlets(building, Joints(building))
+    moves.left.update({pair: ("INLET", ()) for pair, (reason, _) in moves.left.items() if reason == "HELD" and pair[0] in openings})
+    of_ducts = {(item["element_id"], item["part_id"]) for item in ducts["clashes"] if item["reason"]} if ducts else {pair for pair, (service, _) in ((pair[::-1], item) for pair, item in pairs.items()) if service == "air"}
     after, joints = after_drains(building, moves), Joints(building)
     branches = read_branches(building, joints)
     before = {piece.part: piece for piece in check_fall(building, branches)}
@@ -82,8 +86,8 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     outlets = [(branch.outlet, end) for branch in branches if branch.outlet_kind == "open" and branch.outlet in moves.heights for end in (0, 1) if (branch.outlet, end) in joints.free_ends() and moves.heights[branch.outlet][end]]
     result = {
         "summary": {
-            "clashes_before": len(clashes), "clashes_after": len(moves.left), "duct_clashes_solved": sum(building.services.get(pair[1], ("", ""))[1] == "air" and pair not in moves.left for pair in clashes),
-            "clashes_with_ducts": sum(building.services.get(pair[1], ("", ""))[1] == "air" for pair in clashes),  # these are among the duct clashes too
+            "clashes_before": len(clashes), "clashes_after": len(moves.left), "duct_clashes_solved": len(of_ducts & clashes.keys() - moves.left.keys()),
+            "clashes_with_ducts": len(of_ducts & clashes.keys()),  # these are among the duct clashes too
             "branches": sum(bool(branch.flows) for branch in branches), "branches_with_unknown_outlet": sum(bool(branch.flows) and branch.outlet is None for branch in branches),
             "parts_moved": len(moves.heights), "drops": len(moves.drops), "sidesteps": len(moves.sidesteps), "bends_added": 2 * len(moves.drops) + 4 * len(moves.sidesteps),
             "largest_move_m": max((abs(end) for ends in moves.heights.values() for end in ends), default=0.0),
