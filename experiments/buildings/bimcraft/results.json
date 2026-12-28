@@ -24,6 +24,30 @@
   "name": "BimCraft plant room"
  },
  "dataset": "BimCraft plant room",
+ "ducts": {
+  "adjusted": [],
+  "clashes": [],
+  "moved": [],
+  "offsets": [],
+  "policy": {
+   "clearance_m": 0.025,
+   "farthest_m": 0.6,
+   "least_clearance_m": 0.01,
+   "shortest_upright_m": 0.1,
+   "step_m": 0.025
+  },
+  "summary": {
+   "bends_added": 0,
+   "clashes_after": 0,
+   "clashes_before": 0,
+   "hoses_adjusted": 0,
+   "largest_move_m": 0.0,
+   "offsets": 0,
+   "parts_moved": 0,
+   "runs": 4,
+   "uprights_adjusted": 0
+  }
+ },
  "findings": [
   {
    "code": "NO_STRUCTURE",
