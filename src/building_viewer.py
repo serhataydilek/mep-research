@@ -78,6 +78,8 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
             "middle": middle.round(3).tolist(), "view": round(min(max(2.5, 2.4 * reach), 7.0), 2),
             "gap_mm": None if place["minimum_gap_m"] is None else round(place["minimum_gap_m"] * 1000, 1), "crossings": len(place["penetrations"]),
             "why": place["explanation"], "fault": place["design_fault"] is not None, "valves": len(place["moved_parts"]),
+            "fittings": [[item["kind"], item["body_radius_m"], item["position_m"], *item["ends_m"]] for item in place["fittings"]],
+            "bends": sum(item["kind"] == "elbow" for item in place["fittings"]) - place["bends_removed"],
         })
     return {
         "name": payload["building"]["name"], "credit": payload["building"]["credit"], "parts": len(elements), "files": len(payload["building"]["files"]),

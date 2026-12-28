@@ -382,6 +382,9 @@ class ReviewTests(BuildingTestCase):
         self.assertGreater(corners, 0)
         self.assertEqual([summary[key] for key in ("bends", "bends_removed", "bends_added", "fittings", "fittings_with_derived_size")], [corners, 0, corners, corners, corners])
         self.assertEqual({item["kind"] for item in place["fittings"]}, {"elbow"})
+        shown, = page_data(result, self.inspect())["places"]
+        self.assertEqual((len(shown["fittings"]), shown["bends"]), (corners, corners))
+        self.assertGreater(shown["fittings"][0][1], place["fittings"][0]["radius_m"])
 
     def test_ground_drawn_as_a_part_does_not_stop_a_repair(self) -> None:
         self.building()

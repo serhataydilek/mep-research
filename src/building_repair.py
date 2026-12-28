@@ -792,7 +792,7 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
         "new_pipes": pipes("new_pipes"), "kept_pipes": pipes("kept_pipes"),
         "moved_parts": [{"part_id": part.part_id, "part_ids": sorted(part.members), "start_m": _rounded([part.start])[0], "end_m": _rounded([part.end])[0],
                          "matrix": [[round(value, 7) for value in row] for row in part.matrix]} for item in done for part in item.placed_parts],
-        "fittings": [{"kind": part.kind, "radius_m": round(part.radius_m, 5), "position_m": [round(v, 5) for v in part.centre], "ends_m": [[round(v, 5) for v in end] for end in part.ends],
+        "fittings": [{"kind": part.kind, "radius_m": round(part.radius_m, 5), "body_radius_m": round(part.body_radius_m, 5), "position_m": [round(v, 5) for v in part.centre], "ends_m": [[round(v, 5) for v in end] for end in part.ends],
                       "derived_size": part.derived} for item in done for part in item.fittings],
         "bends_removed": len(taken & bends),
         "clearance_m": min((item.clearance_m for item in done), default=None), "minimum_gap_m": round(min(gaps), 5) if gaps else None,

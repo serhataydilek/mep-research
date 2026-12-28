@@ -40,6 +40,7 @@ class Fitting:
     radius_m: float
     triangles: np.ndarray = field(compare=False, repr=False)
     derived: bool = False
+    body_radius_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -198,13 +199,13 @@ def fit(tree: Sequence[PipeLine], ends: Sequence[tuple[Point, float]], sizes: Fi
                 if abs(direction @ along[-1]) > -SHARPEST_COSINE:
                     return None
                 corners = tip - direction * run, tip + direction * run, tip - along[-1] * branch
-                body = np.concatenate([_tube(corners[:2], body), _tube((tip, corners[2]), sizes.elbow(radius).body_radius_m)])
-                fittings.append(Fitting("tee", point(tip), tuple(map(point, corners)), lines[h][1], body, sizes.tee_is_derived(lines[h][1], radius)))
+                mesh = np.concatenate([_tube(corners[:2], body), _tube((tip, corners[2]), sizes.elbow(radius).body_radius_m)])
+                fittings.append(Fitting("tee", point(tip), tuple(map(point, corners)), lines[h][1], mesh, sizes.tee_is_derived(lines[h][1], radius), body))
             elif not _same(met, radius):
                 length = sizes.reducer(met, radius)
                 other = tip + side * along[index] * length
                 fittings.append(Fitting("reducer", point((tip + other) / 2), (point(tip), point(other)), max(met, radius),
-                                        _tube((tip, other), sizes.elbow(max(met, radius)).body_radius_m), sizes.reducer_is_derived(met, radius)))
+                                        _tube((tip, other), sizes.elbow(max(met, radius)).body_radius_m), sizes.reducer_is_derived(met, radius), sizes.elbow(max(met, radius)).body_radius_m))
                 before, after = (length, after) if side > 0 else (before, length)
         size = sizes.elbow(radius)
         marks[n] += [(0, 0.0, 0.0, before), (len(along) - 1, float(lengths[-1]), after, 0.0)]
@@ -217,7 +218,7 @@ def fit(tree: Sequence[PipeLine], ends: Sequence[tuple[Point, float]], sizes: Fi
             # A smooth curve that touches both pipes.
             t = np.linspace(0, 1, ARC_PIECES + 1)[:, None]
             curve = (1 - t) ** 2 * first + 2 * t * (1 - t) * points[corner] + t**2 * last
-            fittings.append(Fitting("elbow", point(points[corner]), (point(first), point(last)), radius, _tube(curve, size.body_radius_m), size.derived))
+            fittings.append(Fitting("elbow", point(points[corner]), (point(first), point(last)), radius, _tube(curve, size.body_radius_m), size.derived, size.body_radius_m))
     pipes = []
     for (points, radius), line in zip(lines, marks):
         steps = np.diff(points, axis=0)
