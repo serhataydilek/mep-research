@@ -95,9 +95,7 @@ trial with one setting, mostly because junctions themselves sat inside footings.
 
 ## Other buildings checked
 
-- **DigitalHub:** its 1,707 heating parts have no clash with the 1,309 duct parts and 4 with
-  sanitary fixtures. It is already coordinated, so it is a control and not a repair example.
-- **Duplex Apartment:** 8 beams, 7 footings and almost no ducts, so it was not used.
+See [Which IFC files work](IFC_COMPATIBILITY.md).
 
 ## Reproduce
 
@@ -108,9 +106,10 @@ the models, which takes about 5 minutes. Later runs take about 20 minutes on 4 c
 ```text
 python -m src.building_repair path/to/medical_dental --settings config/buildings/medical_dental.json --output experiments/buildings/medical_dental/results.json
 python -m src.building_viewer path/to/medical_dental path/to/three.module.min.js --settings config/buildings/medical_dental.json --results experiments/buildings/medical_dental/results.json
+python -m src.ifc_export path/to/medical_dental --settings config/buildings/medical_dental.json --results experiments/buildings/medical_dental/results.json
 ```
 
-The second command writes `viewer/building/medical_dental.html`, a page that works offline. It needs the
+The third command writes the repaired IFC files, see [Which IFC files work](IFC_COMPATIBILITY.md#run-it-on-your-own-files). The second command writes `viewer/building/medical_dental.html`, a page that works offline. It needs the
 three.js 0.160.0 module. The page is not tracked because it is 14 MB.
 
 Evidence: `experiments/buildings/medical_dental/results.json`.

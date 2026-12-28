@@ -1,7 +1,8 @@
 # Which IFC files work
 
 The clash repair reads any folder of IFC2X3 or IFC4 files. This table shows every building it was run
-on. All numbers come from `experiments/buildings/*/results.json`.
+on. All numbers come from `experiments/buildings/*/results.json`, and the last column from the
+`readback.json` beside it.
 
 <!-- table: written by src/compatibility_table.py -->
 | Building | Program | Schema | Pipes and ducts read as straight pieces | Links between parts | Pieces of unknown service | Clashes of movable pipes before | After | Places repaired | Other clashes, only counted |
@@ -60,6 +61,24 @@ python -m src.building_repair path/to/folder
 
 The first command lists problems with the files and counts clashes. The second also repairs them and
 writes `out/buildings/<folder>/results.json`, which is not tracked by git.
+
+```bash
+python -m src.ifc_export path/to/folder
+```
+
+This writes the repaired building to `out/buildings/<folder>/ifc/`, in the schema of each original file. The original
+files are not changed. Files without repairs are copied.
+
+- **What is new:** pipes and fittings with the type, storey, system and connections of the pipes they replace. A cut pipe
+  keeps its id with its new length. A moved valve keeps its id and shape. Every new part has the property set
+  `MEP_Repair` with the number of the place in the results and the ids it replaces.
+- **What is checked:** the written files are read again. The clash count must match, every connection must still
+  exist, no pipe may end in the open, and no other part may have changed. The answer is in `readback.json`.
+- **Second program:** with `--web-ifc path/to/node_modules/web-ifc` the files are also opened in
+  [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every new part
+  must be at the same place there.
+- **What stays to be done by hand:** insulation and other parts that belong to a removed or shortened pipe are not changed.
+  The program names them. New fittings are simple bodies, not product shapes.
 
 ## Sources of the two small models
 

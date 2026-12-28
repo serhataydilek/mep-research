@@ -21,7 +21,7 @@ from src.building_repair import (
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
-from src.compatibility_table import DOCUMENT, table
+from src.compatibility_table import DOCUMENT, load_results, table
 from src.mesh_detours import FixedEnd, Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port, inside_mesh, surface_distance
 
@@ -785,7 +785,7 @@ class PublishedResultTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.payloads = {path.parent.name: json.loads(path.read_text(encoding="utf-8")) for path in sorted(RESULTS.glob("*/results.json"))}
+        cls.payloads = load_results()
 
     def test_all_test_buildings_are_published(self) -> None:
         self.assertLessEqual({"medical_dental", "digitalhub", "duplex"}, set(self.payloads))
@@ -804,7 +804,18 @@ class PublishedResultTests(unittest.TestCase):
         file = {"schema": "IFC4", "program": "Tool 1", "segments": 10, "segments_read": 9, "links": {"ports": 3, "geometry": 2}, "services": {"unknown": 1, "drain": 9}}
         payload = {"building": {"name": "House", "files": {"a.ifc": file, "b.ifc": {**file, "segments": 0, "segments_read": 0, "links": {}, "services": {}}}},
                    "summary": {"clashes_before": 7, "clashes_after": 2, "places": 4, "places_repaired": 3, "clashes_out_of_scope": 5, "clashes_of_unknown_service": 1}}
-        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 6 |")
+        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 6 | not written |")
+        payload["readback"] = {"ok": True, "clashes": 2, "new_parts": 9, "second_program": {"program": "web-ifc 1"}}
+        self.assertTrue(table({"house": payload}).endswith("| 6 | 9 new parts, 2 clashes, also opened in web-ifc 1 |"))
+        self.assertTrue(table({"house": {**payload, "readback": {**payload["readback"], "ok": False}}}).endswith("| check failed |"))
+
+    def test_written_files_match_the_results(self) -> None:
+        for name, payload in self.payloads.items():
+            with self.subTest(name):
+                answer = payload["readback"]
+                self.assertTrue(answer["ok"])
+                self.assertEqual(answer["clashes"], payload["summary"]["clashes_after"])
+                self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
 
     def test_summary_matches_the_listed_places(self) -> None:
         for name, payload in self.payloads.items():
