@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from heapq import heapify, heappop, heappush
 from itertools import combinations, islice
-from math import sqrt
+from math import inf, sqrt
 from multiprocessing import Pool
 from typing import Callable, Collection, Iterator, Mapping, Sequence
 
@@ -852,13 +852,19 @@ def _added(repair: Repair, region: _Region) -> tuple[int, float]:
 def _solve(job: Job) -> tuple[_Region, Repair]:
     """The repair with the fewest added bends: simple routes with and without shifted ends, then the grid search."""
     region, *rest = job
-    found = [(choice, repair) for choice in (region, *region.shifted) if region.sizes and (repair := _rebuild((choice, *rest), simple=True)).status == "CLEARED"]
+    found, limit = [], inf
+    for choice in (region, *region.shifted) if region.sizes else ():
+        repair = _rebuild((choice, *rest), simple=True, limit=limit)
+        if repair.status == "CLEARED":
+            found.append((choice, repair))
+            limit = min(limit, _added(repair, choice)[0])
     if not found or min(_added(repair, choice) for choice, repair in found)[0] > 2:
         found.append((region, _rebuild(job)))
     return min(found, key=lambda item: (item[1].status != "CLEARED", *_added(item[1], item[0])))
 
 
-def _rebuild(job: Job, *, simple: bool = False) -> Repair:
+def _rebuild(job: Job, *, simple: bool = False, limit: float = inf) -> Repair:
+    """Rebuild one region.  With ``simple`` only routes of few bends are tried, and none that must add ``limit`` bends or more."""
     region, obstacles, policy, clearance, margin, ground = job
     failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
     if not region.ends:
@@ -892,6 +898,8 @@ def _rebuild(job: Job, *, simple: bool = False) -> Repair:
         mains, why = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin, sizes, met, simple=(CHECKED_TREES if others else 1) if simple else 0)
         reason = why if not mains else reason
         for main in mains:
+            if simple and len(main[0]) - 2 - region.bends - LOCAL_BENDS * region.others >= (limit if best is None else min(limit, _added(best, region)[0])):
+                continue
             result = _finish(region, main, first, others, around, everything, walls, enclosing, kept, policy, clearance, margin, simple)
             if result.status != "CLEARED":
                 reason = result.reasons[0], result.blocked_by

@@ -58,6 +58,8 @@ def simple_routes(start: Port, goal: Port, stubs_m: tuple[float, float], leg_m: 
             last[k] += sign * t
             moves = [axis for axis in range(3) if abs(last[axis] - turn[axis]) > SAME_M]
             for order in permutations(moves):
+                if 1 + len(order) - (order[:1] == (0,)) - (order[-1:] == (k,)) > MOST_BENDS:
+                    continue
                 points = [(0.0, 0.0, 0.0), tuple(turn)]
                 for axis in order:
                     point = list(points[-1])
