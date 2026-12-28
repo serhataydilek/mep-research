@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 from typing import Any, Collection, Iterator, Literal, Mapping, Sequence
 
+import ifcopenshell.util.element
 import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system
 import numpy as np
@@ -29,11 +30,16 @@ Shape = Literal["round", "rectangular"]
 Kind = Literal["pressure", "heating", "vent", "drain", "gas", "sprinkler", "air", "electrical", "unknown"]
 SERVICE_WORDS = Path(__file__).resolve().parents[1] / "config" / "service_words.json"
 FLAT_M = 0.001  # an end face may be uneven by this much
+JOINED_M = 0.02  # a linked part this close to an end of a pipe sits on that end
+CLASS_SERVICES: tuple[tuple[str, Kind], ...] = (
+    ("IfcDuct", "air"), ("IfcAirTerminal", "air"), ("IfcCable", "electrical"), ("IfcLightFixture", "electrical"), ("IfcLamp", "electrical"),
+    ("IfcOutlet", "electrical"), ("IfcElectric", "electrical"), ("IfcSwitchingDevice", "electrical"), ("IfcAudioVisual", "electrical"),
+)
 PORT_M = 0.005  # a port may lie this far from the end it belongs to
 SAME_SIZE = 0.02
 ROUND_END = 0.9  # smallest over largest radius of a fitting's round end face
 VALVE_WORDS = ("valve", "ventil", "kugelhahn", "absperrhahn", "schlagklappe", "absperrklappe", "vanne", "vana")
-NOT_A_VALVE = ("faucet", "wasserhahn", "damper", "ventilat")
+NOT_A_VALVE = ("faucet", "wasserhahn", "auslaufventil", "zapfventil", "damper", "ventilat")
 NOT_STRAIGHT, NO_SHAPE, OTHER_OUTLINE = "NOT_STRAIGHT", "NO_SHAPE", "OUTLINE_NOT_ROUND_OR_RECTANGULAR"
 
 
@@ -366,11 +372,12 @@ def all_links(ports: Collection[Link], geometry: Collection[Link]) -> list[Link]
     return [*ports, *(link for link in geometry if link.first not in linked or link.second not in linked)]
 
 
-def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Link], links: Collection[Link], tolerance_m: float = PORT_M) -> list[Link]:
+def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Link], links: Collection[Link], tolerance_m: float = PORT_M,
+                     meshes: Mapping[str, np.ndarray] = {}) -> list[Link]:
     """Parts that look joined although no link says so.  They must not be moved apart.
 
     These are contacts that ``all_links`` left out, and pipes that end on the side of another pipe
-    without a fitting between them.  A pipe with two links is joined at both ends already.
+    without a fitting between them.  An end on which a linked part sits is joined already.
     """
     joined: dict[str, set[str]] = {}
     for link in links:
@@ -385,9 +392,10 @@ def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Lin
         axes /= lengths[:, None]
         reach = np.array([min(straights[name].width_m, straights[name].height_m) / 2 for name in names]) + tolerance_m
         for name in names:
-            if len(joined.get(name, ())) >= 2:
-                continue
             for end in (straights[name].start, straights[name].end):
+                rim = _rim(end, straights[name])
+                if any(_gap(end, rim, meshes[other], JOINED_M) <= JOINED_M for other in joined.get(name, ()) if other in meshes):
+                    continue
                 along = ((end - starts) * axes).sum(axis=1)
                 aside = np.linalg.norm(end - starts - along[:, None] * axes, axis=1)
                 for k in np.flatnonzero((aside <= reach) & (along > tolerance_m) & (along < lengths - tolerance_m)):
@@ -467,6 +475,10 @@ def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[K
     for system in ifcopenshell.util.system.get_element_systems(element):
         names += [text for text in (system.Name, system.ObjectType, getattr(system, "LongName", None), getattr(system, "PredefinedType", None)) if text]
     kind, word = service_kind(names, element.Name or "", words)
-    if not word and element.is_a().startswith(("IfcDuct", "IfcCable")):
-        return "air" if element.is_a().startswith("IfcDuct") else "electrical", element.is_a()
+    if not word:
+        # In IFC2X3 only the type object says that a terminal is, for example, a lamp.
+        for part in filter(None, (element, ifcopenshell.util.element.get_type(element))):
+            for prefix, service in CLASS_SERVICES:
+                if part.is_a().startswith(prefix):
+                    return service, part.is_a()
     return kind, word

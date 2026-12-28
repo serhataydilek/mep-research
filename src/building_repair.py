@@ -25,10 +25,11 @@ import os
 from pathlib import Path
 import pickle
 import time
-from typing import Any, Collection, Iterable, Literal, Mapping, Sequence, get_args
+from typing import Any, Callable, Collection, Iterable, Literal, Mapping, Sequence, get_args
 
 import ifcopenshell
 import ifcopenshell.geom
+import ifcopenshell.util.element
 import ifcopenshell.util.unit
 import numpy as np
 
@@ -36,7 +37,7 @@ from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
     is_valve, uncertain_joints,
 )
-from .mesh_detours import InlinePart, PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
+from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,7 +152,7 @@ def _meshes(model: Any, digest: str, cache: Path | None) -> dict[str, Element]:
 
 def _service_class(element: Any) -> str:
     """IFC4 has many classes for pipes, valves and so on; the class they share with IFC2X3 is used."""
-    if element.is_a("IfcValve") and getattr(element, "PredefinedType", None) in ("FAUCET", "FLUSHING", "DRAWOFFCOCK"):
+    if element.is_a("IfcValve") and ifcopenshell.util.element.get_predefined_type(element) in ("FAUCET", "FLUSHING", "DRAWOFFCOCK"):
         return "IfcFlowTerminal"  # it belongs to a fixture and stays there
     return next(name for name in SERVICE_CLASSES if element.is_a(name))
 
@@ -223,7 +224,7 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
     programs = [name if version in name else f"{name} {version}" for name, version in programs]
     return {
         "elements": {name: (classes.get(name, item[0]), item[1], item[2]) for name, item in meshes.items()},
-        "straights": straights, "services": services, "links": links, "uncertain": uncertain_joints(straights, geometry, links), "notes": notes,
+        "straights": straights, "services": services, "links": links, "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
         "info": {
             "sha256": digest, "schema": model.schema, "program": programs[0] if programs else "", "parts": len(meshes),
             "segments": len(segments), "segments_read": len(straights), "segments_not_read": dict(sorted(reasons.items())),
@@ -572,12 +573,40 @@ def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool
     return element[0] in ("IfcEnergyConversionDevice", "IfcFlowTerminal") and bool(inside_mesh(np.array(ends, dtype=float), element[2]).any())
 
 
-def _is_connection(report: Report, piece: str, name: str) -> bool:
-    """A pipe that ends in equipment of another file, or a fitting that lies completely inside it."""
-    axis, mesh = report.straights.get(piece), report.elements[piece][2]
-    if axis:
-        return ends_in_equipment((axis.start, axis.end), report.elements[name])
-    return ends_in_equipment(mesh[0, :1], report.elements[name]) and not len(mesh_contacts(mesh, report.elements[name][2]))
+def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set[str]]) -> set[Pair]:
+    """Pipes and fittings of a line that ends in equipment or a fixture of another file.
+
+    The joined parts of a line that touch the same equipment are taken together.  One of them must end
+    inside it, and the line may come out at one place only; else it runs through and is a clash.
+    """
+    touching: dict[str, set[str]] = defaultdict(set)
+    for piece, name in found:
+        kind = report.elements[name][0]
+        if kind == "IfcEnergyConversionDevice" or kind == "IfcFlowTerminal" and report.services[name][1] not in ("air", "electrical"):
+            touching[name].add(piece)
+    result: set[Pair] = set()
+    for name, left in touching.items():
+        mesh = report.elements[name][2]
+        while left:
+            line, stack = set(), [min(left)]
+            while stack:
+                piece = stack.pop()
+                if piece not in line:
+                    line.add(piece)
+                    stack += (joined[piece] & left) - line
+            left = left - line
+            ends, ways_out = False, 0
+            for piece in line:
+                if axis := report.straights.get(piece):
+                    inside = inside_mesh(np.array([axis.start, axis.end], dtype=float), mesh)
+                    ends, ways_out = ends or bool(inside.any()), ways_out + int((~inside).sum())
+                else:
+                    body = report.elements[piece][2]
+                    ends = ends or bool(inside_mesh(body[0, :1], mesh).any()) and not len(mesh_contacts(body, mesh))
+                    ways_out += sum(report.services[other][0] in ("IfcFlowSegment", "IfcFlowFitting") for other in joined[piece] - line)
+            if ends and ways_out <= 1:
+                result |= {(piece, name) for piece in line}
+    return result
 
 
 def _compared(settings: Settings, file: str, other: str) -> bool:
@@ -621,9 +650,7 @@ def find_clashes(report: Report) -> Clashes:
     for one, two in sorted(found):
         if (two, one) in found and (one, two) in found:
             del found[(two, one) if one in movable or two not in movable else (one, two)]
-    connections = {(piece, name) for piece, name in found if _is_connection(report, piece, name)}
-    joined = _neighbours(links)
-    connections |= {(piece, name) for piece, name in found if kinds[piece][0] == "IfcFlowFitting" and any((other, name) in connections for other in joined[piece])}
+    connections = _connections(report, found, _neighbours(links))
     network = replace(network, connected={piece: frozenset(name for other, name in connections if other == piece) for piece, _ in connections},
                       ground=frozenset(name for name, item in report.elements.items() if item[0] == "IfcBuildingElementProxy"))
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
@@ -641,11 +668,12 @@ REASONS = {
     "END_BLOCKED": "The pipe ends at a part that stays, and there is no room to leave it{by}", "PORT_STUB_BLOCKED": "There is no room at the end of the pipe{by}",
     "SEARCH_LIMIT": NO_WAY + " within the limits of the search", "NO_PATH_IN_REGION": NO_WAY, "CLASH": NO_WAY + " that stays clear{of}", "CLEARANCE": NO_WAY + " that stays clear{of}",
     "NO_ROOM_FOR_TEE": "The new route has no room for the branch", "NO_ROOM_FOR_VALVE": "The new route has no straight piece with room for the valve",
-    "VALVE_SIZE": "The valve sits between pipes of different sizes", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
+    "VALVE_SIZE": "The valve does not fit the size of the new pipe", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
     "UNCERTAIN_JOINT": "It is not certain what the pipe is joined to, so it was not moved", "FITTING_ON_A_FIXED_PART": "The fitting is held by a part that stays",
     "FIXED_PART_AT_CLASH": "The clash lies next to another repair or to a part that stays", "SINGLE_END": "The other end of the pipe is open, so its place is not known",
     "LONGER_IN_WALL": "The only way found runs too far inside a wall, a slab or the part the pipe belongs to", "LONG_CROSSING": "The only way found runs too far inside a wall or slab",
     "BEND_INSIDE_WALL": "The only way found has a bend inside a wall",
+    "LEAVES_THE_GROUND": "The only way found comes out of the ground or body that the pipe runs in", "NEW_CLASH": "The final check found a new clash{by}",
     "PORT_AXIS": "The pipe cannot leave its joint in a straight line",
 }
 
@@ -655,13 +683,14 @@ def describe(name: str, report: Report) -> str:
     kind = report.elements[name][0]
     if kind in ("IfcFlowSegment", "IfcFlowFitting"):
         return "a duct" if report.services[name][1] == "air" else "another pipe"
-    return next((word for prefix, word in WORDS.items() if kind.startswith(prefix)), "another part")
+    own = report.elements[name][1].split(":")[0].strip()
+    return next((word for prefix, word in WORDS.items() if kind.startswith(prefix)), f"“{own}”" if own else "another part")
 
 
 def explain(reasons: Iterable[str], blocked_by: Iterable[str], fault: str | None) -> str:
     """Why a place was not repaired, in plain words.  ``blocked_by`` holds descriptions of parts."""
     if fault:
-        held = next((word for prefix, word in WORDS.items() if prefix.removeprefix("Ifc").upper() == fault.removeprefix("FIXED_END_IN_")), "another part")
+        held = next((word for prefix, word in WORDS.items() if fault.removeprefix("FIXED_END_IN_").startswith(prefix.removeprefix("Ifc").upper())), "another part")
         return f"The pipe is fixed inside {held}, so no route can clear it. The design has to change."
     parts = " and ".join(sorted(set(blocked_by)))
     sentences = dict.fromkeys(REASONS.get(word, NO_WAY).format(by=f" beside {parts}" if parts else "", of=f" of {parts}" if parts else "")
@@ -669,18 +698,25 @@ def explain(reasons: Iterable[str], blocked_by: Iterable[str], fault: str | None
     return " ".join(f"{sentence}." for sentence in sentences)
 
 
-def design_fault(repair: Repair, elements: Mapping[str, Element], penetrable: tuple[str, ...]) -> str | None:
-    """Name the part in which a pipe is fixed.  No route can clear such a clash: the design itself has to change."""
-    if not repair.fixed_ends:
-        return None
-    points, sizes = np.array([point for point, _ in repair.fixed_ends]), np.array([size for _, size in repair.fixed_ends])
-    reach = float(sizes.max())
-    for kind, _, mesh in elements.values():
-        low, high = mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))
-        if kind.startswith(penetrable) or not ((points >= low - reach) & (points <= high + reach)).all(axis=1).any():
-            continue
-        if ((surface_distance(points, mesh, 2 * reach) < sizes) | inside_mesh(points, mesh)).any():
-            return f"FIXED_END_IN_{kind.removeprefix('Ifc').upper()}"
+def design_fault(
+    repair: Repair, elements: Mapping[str, Element], penetrable: tuple[str, ...], belongs: Callable[[str, str], bool] = lambda part, name: False,
+) -> str | None:
+    """Name the part in which a pipe is fixed.  No route can clear such a clash: the design itself has to change.
+
+    ``belongs`` tells whether a pipe is joined to an element, which is then no fault.
+    """
+    turns = np.arange(12) * np.pi / 6
+    for end in repair.fixed_ends:
+        # The flat end of the pipe: its middle and two rings.
+        u = np.cross(end.axis, np.eye(3)[np.argmin(np.abs(end.axis))])
+        u /= np.linalg.norm(u)
+        ring = np.cos(turns)[:, None] * u + np.sin(turns)[:, None] * np.cross(end.axis, u)
+        points = np.vstack([end.point, *(np.asarray(end.point) + share * end.radius_m * ring for share in (0.5, 0.98))])
+        for name, (kind, _, mesh) in elements.items():
+            if kind.startswith(penetrable) or (points.min(axis=0) > mesh.max(axis=(0, 1))).any() or (points.max(axis=0) < mesh.min(axis=(0, 1))).any():
+                continue
+            if inside_mesh(points, mesh).any() and not belongs(end.part_id, name):
+                return f"FIXED_END_IN_{kind.removeprefix('Ifc').upper()}"
     return None
 
 
@@ -714,18 +750,20 @@ def _rounded(points: Any) -> list[list[float]]:
 
 def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes, hard: Mapping[str, Mapping[str, Element]]) -> dict[str, Any]:
     done = [item for item in group if item.status == "CLEARED"]
+    failed = [item for item in group if item.status != "CLEARED" or item.reasons]
     clashing, taken = {name for item in group for name in item.clashing_ids}, {name for item in done for name in item.removed_ids}
     touched, segments = clashing | taken, found.network.segments
     services = {report.services[name][2] for name in touched if name in segments} or {
         report.services[other][2] for link in report.links if {link.first, link.second} & touched for other in (link.first, link.second) if other in segments}
     gaps = [item.minimum_gap_m for item in done if item.minimum_gap_m is not None]
-    failed = [item for item in group if item not in done]
-    fault = next((fault for item in failed if (fault := design_fault(item, hard[report.file_of[min(item.clashing_ids)]], report.settings.penetrable))), None)
+    joined = _neighbours((link.first, link.second) for link in report.links)
+    belongs = lambda part, name: (part, name) in found.connections or name in joined[part] or any(name in joined[other] for other in joined[part])
+    fault = next((fault for item in failed if (fault := design_fault(item, hard[report.file_of[min(item.clashing_ids)]], report.settings.penetrable, belongs))), None)
     blocked_by = sorted({name for item in failed for name in item.blocked_by if name in report.elements})
     reasons = sorted({reason for item in failed for reason in item.reasons})
     pipes = lambda key: [{"radius_m": round(radius, 5), "points_m": _rounded(points)} for item in done for points, radius in getattr(item, key)]
     return {
-        "services": sorted(services), "status": "CLEARED" if len(done) == len(group) else "PARTLY_CLEARED" if done else "NOT_CLEARED",
+        "services": sorted(services), "status": "CLEARED" if not failed else "PARTLY_CLEARED" if done else "NOT_CLEARED",
         "reasons": reasons, "blocked_by": blocked_by, "design_fault": fault,
         "explanation": explain(reasons, [describe(name, report) for name in blocked_by], fault) if failed else "",
         "clashing_ids": sorted(clashing), "removed_ids": sorted(taken),
@@ -761,10 +799,32 @@ def outside_clashes(report: Report, *, jobs: int = 4, found: Clashes | None = No
         with Pool(jobs) as pool:
             results = pool.starmap(surface_clashes, tasks, chunksize=1)
     services: dict[frozenset[str], str] = {}
-    for piece, name in sorted(pair for result in results for pair in result):
-        if frozenset((piece, name)) not in counted and not _is_connection(report, piece, name):
+    outside = {pair for result in results for pair in result}
+    connections = _connections(report, outside, _neighbours((link.first, link.second) for link in report.links))
+    for piece, name in sorted(outside - connections):
+        if frozenset((piece, name)) not in counted:
             services.setdefault(frozenset((piece, name)), report.services[piece][1])
     return dict(sorted(Counter(services.values()).items()))
+
+
+def _joined_parts(parts: Collection[str], joined: Mapping[str, set[str]], found: Clashes) -> set[str]:
+    """What the given parts are joined to: linked parts, what lies directly behind these, and equipment of other files."""
+    near = {other for part in parts for other in joined[part]} - set(parts)
+    behind = {other for name in near for other in found.network.behind.get(name, ())}
+    return near | behind | {name for part in parts for name in found.network.connected.get(part, ())}
+
+
+def _off_line(point: np.ndarray, start: Sequence[float], end: Sequence[float]) -> float:
+    a, along = np.asarray(start, float), np.subtract(end, start)
+    return float(np.linalg.norm(a + along * np.clip((point - a) @ along / (along @ along), 0, 1) - point))
+
+
+def _length_at(pipe: PipeLine, mesh: np.ndarray) -> tuple[float, bool]:
+    """How much of a pipe touches or lies in a part, and whether that is only at its ends."""
+    points = np.concatenate([np.linspace(a, b, max(2, round(float(np.linalg.norm(np.subtract(b, a))) / 0.01) + 1)) for a, b in zip(pipe[0], pipe[0][1:])])
+    touching = (surface_distance(points, mesh, pipe[1] + 0.01) < pipe[1] + 1e-6) | inside_mesh(points, mesh)
+    free = np.flatnonzero(~touching)
+    return float(touching.sum()) * 0.01, len(free) > 0 and not touching[free[0]:free[-1] + 1].any()
 
 
 def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
@@ -792,15 +852,44 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     new |= {f"{n}/new/{part.part_id}": part.triangles for n, item in enumerate(repairs) for part in item.placed_parts}
     leftovers = {f"{n}/kept/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.kept_pipes)}
     removed = {name for item in repairs for name in item.removed_ids}
-    neighbours = {name for pair in links if set(pair) & removed for name in pair}
-    others = {name: item[2] for name, item in elements.items() if name not in removed and name not in neighbours and not penetrable(item)}
+    others = {name: item[2] for name, item in elements.items() if name not in removed and not penetrable(item)}
+    joined_to = _neighbours(links)
+    own = [_joined_parts(item.removed_ids, joined_to, found) for item in repairs]
+    of = lambda piece: int(piece.split("/")[0])
     # A pipe that ran inside the ground and still does, without cutting its surface, does not clash with it.
     in_ground = {(piece, name) for name in found.network.ground & set(others) for piece in new
-                 if (old := [report.straights[part] for part in repairs[int(piece.split("/")[0])].removed_ids if part in report.straights])
+                 if (old := [report.straights[part] for part in repairs[of(piece)].removed_ids if part in report.straights])
                  and inside_mesh(np.array([point for item in old for point in (item.start, item.end)]), others[name]).all() and not len(mesh_contacts(new[piece], others[name]))}
-    new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if pair not in in_ground}
+    lines = {f"{n}/new/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
+
+    def allowed(piece: str, name: str) -> bool:
+        """A new pipe may touch what it is joined to, but only at its end."""
+        if (piece, name) in in_ground:
+            return True
+        if piece not in lines or name not in own[of(piece)]:
+            return False
+        before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[of(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
+        length, at_ends = _length_at(lines[piece], others[name])
+        return at_ends and length <= max(before + 0.05, 2 * (lines[piece][1] + max(settings.clearances_m)) + 0.02)
+
+    new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if not allowed(*pair)}
+    for n, item in enumerate(repairs):
+        # A valve must also keep off the pipes of its own repair, except the straight piece that runs through it.
+        for part in item.placed_parts:
+            middle = np.add(part.start, part.end) / 2
+            for k, (points, radius) in enumerate((*item.new_pipes, *item.kept_pipes)):
+                for ends in zip(points, points[1:]):
+                    if _off_line(middle, *ends) > 0.001 and len(cut := mesh_contacts(part.triangles, tube_mesh(ends, radius))):
+                        new_clashes[f"{n}/new/{part.part_id}", f"{n}/own/{k}"] = cut[0].tolist()
     ids = sorted(new)
     crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
+    # The final measurement decides: what clashes here is never reported as repaired.
+    wrong: dict[int, set[str]] = defaultdict(set)
+    for one, two in [*new_clashes, *crossing]:
+        wrong[of(one)].add(two)
+        if two in new:
+            wrong[of(two)].add(one)
+    repairs = [replace(item, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong[n] & set(elements)))) if n in wrong else item for n, item in enumerate(repairs)]
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)
     for name, mesh in {**new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}.items():
         by_file[report.file_of[min(repairs[int(name.split("/")[0])].removed_ids)]][name] = mesh
@@ -813,7 +902,8 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         hard = {name: mesh for name, mesh in hard_parts(report, file).items() if name not in removed}
         hard |= {name: mesh for other, meshes in by_file.items() if _compared(settings, file, other) for name, mesh in meshes.items()}
         after |= {frozenset((piece, name)) for piece, name in surface_clashes(pieces, hard, axes, joined)
-                  if piece in new or name not in elements or not ends_in_equipment(leftovers[piece][0], elements[name])}
+                  if (not allowed(piece, name) if piece in new and name in others else piece in new or name not in elements or not (
+                      set(repairs[of(piece)].removed_ids) & found.network.connected.keys() and ends_in_equipment(leftovers[piece][0], elements[name])))}
 
     hard = {file: {name: elements[name] for name in hard_parts(report, file)} for file in {report.file_of[piece] for piece in clashes}}
     places = [_place(group, pairs, report, found, hard) for group, pairs in group_places(repairs, original)]

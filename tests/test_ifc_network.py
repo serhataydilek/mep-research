@@ -234,13 +234,28 @@ def bend(radius: float = 0.05, reach: float = 0.2) -> np.ndarray:
     return np.array([*sides, *caps])
 
 
+class ServiceFromClassTests(unittest.TestCase):
+    def test_lamps_and_grilles_have_a_service_from_their_class(self) -> None:
+        file = ifcopenshell.file(schema="IFC4")
+        for name, kind in (("IfcLightFixture", "electrical"), ("IfcOutlet", "electrical"), ("IfcAirTerminal", "air"), ("IfcSanitaryTerminal", "unknown")):
+            self.assertEqual(element_service(file.create_entity(name, ifcopenshell.guid.new(), Name="Part"), service_words())[0], kind)
+        old = ifcopenshell.file(schema="IFC2X3")
+        lamp, kind = old.createIfcFlowTerminal(ifcopenshell.guid.new(), Name="Part"), old.createIfcLightFixtureType(ifcopenshell.guid.new(), PredefinedType="POINTSOURCE")
+        old.createIfcRelDefinesByType(ifcopenshell.guid.new(), RelatedObjects=[lamp], RelatingType=kind)
+        self.assertEqual(element_service(lamp, service_words())[0], "electrical")
+
+
 class UncertainJointTests(unittest.TestCase):
     def test_pipe_whose_two_ends_are_joined_already_is_not_joined_to_what_it_runs_into(self) -> None:
         straights = {"main": pipe((0, 0, 0), (4, 0, 0)), "small": pipe((2, 0.03, 0), (2, 1, 0), 0.03)}
-        far, near = Link("small", "elbow", "geometry"), Link("reducer", "small", "ports")
-        self.assertEqual(len(uncertain_joints(straights, [], [])), 1)
-        self.assertEqual(len(uncertain_joints(straights, [], [far])), 1)
-        self.assertEqual(uncertain_joints(straights, [], [far, near]), [])
+        meshes = {"elbow": box_mesh((1.9, 1, -0.1), (2.1, 1.2, 0.1)), "reducer": box_mesh((1.9, -0.02, -0.05), (2.1, 0.03, 0.05)),
+                  "tap": box_mesh((1.98, 0.5, 0.01), (2.02, 0.54, 0.1))}
+        links = {name: Link("small", name, "geometry") for name in meshes}
+        find = lambda *names: uncertain_joints(straights, [], [links[name] for name in names], meshes=meshes)
+        self.assertEqual(len(find()), 1)
+        self.assertEqual(len(find("elbow")), 1)
+        self.assertEqual(find("elbow", "reducer"), [])
+        self.assertEqual(len(find("elbow", "tap")), 1)  # two links, but the end at the main pipe is open
 
 
 class JointFaceTests(unittest.TestCase):

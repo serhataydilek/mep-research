@@ -24,6 +24,7 @@ from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteRequest, 
 
 TUBE_SIDES = 12
 STEP_M = 0.05
+GAP_LIMIT_M = 0.1  # larger gaps are not measured
 HOPELESS = ("END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
 PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
@@ -69,6 +70,16 @@ class PlacedPart:
 
 
 @dataclass(frozen=True)
+class FixedEnd:
+    """The flat end of a pipe at a part that stays."""
+
+    point: Point
+    axis: Point
+    radius_m: float
+    part_id: str
+
+
+@dataclass(frozen=True)
 class RepairPolicy:
     clearances_m: tuple[float, ...] = (0.025, 0.01)
     windows_m: tuple[float, ...] = (0.4, 1.0, 2.5)
@@ -99,7 +110,7 @@ class Repair:
     blocked_by: tuple[str, ...] = ()  # obstacles that caused the last failed attempt
     spots: tuple[Point, ...] = ()  # points of the network that clashed here
     placed_parts: tuple[PlacedPart, ...] = ()
-    fixed_ends: tuple[tuple[Point, float], ...] = ()  # ends at parts that stay, with their radius; only for unrepaired clashes
+    fixed_ends: tuple[FixedEnd, ...] = ()  # only for unrepaired clashes
 
 
 @dataclass(frozen=True)
@@ -120,7 +131,7 @@ class _Region:
     nodes: frozenset[int]
     # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
     inline: tuple[tuple[str, InlinePart, frozenset[Point] | None], ...] = ()
-    fixed_ends: tuple[tuple[Point, float], ...] = ()
+    fixed_ends: tuple[FixedEnd, ...] = ()
     pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
 
 
@@ -178,6 +189,54 @@ def mesh_contacts(first: np.ndarray, second: np.ndarray) -> np.ndarray:
             for j in range(0, len(faces), 2000):
                 found.append(_edge_hits(starts[i:i + 400], ends[i:i + 400], faces[j:j + 2000]))
     return np.concatenate(found)
+
+
+def _edges(mesh: np.ndarray, low: np.ndarray, high: np.ndarray) -> np.ndarray:
+    """The edges of a mesh that reach into a box, each once, as start and end."""
+    pairs = np.concatenate([mesh[:, [n, (n + 1) % 3]] for n in range(3)])
+    pairs = pairs[((pairs.min(axis=1) <= high) & (pairs.max(axis=1) >= low)).all(axis=1)]
+    swap = [tuple(a) > tuple(b) for a, b in pairs.round(7).tolist()]
+    pairs[swap] = pairs[swap][:, ::-1]
+    return pairs[np.unique(pairs.round(7).reshape(-1, 6), axis=0, return_index=True)[1]]
+
+
+def _edge_distance(first: np.ndarray, second: np.ndarray) -> float:
+    """Smallest distance between two sets of line pieces."""
+    smallest = np.inf
+    for n in range(0, len(first), 200):
+        p, d = first[n:n + 200, None, 0], first[n:n + 200, None, 1] - first[n:n + 200, None, 0]
+        q, e = second[None, :, 0], second[None, :, 1] - second[None, :, 0]
+        r = p - q
+        a, c, f = (d * d).sum(-1), (d * r).sum(-1), (e * r).sum(-1)
+        b, g = (d * e).sum(-1), (e * e).sum(-1)
+        a, g = np.maximum(a, 1e-18), np.maximum(g, 1e-18)
+        denominator = a * g - b * b
+        s = np.clip(np.where(denominator > 1e-14 * a * g, (b * f - c * g) / np.where(denominator > 0, denominator, 1), 0), 0, 1)
+        t = np.clip((b * s + f) / g, 0, 1)
+        s = np.clip((b * t - c) / a, 0, 1)
+        smallest = min(smallest, float(np.linalg.norm(r + s[..., None] * d - t[..., None] * e, axis=-1).min()))
+    return smallest
+
+
+def mesh_gap(first: np.ndarray, second: np.ndarray, limit: float) -> float:
+    """Distance between two bodies: 0 when they cut each other or one lies inside the other, never more than ``limit``."""
+    first, second = first.astype(float), second.astype(float)
+    low, high = np.maximum(first.min(axis=(0, 1)), second.min(axis=(0, 1))) - limit, np.minimum(first.max(axis=(0, 1)), second.max(axis=(0, 1))) + limit
+    if (low > high).any():
+        return limit
+    if len(mesh_contacts(first, second)) or inside_mesh(first[0, :1], second).any() or inside_mesh(second[0, :1], first).any():
+        return 0.0
+    near = [mesh[((mesh.min(axis=1) <= high) & (mesh.max(axis=1) >= low)).all(axis=1)] for mesh in (first, second)]
+    if not len(near[0]) or not len(near[1]):
+        return limit
+    smallest = limit
+    for one, two in (near, near[::-1]):
+        points = np.unique(one.reshape(-1, 3), axis=0)
+        points = points[((points >= low) & (points <= high)).all(axis=1)]
+        if len(points):
+            smallest = min(smallest, float(surface_distance(points, two, limit).min()))
+    edges = [_edges(mesh, low, high) for mesh in near]
+    return min(smallest, _edge_distance(*edges)) if len(edges[0]) and len(edges[1]) else smallest
 
 
 def _local(obstacles: Sequence[MeshObstacle], points: Sequence[Point], reach: float) -> list[MeshObstacle]:
@@ -394,10 +453,11 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 if node in graph.faces:
                     port, radius = graph.faces[node]
                     ends.append(_End(port, radius, ()))
-                    fixed_ends.append((port.position, radius))
+                    fixed_ends.append(FixedEnd(port.position, port.axis, radius, name))
                     continue
                 if name in segments:
-                    fixed_ends.append((tuple(map(float, graph.position[node])), segments[name][2]))
+                    start, end, radius = segments[name]
+                    fixed_ends.append(FixedEnd(tuple(map(float, graph.position[node])), tuple(map(float, np.subtract(end, start) / np.linalg.norm(np.subtract(end, start)))), radius, name))
                 inner = [other for other, _ in graph.neighbours[node] if graph.owner[other] == name]
                 if name not in segments or not inner:
                     possible = False
@@ -498,21 +558,14 @@ def moved(triangles: np.ndarray, matrix: np.ndarray) -> np.ndarray:
 
 
 def _clear_of(mesh: np.ndarray, obstacles: Sequence[MeshObstacle], clearance: float) -> bool:
-    points = np.unique(mesh.reshape(-1, 3), axis=0)
-    for item in _local(obstacles, points, clearance):
-        others = np.unique(item.triangles.reshape(-1, 3), axis=0)
-        others = others[((others >= points.min(axis=0) - clearance) & (others <= points.max(axis=0) + clearance)).all(axis=1)]
-        if len(mesh_contacts(mesh, item.triangles)) or inside_mesh(points[:1], item.triangles).any() or inside_mesh(others[:1], mesh).any():
-            return False
-        if surface_distance(points, item.triangles, 2 * clearance).min() < clearance or (len(others) and surface_distance(others, mesh, 2 * clearance).min() < clearance):
-            return False
-    return True
+    corners = mesh.reshape(-1, 3)
+    return all(mesh_gap(mesh, item.triangles, 2 * clearance) >= clearance - 1e-9 for item in _local(obstacles, corners, clearance))
 
 
-def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence[MeshObstacle], clearance: float) -> tuple[tuple[PlacedPart, ...], str]:
+def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence[MeshObstacle], clearance: float) -> tuple[tuple[PlacedPart, ...], float, str]:
     """Put every valve on the new pipe that separates the same ends as before, as near its old place as possible.
 
-    Returns the placed valves, or the reason why one of them has no place.
+    Returns the placed valves with their smallest gap, or the reason why one of them has no place.
     """
     lines = [np.asarray(points, float) for points, _ in tree]
     chains = [np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]) for line in lines]
@@ -529,13 +582,14 @@ def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence
 
     every = {end.port.position for end in region.ends}
     placed: list[PlacedPart] = []
+    smallest = GAP_LIMIT_M
     for name, body, side in region.inline:
         if side is None:
-            return (), "VALVE_IN_LOOP"
+            return (), GAP_LIMIT_M, "VALVE_IN_LOOP"
         length, old = float(np.linalg.norm(np.subtract(body.end, body.start))), np.add(body.start, body.end) / 2
         options, wrong_size = [], False
         for pipe, (points, radius) in enumerate(tree):
-            for a, b, start in zip(lines[pipe], lines[pipe][1:], chains[pipe]):
+            for leg, (a, b, start) in enumerate(zip(lines[pipe], lines[pipe][1:], chains[pipe])):
                 piece, room = float(np.linalg.norm(b - a)), length / 2 + 2 * radius
                 for s in np.linspace(room, piece - room, max(1, int((piece - 2 * room) / STEP_M) + 1)) if piece >= 2 * room else ():
                     if any(abs(at - start - s) < length / 2 + tree[child][1] + clearance for at, child in tees[pipe]):
@@ -547,22 +601,25 @@ def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence
                         wrong_size = True
                         continue
                     centre, along = a + (b - a) * s / piece, (b - a) / piece * (1 if hanging == side else -1)
-                    options.append((float(np.linalg.norm(centre - old)), pipe, tuple(centre), tuple(along)))
+                    options.append((float(np.linalg.norm(centre - old)), pipe, leg, tuple(centre), tuple(along)))
         pipes = [MeshObstacle(f"tree/{n}", tube_mesh(*item)) for n, item in enumerate(tree)]
         others = [*obstacles, *(MeshObstacle(part.part_id, part.triangles) for part in placed)]
-        for _, pipe, centre, along in sorted(options):
+        for _, pipe, leg, centre, along in sorted(options):
             centre, along = np.array(centre), np.array(along)
             blocking = [*others, *pipes[:pipe], *pipes[pipe + 1:]]
+            # A lever may come close to the next piece of its own pipe, but not touch it.
+            own = [MeshObstacle(f"leg/{n}", tube_mesh(ends, tree[pipe][1])) for n, ends in enumerate(zip(tree[pipe][0], tree[pipe][0][1:])) if n != leg]
             moves = (_turned(body, centre, along, roll) for roll in (0.0, np.pi, np.pi / 2, -np.pi / 2))
-            free = ((matrix, mesh) for matrix in moves if _clear_of(mesh := moved(body.triangles, matrix), blocking, clearance))
+            free = ((matrix, mesh) for matrix in moves if _clear_of(mesh := moved(body.triangles, matrix), blocking, clearance) and _clear_of(mesh, own, 0.001))
             if found := next(free, None):
                 matrix, mesh = found
+                smallest = min([smallest, *(mesh_gap(mesh, item.triangles, GAP_LIMIT_M) for item in _local([*blocking, *own], mesh.reshape(-1, 3), GAP_LIMIT_M))])
                 start, end = centre - along * length / 2, centre + along * length / 2
                 placed.append(PlacedPart(name, body.members, tuple(map(float, start)), tuple(map(float, end)), tuple(tuple(map(float, row)) for row in matrix), mesh))
                 break
         else:
-            return (), "VALVE_SIZE" if wrong_size and not options else "NO_ROOM_FOR_VALVE"
-    return tuple(placed), ""
+            return (), GAP_LIMIT_M, "VALVE_SIZE" if wrong_size and not options else "NO_ROOM_FOR_VALVE"
+    return tuple(placed), smallest, ""
 
 
 def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float, frozenset[str]]) -> Repair:
@@ -581,7 +638,8 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
     walls = [item for item in _local([item for item in around if item.penetrable or item.obstacle_id in region.fixed], tips, 1e-6)
              if (inside_mesh(tips, item.triangles) | (surface_distance(tips, item.triangles, 1.0) < sizes)).any()]
     # Ground around the whole region is no obstacle at all.
-    around = [item for item in around if item.obstacle_id not in ground or not inside_mesh(region.pieces[:, :3], item.triangles).all()]
+    enclosing = [item for item in around if item.obstacle_id in ground and inside_mesh(region.pieces[:, :3], item.triangles).all()]
+    around = [item for item in around if not any(item is other for other in enclosing)]
     everything, holding = around, {item.obstacle_id for item in walls}
     around = [item for item in around if item.obstacle_id not in holding]
     ends = sorted(region.ends, key=lambda end: (-end.radius_m, end.port.position))
@@ -611,10 +669,13 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
             return failed("LONGER_IN_WALL", (wall.obstacle_id,))
         if length and wall.penetrable:
             crossings.append(Penetration(wall.obstacle_id, length, middle))
-    placed, reason = _place_valves(region, tree, everything, clearance)
+    placed, valve_gap, reason = _place_valves(region, tree, everything, clearance)
     if reason:
         return failed(reason)
-    gaps = [report.minimum_gap_m for report in reports if report.minimum_gap_m is not None]
+    bodies = [*(tube_mesh(*item) for item in tree), *(part.triangles for part in placed)]
+    if left := [item.obstacle_id for item in enclosing if any(len(mesh_contacts(body, item.triangles)) for body in bodies)]:
+        return failed("LEAVES_THE_GROUND", left)
+    gaps = [report.minimum_gap_m for report in reports if report.minimum_gap_m is not None] + [valve_gap] * (valve_gap < GAP_LIMIT_M)
     return Repair("CLEARED", region.clashing, region.removed, tuple(tree), kept, clearance, min(gaps, default=None),
                   (*(item for report in reports for item in report.penetrations), *crossings), placed_parts=placed)
 

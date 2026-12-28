@@ -17,12 +17,12 @@ import numpy as np
 
 from src import building_repair
 from src.building_repair import (
-    RESULTS, Settings, default_output, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
+    RESULTS, Settings, default_output, describe, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
 from src.compatibility_table import DOCUMENT, table
-from src.mesh_detours import Repair, box_mesh, tube_mesh
+from src.mesh_detours import FixedEnd, Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port, inside_mesh, surface_distance
 
 
@@ -368,6 +368,75 @@ class ReviewTests(BuildingTestCase):
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after")], [1, 0, 0])
 
+    def test_unnamed_kinds_of_parts_are_described_by_their_name(self) -> None:
+        self.building()
+        ground = Model()
+        part = ground.bar("IfcBuildingElementProxy", "Surface:12", (0, 5, 0), (1.0, 0.0, 0.0), 1, 1)
+        self.files(ground=ground)
+        self.assertEqual(describe(part.GlobalId, self.inspect()), "“Surface”")
+
+    def test_faucet_type_on_the_type_object_counts(self) -> None:
+        for kind, moved in (("FAUCET", 0), ("ISOLATING", 1)):
+            with self.subTest(kind=kind):
+                pipes, structure = Model(), Model()
+                pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+                valve = pipes.bar("IfcValve", "Mixing Valve 15 mm", (4, 0, 0), (1.0, 0.0, 0.0), 0.2, 0.16)
+                pipes.pipe("Pipe Types:Cold Water:2", (4.2, 0, 0), 4.0)
+                pipes.file.createIfcRelDefinesByType(ifcopenshell.guid.new(), RelatedObjects=[valve],
+                                                     RelatingType=pipes.file.createIfcValveType(ifcopenshell.guid.new(), Name="Type", PredefinedType=kind))
+                structure.bar("IfcFooting", "Footing", (4.1, 0, -0.3), (0.0, 0.0, 1.0), 0.5, 1.2)
+                self.files(pipes=pipes, structure=structure)
+                self.assertEqual(len(find_clashes(self.inspect()).network.inline), moved)
+
+    def test_line_with_a_joint_inside_a_fixture_is_a_clash(self) -> None:
+        pipes, second = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 2.0)
+        pipes.pipe("Pipe Types:Cold Water:2", (2, 0, 0), 2.0)
+        second.bar("IfcSanitaryTerminal", "Bath tub", (1.5, 0, 0), (1.0, 0.0, 0.0), 1.0, 0.6)
+        self.files(pipes=pipes, second=second)
+        found = find_clashes(self.inspect())
+        self.assertEqual((len(found.clashes), found.connections), (2, frozenset()))
+
+    def test_pipe_that_ends_in_a_lamp_is_a_clash(self) -> None:
+        pipes, second = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 2.0)
+        second.bar("IfcLightFixture", "Lamp", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.5, 0.4)
+        self.files(pipes=pipes, second=second)
+        self.assertEqual(len(find_clashes(self.inspect()).clashes), 1)
+
+    def test_repair_that_starts_in_connected_equipment_adds_no_clash(self) -> None:
+        pipes, second, structure = Model(), Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        second.bar("IfcSanitaryTerminal", "Bath tub", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.35, 0.4)
+        structure.beam(0.8)
+        self.files(pipes=pipes, second=second, structure=structure)
+        summary = repair_building(self.inspect(), jobs=1)["summary"]
+        self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after", "equipment_connections")], [1, 0, 0, 1])
+
+    def test_place_with_a_new_clash_is_not_called_repaired(self) -> None:
+        """If the search were wrong, the final measurement must not let it pass."""
+        self.building()
+        report = self.inspect()
+        original = building_repair.repair_network
+        wrong = lambda *args, **options: [replace(item, new_pipes=((((0.5, 0, 0), (3.5, 0, 0)), 0.05),)) for item in original(*args, **options)]
+        with mock.patch.object(building_repair, "repair_network", wrong):
+            result = repair_building(report, jobs=1)
+        self.assertEqual((result["summary"]["places_repaired"], result["summary"]["new_pipe_clashes"]), (0, 1))
+        self.assertEqual((result["places"][0]["status"], result["places"][0]["reasons"]), ("PARTLY_CLEARED", ["NEW_CLASH"]))
+        self.assertIn("clash", result["places"][0]["explanation"])
+
+    def test_moved_valve_that_cuts_its_own_pipe_is_counted(self) -> None:
+        self.valve_in_a_footing()
+        report, original = self.inspect(), building_repair.repair_network
+        def wrong(*args, **options):
+            repair, = original(*args, **options)
+            corner = max(repair.new_pipes[0][0][1:-1], key=lambda point: np.linalg.norm(np.subtract(point, repair.placed_parts[0].start)))
+            far = box_mesh(np.subtract(corner, 0.07), np.add(corner, 0.07))
+            return [replace(repair, placed_parts=(replace(repair.placed_parts[0], triangles=far),))]
+        with mock.patch.object(building_repair, "repair_network", wrong):
+            summary = repair_building(report, jobs=1)["summary"]
+        self.assertEqual((summary["new_pipe_clashes"] > 0, summary["places_repaired"]), (True, 0))
+
     def test_open_sheet_has_no_inside(self) -> None:
         """Ground is often drawn as one surface without a bottom."""
         sheet, box = box_mesh((0, 0, 0), (4, 4, 1))[:4], box_mesh((0, 0, 0), (4, 4, 1))
@@ -455,7 +524,7 @@ class ExplanationTests(unittest.TestCase):
         return explain(reasons, blocked, fault)
 
     def test_every_reason_has_its_own_sentence(self) -> None:
-        names = ("END_BLOCKED", "SEARCH_LIMIT", "NO_PATH_IN_REGION", "CLASH", "CLEARANCE", "NO_ROOM_FOR_VALVE", "VALVE_SIZE", "VALVE_IN_LOOP", "NO_ROOM_FOR_TEE",
+        names = ("END_BLOCKED", "SEARCH_LIMIT", "NO_PATH_IN_REGION", "CLASH", "CLEARANCE", "NO_ROOM_FOR_VALVE", "VALVE_SIZE", "VALVE_IN_LOOP", "LEAVES_THE_GROUND", "NEW_CLASH", "NO_ROOM_FOR_TEE",
                  "UNCERTAIN_JOINT", "FITTING_ON_A_FIXED_PART", "FIXED_PART_AT_CLASH", "SINGLE_END", "LONGER_IN_WALL", "LONG_CROSSING", "BEND_INSIDE_WALL", "PORT_STUB_BLOCKED")
         for name in names:
             with self.subTest(name=name):
@@ -468,6 +537,7 @@ class ExplanationTests(unittest.TestCase):
         self.assertIn("a footing and another pipe", self.why("BRANCH_CLASH+CLEARANCE", blocked=("another pipe", "a footing", "a footing")))
 
     def test_design_fault_comes_first(self) -> None:
+        self.assertIn("inside a beam", self.why(fault="FIXED_END_IN_BEAMSTANDARDCASE"))
         text = self.why("END_BLOCKED", blocked=("a footing",), fault="FIXED_END_IN_FOOTING")
         self.assertIn("fixed inside a footing", text)
         self.assertIn("design has to change", text)
@@ -478,7 +548,10 @@ class DesignFaultTests(unittest.TestCase):
         self.elements = {"f": ("IfcFooting", "Footing", box_mesh((0, 0, 0), (1, 1, 1))), "w": ("IfcWall", "Wall", box_mesh((4, 0, 0), (5, 1, 1)))}
 
     def fault(self, x: float) -> str | None:
-        return design_fault(Repair("NOT_CLEARED", frozenset({"p"}), fixed_ends=(((x, 0.5, 0.5), 0.05),)), self.elements, ("IfcWall",))
+        return self.at((x, 0.5, 0.5), (0, 1, 0))
+
+    def at(self, point, axis, allowed=lambda owner, name: False) -> str | None:
+        return design_fault(Repair("NOT_CLEARED", frozenset({"p"}), fixed_ends=(FixedEnd(point, axis, 0.05, "p"),)), self.elements, ("IfcWall",), allowed)
 
     def test_end_inside_a_footing_is_a_design_fault(self) -> None:
         self.assertEqual(self.fault(0.5), "FIXED_END_IN_FOOTING")
@@ -487,6 +560,10 @@ class DesignFaultTests(unittest.TestCase):
     def test_end_beside_a_footing_is_not(self) -> None:
         self.assertIsNone(self.fault(1.06))
         self.assertIsNone(self.fault(4.5))  # walls may be crossed
+        self.assertIsNone(self.at((1.02, 0.5, 0.5), (1, 0, 0)))  # the pipe stops 2 cm in front of the footing
+
+    def test_connection_is_not_a_design_fault(self) -> None:
+        self.assertIsNone(self.at((0.5, 0.5, 0.5), (1, 0, 0), lambda owner, name: (owner, name) == ("p", "f")))
 
 
 class PageTests(BuildingTestCase):
@@ -562,7 +639,7 @@ class InlinePartTests(unittest.TestCase):
         self.assertEqual((set(network.inline), stuck, network.last), ({"valve"}, set(), {"valve", "f1", "f2"}))
 
     def test_faucet_is_not_a_valve(self) -> None:
-        for name in ("Lavatory Faucet:1", "Wasserhahn", "Faucet valve", "Brandschutzklappe", ""):
+        for name in ("Lavatory Faucet:1", "Wasserhahn", "Faucet valve", "Brandschutzklappe", "Auslaufventil DN 15", "Zapfventil", ""):
             self.names["valve"] = name
             self.assertEqual(self.parts(), {}, name)
         self.assertEqual(self.network()[1], {"f1", "f2"})

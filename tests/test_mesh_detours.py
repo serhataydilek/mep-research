@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, _turned, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
 
 R = 0.05
@@ -46,6 +46,24 @@ def valve_line(low: float = 4.0, high: float = 4.2, *, last: bool = False) -> Pi
     body = InlinePart((low, 0, 0), (high, 0, 0), R, box_mesh((low, -0.1, -0.1), (high, 0.1, 0.1)), ("valve", "reducer"))
     return PipeNetwork({"a": ((0, 0, 0), (low, 0, 0), R), "b": ((high, 0, 0), (10, 0, 0), R)}, {}, (("a", "reducer"), ("reducer", "valve"), ("valve", "b")),
                        inline={"valve": body}, last=frozenset({"valve", "reducer"}) if last else frozenset())
+
+
+class MeshGapTests(unittest.TestCase):
+    def test_gap_is_exact_where_no_corner_is_near(self) -> None:
+        block = box_mesh((-0.5, -0.5, -0.5), (0.5, 0.5, 0))
+        turn = np.array(((1, 0, 0), (0, 0.8, -0.6), (0, 0.6, 0.8)))
+        for name, other, gap in (
+            ("rod over a face", tube_mesh([(-2, 0.1, 0.051), (2, 0.1, 0.051)], 0.05 * np.cos(np.pi / 12)), 0.001),
+            ("two edges", box_mesh((-0.1, -3, 0), (0.1, 3, 0.2)) @ np.array(((0.8, 0, -0.6), (0, 1, 0), (0.6, 0, 0.8))).T + (0, 0, 0.11), 0.05),
+            ("corner over a face", box_mesh((0, 0, 0), (0.2, 0.2, 0.2)) @ turn.T + (0, 0, 0.02), 0.02),
+        ):
+            with self.subTest(name=name):
+                other = other - (0, 0, other[..., 2].min() - gap)
+                self.assertAlmostEqual(mesh_gap(block, other, 0.1), gap, places=6)
+                self.assertAlmostEqual(mesh_gap(other, block, 0.1), gap, places=6)
+        self.assertEqual(mesh_gap(block, box_mesh((-0.1, -0.1, -0.1), (0.1, 0.1, 0.1)), 0.1), 0.0)
+        self.assertEqual(mesh_gap(block, box_mesh((-0.1, -0.1, -0.3), (0.1, 0.1, -0.1)), 0.1), 0.0)
+        self.assertEqual(mesh_gap(block, box_mesh((3, 3, 3), (4, 4, 4)), 0.1), 0.1)
 
 
 class TurnedValveTests(unittest.TestCase):
@@ -158,6 +176,38 @@ class RepairTests(unittest.TestCase):
         first = (0, 0, 0) if repair.new_pipes[0][0][0][0] < 4 else (10, 0, 0)
         near = part.start if along(part.start) < along(part.end) else part.end
         self.assertEqual(near == part.start, first == (0, 0, 0))
+
+    def test_gap_of_a_moved_valve_is_reported_and_kept(self) -> None:
+        """A rod passes the flat side of the valve body, away from its corners."""
+        network, footing = valve_line(last=True), MeshObstacle("footing", box_mesh((3.5, -0.8, -0.15), (4.7, 0.8, 0.15)))
+        valve = MeshObstacle("valve", network.inline["valve"].triangles)
+        free, = self.solve(network, [footing, valve], {"valve": ["footing"]})
+        part, = free.placed_parts
+        top = part.triangles[..., 2].max()
+        middle = np.add(part.start, part.end) / 2
+        rod = MeshObstacle("rod", tube_mesh([(middle[0] - 0.01, -20, top + 0.021), (middle[0] - 0.01, 20, top + 0.021)], 0.02 * np.cos(np.pi / 12)))
+        repair, = self.solve(network, [footing, valve, rod], {"valve": ["footing"]})
+        self.assertEqual(repair.status, "CLEARED")
+        gaps = [mesh_gap(part.triangles, item.triangles, 0.5) for part in repair.placed_parts for item in (rod, footing)]
+        self.assertGreaterEqual(min(gaps), repair.clearance_m - 1e-9)
+        self.assertLessEqual(repair.minimum_gap_m, min(gaps) + 1e-9)
+
+    def test_lever_of_a_moved_valve_does_not_cut_its_own_pipe(self) -> None:
+        for lever in (0.3, 0.45, 0.6):
+            for side in (1, -1):
+                with self.subTest(lever=lever, side=side):
+                    network = valve_line(last=True)
+                    handle = box_mesh((4.09, min(0, side * lever), -0.01), (4.11, max(0, side * lever), 0.01))
+                    body = replace(network.inline["valve"], triangles=np.concatenate([network.inline["valve"].triangles, handle]))
+                    footing = MeshObstacle("footing", box_mesh((3.6, -0.3, -0.15), (4.6, 0.3, 0.15)))
+                    repair, = self.solve(replace(network, inline={"valve": body}), [footing, MeshObstacle("valve", body.triangles)], {"valve": ["footing"]}, last_searches=())
+                    for part in repair.placed_parts:
+                        for points, radius in (*repair.new_pipes, *repair.kept_pipes):
+                            for a, b in zip(points, points[1:]):
+                                carries = np.linalg.norm(np.cross(np.subtract(b, a), np.subtract(part.start, a))) < 1e-6 * np.linalg.norm(np.subtract(b, a)) and \
+                                    0 <= np.dot(np.subtract(part.start, a), np.subtract(b, a)) <= np.dot(np.subtract(b, a), np.subtract(b, a))
+                                if not carries:
+                                    self.assertEqual(len(mesh_contacts(part.triangles, tube_mesh((a, b), radius))), 0)
 
     def test_valve_stays_when_the_pipe_can_be_repaired_without_it(self) -> None:
         network = valve_line(last=True)
@@ -285,6 +335,13 @@ class RepairTests(unittest.TestCase):
         repair, = self.solve(replace(straight(), ground=frozenset({"ground"})), [ground, beam()], {"p": ["beam"]}, **options)
         self.assertEqual((repair.status, repair.penetrations), ("CLEARED", ()))
         self.assertEqual(len(mesh_contacts(all_tubes(repair), beam().triangles)), 0)
+
+    def test_pipe_does_not_leave_the_ground_through_its_surface(self) -> None:
+        ground = MeshObstacle("ground", box_mesh((-20, -20, -20), (20, 20, 0.12)))
+        network = replace(straight(), ground=frozenset({"ground"}))
+        deep = MeshObstacle("beam", box_mesh((4.9, -20, -20), (5.1, 20, 0.1)))  # the only way is over the beam, out of the ground
+        repair, = self.solve(network, [ground, deep], {"p": ["beam"]}, windows_m=(1.0,), margins_m=(1.0,))
+        self.assertEqual((repair.status, repair.reasons, repair.blocked_by), ("NOT_CLEARED", ("LEAVES_THE_GROUND",), ("ground",)))
 
     def test_ground_still_blocks_a_pipe_outside_it(self) -> None:
         ground = MeshObstacle("ground", box_mesh((-20, -20, -20), (20, 20, -0.2)))
