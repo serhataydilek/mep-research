@@ -74,7 +74,20 @@
  "dataset": "DigitalHub",
  "ducts": {
   "adjusted": [],
-  "clashes": [],
+  "clashes": [
+   {
+    "class": "IfcFlowFitting",
+    "element_id": "13pKJiczr64fqA9_0X9iv0",
+    "explanation": "The duct would only be clear below the ceiling, so it needs a lower ceiling or a smaller duct.",
+    "part_id": "332o6Ols1FoxttAWqlQ$SJ",
+    "position_m": [
+     13.792,
+     13.763,
+     3.304
+    ],
+    "reason": "NEEDS_LOWER_CEILING"
+   }
+  ],
   "moved": [],
   "offsets": [],
   "policy": {
@@ -86,8 +99,8 @@
   },
   "summary": {
    "bends_added": 0,
-   "clashes_after": 0,
-   "clashes_before": 0,
+   "clashes_after": 1,
+   "clashes_before": 1,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
    "offsets": 0,
@@ -722,10 +735,9 @@
   "clashes_after": 2,
   "clashes_before": 4,
   "clashes_of_unknown_service": 0,
-  "clashes_out_of_scope": 1,
-  "clashes_out_of_scope_by_service": {
-   "drain": 1
-  },
+  "clashes_out_of_scope": 0,
+  "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_ducts": 0,
   "equipment_connections": 2,
   "fittings": 13,
   "fittings_with_derived_size": 0,

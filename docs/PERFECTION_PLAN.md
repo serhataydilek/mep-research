@@ -63,7 +63,7 @@ A stage counts as done only when it works on **every** test building, not on one
    *Done when* every duct clash in every test building is solved, or listed with a reason, and no new clash is made.
    Detailed plan: [ducts](superpowers/plans/2026-12-28-ducts.md).
    *Result:* in the clinic 679 of 768 duct clashes are solved: 668 of 728 with the structure and 11 of 40 with drains. Each of the 89 others
-   has a reason. No new clash is made. The other four buildings have no clashes of ducts, so the method is proven on one building only. Ducts move up or down, but never sideways.
+   has a reason. No new clash is made. Of the other four buildings only DigitalHub has a duct clash, a single one with a drain that needs a lower ceiling and stays. So the method is proven on one building only. Ducts move up or down, but never sideways.
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.
