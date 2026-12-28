@@ -1,3 +1,4 @@
+import hashlib
 import math
 import tempfile
 import unittest
@@ -10,8 +11,8 @@ import ifcopenshell.util.system
 import ifcopenshell.validate
 import numpy as np
 
-from src.building_repair import Report, Settings, _meshes, _separate_ids
-from src.ifc_export import joints, pieces, write_file
+from src.building_repair import Report, Settings, _meshes, _separate_ids, load_building
+from src.ifc_export import ExportError, export_building, joints, pieces, write_file
 from src.ifc_network import port_links, read_straight
 
 
@@ -250,6 +251,17 @@ class WriteTests(unittest.TestCase):
                 self.assertEqual({key for key in sets["Mechanical"] if key != "id"}, {"System Name"})
                 self.assertEqual((sets["MEP_Repair"]["Place"], sets["MEP_Repair"]["Replaces"]), (0, item["removed_ids"][0]))
 
+    def test_new_parts_are_on_the_layer_of_the_old_one(self) -> None:
+        model, parts, item = self.building()
+        shapes = [part.Representation.Representations[0] for part in parts]
+        layer = model.file.createIfcPresentationLayerAssignment("P-PIPE", None, shapes, None)
+        old = model.file.createIfcPresentationLayerAssignment("P-OLD", None, [shapes[1]], None)
+        gone = old.id()
+        self.write(model, item)
+        self.assertEqual(set(layer.AssignedItems), {part.Representation.Representations[0] for part in model.file.by_type("IfcElement")})
+        self.assertEqual(len(model.file.by_id(gone).AssignedItems), 11)
+        self.assertEqual(len(model.file.by_type("IfcShapeRepresentation")), 13)
+
     def test_valve_moves_and_keeps_its_shape(self) -> None:
         model = Model("IFC4")
         parts = [model.pipe((0, 0, 0), (1, 0, 0)), model.add("IfcValve", "Valve", (1, 0, 0), (1.2, 0, 0), 0.08), model.pipe((1.2, 0, 0), (3, 0, 0))]
@@ -312,6 +324,50 @@ class WriteTests(unittest.TestCase):
                 path = Path(folder) / "out.ifc"
                 model.file.write(str(path))
                 self.assertEqual(errors(ifcopenshell.open(str(path))) - before, set())
+
+
+class FolderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.source, self.output = Path(folder.name) / "in", Path(folder.name) / "out"
+        self.source.mkdir()
+        model, _, item = WriteTests().building()
+        model.close()
+        model.file.write(str(self.source / "pipes.ifc"))
+        beams = Model("IFC4")
+        beams.add("IfcBeam", "Beam", (3, -1, 0), (3, 1, 0), 0.1)
+        beams.close()
+        beams.file.write(str(self.source / "beams.ifc"))
+        self.before = self.hashes(self.source)
+        self.report = load_building(self.source, None, cache=None, jobs=1)
+        self.results = {"dataset": "test", "building": {"files": {name: {"sha256": value} for name, value in self.before.items()}}, "places": [item]}
+
+    @staticmethod
+    def hashes(folder: Path) -> dict[str, str]:
+        return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in folder.iterdir()}
+
+    def test_untouched_files_are_copied_and_originals_stay(self) -> None:
+        self.assertEqual(export_building(self.source, self.results, self.output, self.report), [])
+        after = self.hashes(self.output)
+        self.assertEqual(after["beams.ifc"], self.before["beams.ifc"])
+        self.assertNotEqual(after["pipes.ifc"], self.before["pipes.ifc"])
+        self.assertEqual(self.hashes(self.source), self.before)
+        self.assertEqual(ifcopenshell.open(str(self.output / "pipes.ifc")).schema, "IFC4")
+
+    def test_other_files_than_those_of_the_result_are_refused(self) -> None:
+        self.results["building"]["files"]["pipes.ifc"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ExportError, "do not belong to the files"):
+            export_building(self.source, self.results, self.output, self.report)
+        self.assertFalse(self.output.exists())
+
+    def test_output_folder_must_be_new_or_empty(self) -> None:
+        with self.assertRaisesRegex(ExportError, "already holds files"):
+            export_building(self.source, self.results, self.source, self.report)
+        self.output.mkdir()
+        self.assertEqual(export_building(self.source, self.results, self.output, self.report), [])
+        with self.assertRaisesRegex(ExportError, "already holds files"):
+            export_building(self.source, self.results, self.output, self.report)
 
 
 if __name__ == "__main__":

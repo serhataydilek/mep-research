@@ -5,12 +5,17 @@ The input is the original folder and the results file of ``src.building_repair``
 
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import re
+import shutil
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import acos, tan
+from pathlib import Path
 from typing import Any, Literal
 
 import ifcopenshell
@@ -21,7 +26,7 @@ import ifcopenshell.util.system
 import ifcopenshell.util.unit
 import numpy as np
 
-from .building_repair import Finding, Report
+from .building_repair import Finding, Report, default_output, load_building
 from .mesh_routing import Point, surface_distance
 
 SHORTEST_M = 1e-4  # shorter pieces are rounding
@@ -124,6 +129,14 @@ def _frame(origin: Sequence[float], along: np.ndarray, side: np.ndarray | None =
     return matrix
 
 
+def _flat(value: Any) -> Iterable[Any]:
+    if isinstance(value, tuple):
+        for item in value:
+            yield from _flat(item)
+    else:
+        yield value
+
+
 @dataclass
 class _Old:
     """What a new part takes over from the pipe that it replaces."""
@@ -142,7 +155,10 @@ class _Writer:
         self.angle = ifcopenshell.util.unit.calculate_unit_scale(model, "PLANEANGLEUNIT")
         self.index = part_index(model)
         self.old_schema = model.schema == "IFC2X3"
+        self.copies = Counter(part.GlobalId for part in self.index.values())
         self.fitting_types: dict[tuple[str, float], Any] = {}
+        self.drawn: dict[Any, list[Any]] = defaultdict(list)  # new shapes by layer
+        self.unused: list[Any] = []  # placements and shapes of parts that are gone
         self.findings: list[Finding] = []
         self.owner: Any = None
         self.ids = 0
@@ -307,14 +323,13 @@ class _Writer:
         frame, solids = self.solids(item, branch_radius)
         shape = self.model.createIfcShapeRepresentation(old.context, "Body", "SweptSolid", solids)
         for layer in old.layers:
-            layer.AssignedItems = [*layer.AssignedItems, shape]
+            self.drawn[layer].append(shape)
         values = {"ObjectPlacement": self.placement(frame, old.parent), "Representation": self.model.createIfcProductDefinitionShape(None, None, [shape])}
         if part is not None:
-            before = part.ObjectPlacement, part.Representation
+            self.unused += part.ObjectPlacement, part.Representation
             for name, value in values.items():
                 setattr(part, name, value)
-            self.drop_shape(before)
-            if "#" in part.GlobalId or sum(other.GlobalId == part.GlobalId for other in self.index.values()) > 1:
+            if "#" in part.GlobalId or self.copies[part.GlobalId] > 1:
                 part.GlobalId = self.new_id()
             return part
         if item.kind != "pipe":
@@ -390,26 +405,36 @@ class _Writer:
     def move(self, part: Any, matrix: np.ndarray) -> None:
         for item in (part, *ifcopenshell.util.system.get_ports(part)):
             if item.ObjectPlacement:
-                before, frame = item.ObjectPlacement, matrix @ self.world(item.ObjectPlacement)
+                self.unused.append(item.ObjectPlacement)
+                frame = matrix @ self.world(item.ObjectPlacement)
                 parent = part.ObjectPlacement.PlacementRelTo
                 item.ObjectPlacement = self.placement(frame, parent)
-                if not self.model.get_total_inverses(before):
-                    ifcopenshell.util.element.remove_deep2(self.model, before)
 
-    def drop_shape(self, items: Iterable[Any]) -> None:
-        """Remove placements and shapes that nothing uses any more."""
-        for item in items:
-            if item is None:
+    def drop(self, items: Iterable[Any]) -> None:
+        """Remove entities that nothing uses, and then what only they used."""
+        todo = [item.id() for item in items if item is not None]
+        while todo:
+            try:
+                item = self.model.by_id(todo.pop())
+            except RuntimeError:  # it was removed together with another one
                 continue
-            for shape in item.Representations if item.is_a("IfcProductDefinitionShape") else ():
-                for layer in [user for user in self.model.get_inverse(shape) if user.is_a("IfcPresentationLayerAssignment")]:
-                    left = [other for other in layer.AssignedItems if other != shape]
-                    if left:
-                        layer.AssignedItems = left
-                    else:
-                        self.model.remove(layer)
-            if not self.model.get_total_inverses(item):
-                ifcopenshell.util.element.remove_deep2(self.model, item)
+            if self.model.get_total_inverses(item):
+                continue
+            todo += {child.id() for child in _flat(tuple(item)) if isinstance(child, ifcopenshell.entity_instance) and child.id()
+                     and not any(child.is_a(kind) for kind in ("IfcRoot", "IfcOwnerHistory", "IfcRepresentationContext"))}
+            self.model.remove(item)
+
+    def finish(self) -> None:
+        """Update the layers and remove unused placements and shapes, once per file because layers hold thousands of shapes."""
+        gone = {shape.id() for item in self.unused if item is not None and item.is_a("IfcProductDefinitionShape") for shape in item.Representations}
+        for layer in self.model.by_type("IfcPresentationLayerAssignment"):
+            before = layer.AssignedItems
+            after = [*(item for item in before if item.id() not in gone), *self.drawn.get(layer, ())]
+            if not after:
+                self.model.remove(layer)
+            elif len(after) != len(before) or layer in self.drawn:
+                layer.AssignedItems = after
+        self.drop(self.unused)
 
     def detach(self, parts: Iterable[Any], new_ports: Iterable[Any]) -> None:
         """Take the old ports and the old properties from pipes that stay with another length."""
@@ -435,29 +460,30 @@ class _Writer:
         if dead:
             definition = relation.RelatingPropertyDefinition if relation.is_a("IfcRelDefinesByProperties") else None
             self.model.remove(relation)
-            if definition is not None and not self.model.get_total_inverses(definition):
-                ifcopenshell.util.element.remove_deep2(self.model, definition, do_not_delete={self.owner} if self.owner else set())
+            self.drop([definition])
 
     def name_dependents(self, relation: Any, gone: set[int], text: str) -> None:
         if any(relation.is_a(kind) for kind in DEPENDS):
             for value in relation:
-                for other in value if isinstance(value, tuple) else (value,):
+                for other in _flat(value):
                     if isinstance(other, ifcopenshell.entity_instance) and other.is_a("IfcElement") and other.id() not in gone:
                         self.findings.append(Finding("warning", "PART_LEFT_BEHIND", f"{other.is_a()} {other.GlobalId} {text}"))
 
     def take_out(self, parts: Sequence[Any]) -> None:
         ports = [port for part in parts if not part.is_a("IfcPort") for port in ifcopenshell.util.system.get_ports(part)]
         gone = {item.id() for item in (*parts, *ports)}
+        relations = {}  # each one is changed once, because some hold thousands of parts
         for part in (*parts, *ports):
-            for relation in list(self.model.get_inverse(part)):
+            for relation in self.model.get_inverse(part):
                 if not relation.is_a("IfcRelationship"):
                     continue
+                relations[relation.id()] = relation
                 self.name_dependents(relation, gone, f"belonged to the removed part {part.GlobalId} and is left where it was.")
-                self.leave(relation, gone)
+        for relation in relations.values():
+            self.leave(relation, gone)
         for part in (*parts, *ports):
-            shape = part.ObjectPlacement, part.Representation
+            self.unused += part.ObjectPlacement, part.Representation
             self.model.remove(part)
-            self.drop_shape(shape)
 
 
 def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str) -> list[Finding]:
@@ -465,4 +491,56 @@ def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, 
     writer = _Writer(model, report, building)
     for place in places:
         writer.write(place)
+    writer.finish()
     return writer.findings
+
+
+class ExportError(ValueError):
+    """The export did not start, for a reason that the user can act on."""
+
+
+def export_building(folder: Path, results: Mapping[str, Any], output: Path, report: Report) -> list[Finding]:
+    """Write all files of a building with its repairs.  Files without repairs are copied."""
+    files = {name: folder / name for name in results["building"]["files"]}
+    if any(not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != results["building"]["files"][name]["sha256"] for name, path in files.items()):
+        raise ExportError("The results do not belong to the files in this folder. Run the repair again.")
+    if output.exists() and any(output.iterdir()):
+        raise ExportError(f"The folder {output} already holds files. Choose a new or empty folder.")
+    output.mkdir(parents=True, exist_ok=True)
+    places: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for place in results["places"]:
+        if place["removed_ids"]:
+            places[report.file_of[min(place["removed_ids"])]].append(place)
+    findings = []
+    for name, path in files.items():
+        if name not in places:
+            shutil.copyfile(path, output / name)
+            continue
+        model = ifcopenshell.open(str(path))
+        findings += write_file(model, places[name], report, results["dataset"])
+        model.write(str(output / name))
+    return findings
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("folder", type=Path, help="the original IFC files")
+    parser.add_argument("--settings", type=Path, help="JSON file, see config/buildings/")
+    parser.add_argument("--results", type=Path, help="by default out/buildings/<name>/results.json")
+    parser.add_argument("--output", type=Path, help="new or empty folder; by default out/buildings/<name>/ifc")
+    args = parser.parse_args()
+    source = args.results or default_output(args.folder, args.settings)
+    output = args.output or default_output(args.folder, args.settings).parent / "ifc"
+    try:
+        findings = export_building(args.folder, json.loads(source.read_text(encoding="utf-8")), output, load_building(args.folder, args.settings))
+    except (ExportError, FileNotFoundError) as problem:
+        print(problem)
+        return 2
+    for item in findings:
+        print(f"{item.level.upper():8}{item.text}")
+    print(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
