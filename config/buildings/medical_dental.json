@@ -9,5 +9,7 @@
     "Clinic_Structural.ifc": "325287b375f154dc79504c4bbf67b40c501f458f23a8c4ba13b27171e00533d8"
   },
   "clash_files": ["Clinic_HVAC.ifc"],
-  "inside_allowed": ["Stud"]
+  "inside_allowed": ["Stud"],
+  "least_fall": [[0.075, 0.0208], [0.17, 0.0104], [null, 0.0052]],
+  "least_fall_source": "International Plumbing Code, table 704.1: 1/4 inch per foot up to 2 1/2 inch, 1/8 inch up to 6 inch, 1/16 inch above"
 }

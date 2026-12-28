@@ -74,6 +74,8 @@ class Settings:
     inside_allowed: tuple[str, ...] = ()  # words in the names of walls that pipes may run inside
     clearances_m: tuple[float, ...] = (0.025, 0.01)
     move_ducts: bool = True
+    least_fall: tuple[tuple[float | None, float], ...] = ((None, 0.01),)  # largest outer diameter of a drain in metres, and drop per metre
+    least_fall_source: str = "the usual least fall of 1 cm per metre"
 
 
 @dataclass(frozen=True)
