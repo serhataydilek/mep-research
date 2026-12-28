@@ -59,6 +59,7 @@ A stage counts as done only when it works on **every** test building, not on one
    *Result:* all five test buildings are written, read back with the same clash count and no broken connection, and open in
    web-ifc with every new part at the same place. They were not opened in Revit, Solibri or Navisworks.
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.
+   Detailed plan: [ducts](superpowers/plans/2026-12-28-ducts.md).
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.
