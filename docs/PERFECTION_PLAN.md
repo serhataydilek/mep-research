@@ -48,7 +48,7 @@ A stage counts as done only when it works on **every** test building, not on one
    Detailed plan: [any IFC building](superpowers/plans/2026-12-22-any-ifc-building.md).
 2. **Repair more places.** Let inline valves move, name design faults, search harder in tight spots.
    *Done when* no place in any building is left without a repair or a named reason.
-   Detailed plan: [remaining places](superpowers/plans/2026-12-22-clinic-remaining-places.md).
+   Detailed plan: [remaining places](superpowers/plans/2026-12-28-remaining-places.md).
 3. **Real fittings and fewer bends.** Give elbows, tees and reducers their real length and body, and remove
    bends that are not needed. *Done when* every fitting passes the clash check and bends are halved.
 4. **IFC output.** Write the repaired model in its own schema. *Done when* a separate check reads it back with
