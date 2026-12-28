@@ -1,0 +1,96 @@
+import json
+import unittest
+
+import numpy as np
+
+from src.drain_repair import after_pipes_and_ducts, changed_drains, repair_drains, stored_moves
+from tests.test_drain_network import Drains
+
+
+def repair(drains, places=(), ducts=None):
+    return json.loads(json.dumps(repair_drains(drains.report, list(places), ducts, jobs=1)))
+
+
+class RepairDrainsTests(unittest.TestCase):
+    def scene(self):
+        """A level run in a beam, with a beam at the pipe from above."""
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (2, -1, -0.02), (2.2, 1, 0.4), file="structure.ifc")
+        drains.part("upper beam", "IfcBeam", (-1, 0, 1.3), (1, 0.1, 1.7), file="structure.ifc")
+        return drains
+
+    def test_numbers(self) -> None:
+        result = repair(self.scene())
+        summary = result["summary"]
+        self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["sidesteps"], summary["bends_added"]), (2, 0, 1, 4 + 2 * summary["drops"]))
+        self.assertEqual((summary["length_m"], summary["length_with_fall_before_m"], summary["length_with_fall_after_m"]), (5.88, 0.0, 5.88))
+        self.assertEqual({(item["part_id"], item["element_id"], item["reason"]) for item in result["clashes"]}, {("level", "beam", ""), ("inlet", "upper beam", "")})
+        self.assertEqual([(item["part_id"], item["before"], item["needed"], item["verdict"]) for item in result["falls"]], [("level", 0.0, 0.01, "ok")])
+        self.assertEqual(result["policy"]["least_fall_source"], "the usual least fall of 1 cm per metre")
+
+    def test_shapes_come_back_from_the_stored_result(self) -> None:
+        drains = self.scene()
+        result = repair(drains)
+        moves = stored_moves(result)
+        self.assertEqual((set(moves.sidesteps), set(moves.heights)), ({"inlet"}, {item["part_id"] for item in result["moved"]}))
+        shapes = changed_drains(drains.report, result)
+        self.assertEqual(len(shapes["inlet"]), 5)
+        self.assertEqual(shapes.keys(), moves.heights.keys())
+        lowest = {item["part_id"]: item["start_m"] for item in result["moved"]}
+        self.assertAlmostEqual(shapes["elbow 1"][0][..., 2].min(), -0.06 + lowest["elbow 1"], places=6)
+
+    def test_reason_is_explained(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (-1, 0, 2.5), (1, 0.1, 3), file="structure.ifc")
+        (clash,) = repair(drains)["clashes"]
+        self.assertEqual((clash["part_id"], clash["reason"], clash["class"]), ("inlet", "UPRIGHT", "IfcBeam"))
+        self.assertIn("no room to go around", clash["explanation"])
+        self.assertEqual(len(clash["position_m"]), 3)
+
+    def test_neighbours_of_a_repaired_pipe_stay(self) -> None:
+        drains = Drains().stack()
+        place = {"place_id": 0, "removed_ids": ["inlet"], "new_pipes": [{"points_m": [[0, 0, 0.06], [0, 0, 3]], "radius_m": 0.05}], "kept_pipes": [], "fittings": [], "moved_parts": []}
+        building, held = after_pipes_and_ducts(drains.report, [place], None)
+        self.assertEqual(held, {"elbow 1"})
+        self.assertNotIn("inlet", building.elements)
+        self.assertNotIn("elbow 1", {item["part_id"] for item in repair(drains, [place])["moved"]})
+
+    def test_clash_with_a_moved_duct_is_counted_where_the_duct_is_now(self) -> None:
+        for height, before in ((0.5, 0), (0.05, 1)):
+            drains = Drains().stack()
+            drains.part("duct", "IfcFlowSegment", (2, -1, -0.02), (2.4, 1, 0.4), "air", "air.ifc")
+            ducts = {"moved": [{"part_id": "duct", "stretches": [[0, 1, height]]}], "offsets": [], "adjusted": [],
+                     "clashes": [{"part_id": "duct", "element_id": "level", "class": "IfcFlowSegment", "position_m": [2, 0, 0], "reason": "" if height > 0.1 else "NO_FREE_HEIGHT"}]}
+            with self.subTest(height):
+                summary = repair(drains, ducts=ducts)["summary"]
+                self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["duct_clashes_solved"]), (before, 0, before))
+
+    def test_lowered_open_outlet_is_named(self) -> None:
+        drains = Drains()
+        drains.pipe("way out", (0, 0, 0), (6, 0, 0))
+        drains.fitting("elbow", (-0.06, 0, 0))
+        drains.pipe("inlet", (-0.06, 0, 0.06), (-0.06, 0, 3))
+        drains.link("inlet", "elbow", "way out")
+        drains.part("beam", "IfcBeam", (2, -1, -0.02), (2.2, 1, 2), file="structure.ifc")
+        (outlet,) = repair(drains)["outlets"]
+        self.assertEqual(outlet["part_id"], "way out")
+        self.assertLess(outlet["moved_m"], -0.04)
+        self.assertAlmostEqual(outlet["position_m"][0], 6)
+
+    def test_low_points_and_guessed_joints_are_listed(self) -> None:
+        drains = Drains()
+        drains.pipe("one", (0, 0, 0), (3, 0, 0))
+        drains.pipe("two", (3.02, 0, 0), (6, 0, 0))
+        result = repair(drains)
+        self.assertEqual([sorted(pair) for pair in result["inferred_joints"]], [["one", "two"]])
+        self.assertEqual((result["low_points"], result["summary"]["low_points_before"]), ([], 0))
+
+    def test_building_without_drains(self) -> None:
+        drains = Drains()
+        drains.part("beam", "IfcBeam", (0, 0, 0), (1, 1, 1))
+        result = repair(drains)
+        self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["falls"]), (0, [], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -228,10 +228,12 @@ class ReviewTests(BuildingTestCase):
         self.files(pipes=pipes, structure=structure)
         self.assertEqual(outside_clashes(self.inspect(), jobs=1), {"air": 1, "drain": 1})
         counts = lambda result: tuple(result["summary"][key] for key in ("clashes_before", "clashes_out_of_scope", "clashes_out_of_scope_by_service"))
-        fixed = repair_building(self.inspect(Settings(move_ducts=False)), jobs=1)
+        fixed = repair_building(self.inspect(Settings(move_ducts=False, move_drains=False)), jobs=1)
         self.assertEqual((counts(fixed), "ducts" in fixed), ((0, 2, {"air": 1, "drain": 1}), False))
         moved = repair_building(self.inspect(), jobs=1)
-        self.assertEqual((counts(moved), moved["ducts"]["summary"]["clashes_before"]), ((0, 1, {"drain": 1}), 1))
+        self.assertEqual((counts(moved), moved["ducts"]["summary"]["clashes_before"], moved["drains"]["summary"]["clashes_before"]), ((0, 0, {}), 1, 1))
+        still = repair_building(self.inspect(Settings(move_drains=False)), jobs=1)
+        self.assertEqual((counts(still), "drains" in still), ((0, 1, {"drain": 1}), False))
         self.assertEqual([item["part_id"] for item in moved["ducts"]["clashes"]], [duct.GlobalId])
 
     def test_part_does_not_clash_with_itself_or_with_what_it_is_joined_to(self) -> None:

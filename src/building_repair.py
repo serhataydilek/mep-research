@@ -74,6 +74,7 @@ class Settings:
     inside_allowed: tuple[str, ...] = ()  # words in the names of walls that pipes may run inside
     clearances_m: tuple[float, ...] = (0.025, 0.01)
     move_ducts: bool = True
+    move_drains: bool = True
     least_fall: tuple[tuple[float | None, float], ...] = ((None, 0.01),)  # largest outer diameter of a drain in metres, and drop per metre
     least_fall_source: str = "the usual least fall of 1 cm per metre"
 
@@ -861,8 +862,8 @@ def outside_pairs(report: Report, *, jobs: int = 4, found: Clashes | None = None
     return services
 
 
-def _solved_by_ducts(clashes: Iterable[frozenset[str]], changed: Mapping[str, Sequence[np.ndarray]], bodies: Mapping[str, Any]) -> set[frozenset[str]]:
-    """Clashes of pipes that are gone after a duct was moved."""
+def _solved_by_moving(clashes: Iterable[frozenset[str]], changed: Mapping[str, Sequence[np.ndarray]], bodies: Mapping[str, Any]) -> set[frozenset[str]]:
+    """Clashes of pipes that are gone after the changed parts were moved."""
     solved = set()
     for pair in clashes:
         if pair & changed.keys():
@@ -1011,19 +1012,26 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     pairs = outside_pairs(report, jobs=jobs, found=found)
     outside = Counter(service for service, _ in pairs.values())
     places = [{"place_id": n, **place} for n, place in enumerate(places)]
+    bodies = {**{name: item[2] for name, item in report.elements.items()}, **new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}
+    ducts, solved = None, {}
     if settings.move_ducts:
         from .duct_moves import changed_ducts, repair_ducts  # they are built on this module
 
         ducts = repair_ducts(report, places, {pair: place for pair, (service, place) in pairs.items() if service == "air"}, jobs=jobs)
         outside.pop("air", None)
-        solved = _solved_by_ducts(after, changed_ducts(report, ducts), {**{name: item[2] for name, item in report.elements.items()}, **new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}})
-        for place in places:
-            gone = [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in solved]
-            if gone:
-                place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because the duct was moved.".strip()
-        after -= solved
-    else:
-        solved = set()
+        solved["duct"] = _solved_by_moving(after, changed_ducts(report, ducts), bodies)
+        after -= solved["duct"]
+    if settings.move_drains:
+        from .drain_repair import changed_drains, repair_drains
+
+        drains = repair_drains(report, places, ducts, pairs, jobs=jobs)
+        outside.pop("drain", None)
+        solved["drain"] = _solved_by_moving(after, changed_drains(report, drains), bodies)
+        after -= solved["drain"]
+    for place in places:
+        for kind, clashes_gone in solved.items():
+            if gone := [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in clashes_gone]:
+                place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because the {kind} was moved.".strip()
     outside = dict(sorted(outside.items()))
     guessed = sum(part["derived_size"] for part in fittings)
     notes = [Finding("info", "SIZES_GUESSED", f"{guessed} of {len(fittings)} new fittings have a guessed size, because the building has no fitting of that size.")] if guessed else []
@@ -1042,11 +1050,11 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "new_pipe_length_m": round(sum(float(np.linalg.norm(np.diff(pipe["points_m"], axis=0), axis=1).sum()) for place in places for pipe in place["new_pipes"]), 2),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
-            "clashes_before": len(original), "clashes_after": len(after), "clashes_solved_by_ducts": len(solved), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
+            "clashes_before": len(original), "clashes_after": len(after), "clashes_solved_by_ducts": len(solved.get("duct", ())), "clashes_solved_by_drains": len(solved.get("drain", ())), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
             "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },
-        "places": places, **({"ducts": ducts} if settings.move_ducts else {}),
+        "places": places, **({"ducts": ducts} if settings.move_ducts else {}), **({"drains": drains} if settings.move_drains else {}),
     }
 
 

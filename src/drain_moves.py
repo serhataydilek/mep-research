@@ -490,7 +490,7 @@ class _Search:
                 line, (start, end) = self.report.straights[pipe.name], ends[pipe.name]
                 rise = end - start - (way.slope * pipe.length - (line.end[2] - line.start[2]))
                 length, angle = drop_size(np.array(rise), line.width_m)
-                drops[pipe.name] = Drop(float(_drop_start(way.place, pipe.length, length)), float(length), float(angle), rise, way.slope)
+                drops[pipe.name] = Drop(round(float(_drop_start(way.place, pipe.length, length)), 6), round(float(length), 6), float(angle), round(rise, 6), round(way.slope, 7))
         return {name: item for name, item in ends.items() if any(item) or name in drops}, drops
 
     def forbid(self, part: str, chosen: np.ndarray, *, everything: bool = False) -> None:
