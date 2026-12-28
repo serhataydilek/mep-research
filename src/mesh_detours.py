@@ -49,6 +49,8 @@ class PipeNetwork:
     inline: Mapping[str, InlinePart] = field(default_factory=dict)
     # Where a fitting sits on a part that stays: a new pipe of the given radius can start there.
     faces: Mapping[tuple[str, str], tuple[Port, float]] = field(default_factory=dict)
+    # Parts joined to a part that stays, seen from the network.  Pushed into each other, they may touch the pipe at its end.
+    behind: Mapping[str, frozenset[str]] = field(default_factory=dict)
     last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
 
 
@@ -408,6 +410,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 positions = frozenset(tuple(map(float, graph.position[node])) for node in side) & {end.port.position for end in ends}
                 inline.append((name, graph.network.inline[name], None if last in side else positions))
             size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
+            fixed |= {other for name in fixed for other in graph.network.behind.get(name, ())} - removed
             pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
                       for node in group for other, length in graph.neighbours[node] if other > node and other in group]
             result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), np.array(pieces).reshape(-1, 5)))

@@ -246,6 +246,16 @@ class RepairTests(unittest.TestCase):
         for item in (pump, footing):
             self.assertEqual(len(mesh_contacts(all_tubes(repair), item.triangles)), 0)
 
+    def test_part_behind_the_joint_does_not_block_the_pipe(self) -> None:
+        """The pipe starts at a reducer that is pushed so far into a tee that the pipe itself touches the tee."""
+        links = (("p", "reducer"),)
+        tee = MeshObstacle("tee", box_mesh((-0.3, -0.1, -0.1), (0.02, 0.1, 0.1)))
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, links)
+        options = dict(windows_m=(1.0,), margins_m=(1.0,), last_searches=())
+        self.assertEqual(self.solve(network, [tee, beam(x=1.0)], {"p": ["beam"]}, **options)[0].status, "NOT_CLEARED")
+        repair, = self.solve(replace(network, behind={"reducer": frozenset({"tee"})}), [tee, beam(x=1.0)], {"p": ["beam"]}, **options)
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+
     def pipe_in_a_wall(self) -> tuple[PipeNetwork, MeshObstacle]:
         """The pipe starts at an elbow inside a wall and leaves the wall at x = 0.25."""
         network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "elbow"),))

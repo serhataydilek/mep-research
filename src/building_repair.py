@@ -502,7 +502,8 @@ def movable_network(
     network = PipeNetwork(
         {name: axes[name] for name in sorted(segments)}, {name: tuple(centres[name]) for name in sorted(movable - segments - bodies)},
         tuple(pair for pair in links if pair[0] in movable or pair[1] in movable), inline,
-        {pair: face for pair, face in faces.items() if pair[0] in movable and pair[1] not in movable}, frozenset(movable - settle(segments | fittings)),
+        {pair: face for pair, face in faces.items() if pair[0] in movable and pair[1] not in movable},
+        {name: frozenset(joined[name] - movable) for name in {other for part in movable for other in joined[part]} - movable}, frozenset(movable - settle(segments | fittings)),
     )
     near = {name for name, (kind, _) in kinds.items() if kind == "IfcFlowFitting" and joined[name] & in_service
             and not any(kinds[other][0] == "IfcFlowSegment" and other not in in_service for other in joined[name])}

@@ -10,7 +10,7 @@ import ifcopenshell.guid
 import numpy as np
 
 from src.ifc_network import (
-    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, joint_face, port_links, read_straight, service_kind, service_words, settle_directions,
+    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, joint_face, port_links, read_straight, service_kind, service_words, settle_directions, uncertain_joints,
 )
 from src.mesh_detours import box_mesh
 
@@ -234,6 +234,15 @@ def bend(radius: float = 0.05, reach: float = 0.2) -> np.ndarray:
     return np.array([*sides, *caps])
 
 
+class UncertainJointTests(unittest.TestCase):
+    def test_pipe_whose_two_ends_are_joined_already_is_not_joined_to_what_it_runs_into(self) -> None:
+        straights = {"main": pipe((0, 0, 0), (4, 0, 0)), "small": pipe((2, 0.03, 0), (2, 1, 0), 0.03)}
+        far, near = Link("small", "elbow", "geometry"), Link("reducer", "small", "ports")
+        self.assertEqual(len(uncertain_joints(straights, [], [])), 1)
+        self.assertEqual(len(uncertain_joints(straights, [], [far])), 1)
+        self.assertEqual(uncertain_joints(straights, [], [far, near]), [])
+
+
 class JointFaceTests(unittest.TestCase):
     def assert_face(self, other: np.ndarray, centre, direction) -> None:
         for mesh in (bend(), bend()[:, ::-1]):  # the winding of the triangles must not matter
@@ -249,6 +258,19 @@ class JointFaceTests(unittest.TestCase):
     def test_joint_face_on_the_side_of_equipment(self) -> None:
         self.assert_face(box_mesh((-1, -1, -1), (0, 1, 1)), (0, 0, 0), (1, 0, 0))
         self.assert_face(box_mesh((-1, 0.2, -1), (1, 1, 1)), (0.2, 0.2, 0), (0, -1, 0))
+
+    def test_uneven_ring_is_a_round_end_and_a_square_is_not(self) -> None:
+        """Revit's reducers have end faces whose corners lie on two circles, 6 % apart."""
+        rings = [np.array([(x, r * cos(2 * pi * n / 16), r * sin(2 * pi * n / 16)) for n in range(16) for r in [size * (1 if n % 4 < 2 else 0.943)]]) for x, size in ((0.0, 0.0175), (0.05, 0.027))]
+        reducer = np.concatenate([skin(*rings), *(np.array([(ring[0], ring[n], ring[n + 1]) for n in range(1, 15)]) for ring in rings)])
+        found = joint_face(reducer, box_mesh((0.05, -1, -1), (1, 1, 1)))
+        self.assertIsNotNone(found)
+        np.testing.assert_allclose(found[0], (0.05, 0, 0), atol=0.001)
+        self.assertAlmostEqual(found[2], 0.027, places=3)
+        self.assertIsNone(joint_face(box_mesh((0, -0.1, -0.1), (0.1, 0.1, 0.1)), box_mesh((0.1, -1, -1), (1, 1, 1))))
+
+    def test_end_that_is_pushed_into_the_other_part_is_a_face(self) -> None:
+        self.assert_face(box_mesh((-1, -1, -1), (0.02, 1, 1)), (0, 0, 0), (1, 0, 0))
 
     def test_no_face_when_the_parts_do_not_meet_at_an_end(self) -> None:
         self.assertIsNone(joint_face(bend(), box_mesh((0.5, 0.5, 0.5), (1, 1, 1))))

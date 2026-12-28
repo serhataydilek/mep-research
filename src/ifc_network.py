@@ -22,7 +22,7 @@ import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system
 import numpy as np
 
-from .mesh_routing import surface_distance
+from .mesh_routing import inside_mesh, surface_distance
 
 Point = tuple[float, float, float]
 Shape = Literal["round", "rectangular"]
@@ -31,6 +31,7 @@ SERVICE_WORDS = Path(__file__).resolve().parents[1] / "config" / "service_words.
 FLAT_M = 0.001  # an end face may be uneven by this much
 PORT_M = 0.005  # a port may lie this far from the end it belongs to
 SAME_SIZE = 0.02
+ROUND_END = 0.9  # smallest over largest radius of a fitting's round end face
 VALVE_WORDS = ("valve", "ventil", "kugelhahn", "absperrhahn", "schlagklappe", "absperrklappe", "vanne", "vana")
 NOT_A_VALVE = ("faucet", "wasserhahn", "damper", "ventilat")
 NOT_STRAIGHT, NO_SHAPE, OTHER_OUTLINE = "NOT_STRAIGHT", "NO_SHAPE", "OUTLINE_NOT_ROUND_OR_RECTANGULAR"
@@ -297,15 +298,17 @@ def joint_face(mesh: np.ndarray, other: np.ndarray, tolerance_m: float = PORT_M)
         u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
         u /= np.linalg.norm(u)
         across = np.column_stack([u, np.cross(normal, u)])
-        outline = _outline(points @ across, np.empty((0, 2)))
-        if outline is None:
+        corners_2d = _hull(points @ across)
+        middle = (corners_2d.min(axis=0) + corners_2d.max(axis=0)) / 2
+        sizes = np.linalg.norm(corners_2d - middle, axis=1)
+        if len(corners_2d) < 8 or sizes.min() < ROUND_END * sizes.max():
             continue
-        centre, radius = across @ outline[1] + normal * (faces[n, 0] @ normal), outline[2][0] / 2
+        centre, radius = across @ middle + normal * (faces[n, 0] @ normal), float(sizes.max())
         inward = normal if ((corners - centre) @ normal).mean() > 0 else -normal
         angles = np.arange(8) * np.pi / 4
         rim = centre + radius * (np.cos(angles)[:, None] * u + np.sin(angles)[:, None] * np.cross(normal, u))
-        if _gap(centre, rim, other, tolerance_m) <= tolerance_m:
-            found.append((_point(centre), _point(inward), float(radius)))
+        if _gap(centre, rim, other, tolerance_m) <= tolerance_m or inside_mesh(centre[None], other).any():
+            found.append((_point(centre), _point(inward), radius))
     return found[0] if len(found) == 1 else None
 
 
@@ -367,7 +370,7 @@ def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Lin
     """Parts that look joined although no link says so.  They must not be moved apart.
 
     These are contacts that ``all_links`` left out, and pipes that end on the side of another pipe
-    without a fitting between them.
+    without a fitting between them.  A pipe with two links is joined at both ends already.
     """
     joined: dict[str, set[str]] = {}
     for link in links:
@@ -382,6 +385,8 @@ def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Lin
         axes /= lengths[:, None]
         reach = np.array([min(straights[name].width_m, straights[name].height_m) / 2 for name in names]) + tolerance_m
         for name in names:
+            if len(joined.get(name, ())) >= 2:
+                continue
             for end in (straights[name].start, straights[name].end):
                 along = ((end - starts) * axes).sum(axis=1)
                 aside = np.linalg.norm(end - starts - along[:, None] * axes, axis=1)
