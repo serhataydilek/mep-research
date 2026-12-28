@@ -265,6 +265,19 @@ class RepairTests(unittest.TestCase):
         repair, = self.solve(replace(network, connected={"p": frozenset({"radiator"})}), [radiator, beam(x=1.0)], {"p": ["beam"]}, **options)
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
 
+    def test_pipe_may_leave_the_radiator_it_runs_in(self) -> None:
+        """The pipe ends deep inside its own radiator: only 0.3 m further on is it outside."""
+        radiator = MeshObstacle("radiator", box_mesh((-0.5, -0.5, -0.5), (0.3, 0.5, 0.5)))
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "radiator"),))
+        options = dict(windows_m=(1.0,), margins_m=(1.0,), last_searches=())
+        repair, = self.solve(network, [radiator, beam(x=1.0)], {"p": ["beam"]}, **options)
+        self.assertEqual((repair.status, repair.penetrations), ("CLEARED", ()), repair.reasons)
+        inside = [tuple(point) for points, _ in repair.new_pipes for point in points if point[0] < 0.3 and max(abs(point[1]), abs(point[2])) < 0.5]
+        self.assertEqual(inside, [(0.0, 0.0, 0.0)])
+        through = MeshObstacle("plate", box_mesh((0.35, -0.4, -0.4), (0.4, 0.4, 0.4)))  # the only way is a long run inside the radiator
+        repair, = self.solve(network, [radiator, through], {"p": ["plate"]}, **options)
+        self.assertEqual((repair.status, repair.reasons), ("NOT_CLEARED", ("LONGER_IN_WALL",)))
+
     def test_pipe_in_the_ground_may_be_rerouted_in_the_ground(self) -> None:
         ground = MeshObstacle("ground", box_mesh((-20, -20, -20), (20, 20, 20)))
         options = dict(windows_m=(1.0,), margins_m=(1.0,), last_searches=())

@@ -510,6 +510,13 @@ def movable_network(
     return network, (in_service | near) - movable
 
 
+def without_inside(mesh: np.ndarray) -> np.ndarray:
+    """An open sheet, such as ground without a bottom, with every triangle twice: then no point counts as inside it."""
+    edges = np.sort(np.unique(mesh.reshape(-1, 3).round(5), axis=0, return_inverse=True)[1].reshape(-1, 3)[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1)
+    counts = np.unique(edges[edges[:, 0] != edges[:, 1]], axis=0, return_counts=True)[1]
+    return np.concatenate([mesh, mesh]) if (counts % 2).any() else mesh
+
+
 def _movable(network: PipeNetwork) -> set[str]:
     return {*network.segments, *network.fittings, *(part for item in network.inline.values() for part in item.members)}
 
@@ -637,7 +644,7 @@ REASONS = {
     "VALVE_SIZE": "The valve sits between pipes of different sizes", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
     "UNCERTAIN_JOINT": "It is not certain what the pipe is joined to, so it was not moved", "FITTING_ON_A_FIXED_PART": "The fitting is held by a part that stays",
     "FIXED_PART_AT_CLASH": "The clash lies next to another repair or to a part that stays", "SINGLE_END": "The other end of the pipe is open, so its place is not known",
-    "LONGER_IN_WALL": "The only way found runs too far inside a wall or slab", "LONG_CROSSING": "The only way found runs too far inside a wall or slab",
+    "LONGER_IN_WALL": "The only way found runs too far inside a wall, a slab or the part the pipe belongs to", "LONG_CROSSING": "The only way found runs too far inside a wall or slab",
     "BEND_INSIDE_WALL": "The only way found has a bend inside a wall",
     "PORT_AXIS": "The pipe cannot leave its joint in a straight line",
 }
@@ -772,6 +779,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         clashes[piece].append(name)
     penetrable = lambda item: item[0].startswith(settings.penetrable)
     inside = lambda item: item[0].startswith("IfcWall") and any(word in item[1] for word in settings.inside_allowed)
+    elements = {name: (*item[:2], without_inside(item[2])) if item[0] == "IfcBuildingElementProxy" else item for name, item in elements.items()}
     obstacles = [MeshObstacle(name, item[2], penetrable=penetrable(item)) for name, item in elements.items() if not inside(item)]
     policy = RepairPolicy(clearances_m=settings.clearances_m)
     repairs = repair_network(found.network, obstacles, {name: others for name, others in clashes.items() if name in movable}, policy,

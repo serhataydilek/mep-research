@@ -575,10 +575,10 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
     around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
-    # A wall that already holds an end does not block; the length inside it is limited below instead.
+    # A wall that already holds an end does not block, nor does the equipment in which the pipe ends; the length inside is limited below instead.
     tips = np.array([np.asarray(end.port.position) + np.asarray(end.port.axis) * 2 * (end.radius_m + clearance) for end in region.ends])
     sizes = np.array([end.radius_m for end in region.ends])
-    walls = [item for item in _local([item for item in around if item.penetrable], tips, 1e-6)
+    walls = [item for item in _local([item for item in around if item.penetrable or item.obstacle_id in region.fixed], tips, 1e-6)
              if (inside_mesh(tips, item.triangles) | (surface_distance(tips, item.triangles, 1.0) < sizes)).any()]
     # Ground around the whole region is no obstacle at all.
     around = [item for item in around if item.obstacle_id not in ground or not inside_mesh(region.pieces[:, :3], item.triangles).all()]
@@ -607,9 +607,9 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
     crossings = []
     for wall in walls:
         length, middle = _length_inside(_pieces(tree), wall)
-        if length > _length_inside(region.pieces, wall)[0] + policy.longer_in_wall_m:
+        if length > _length_inside(region.pieces, wall)[0] + (policy.longer_in_wall_m if wall.penetrable else STEP_M):
             return failed("LONGER_IN_WALL", (wall.obstacle_id,))
-        if length:
+        if length and wall.penetrable:
             crossings.append(Penetration(wall.obstacle_id, length, middle))
     placed, reason = _place_valves(region, tree, everything, clearance)
     if reason:

@@ -18,12 +18,12 @@ import numpy as np
 from src import building_repair
 from src.building_repair import (
     RESULTS, Settings, default_output, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
-    outside_clashes, repair_building, surface_clashes,
+    outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
 from src.compatibility_table import DOCUMENT, table
 from src.mesh_detours import Repair, box_mesh, tube_mesh
-from src.mesh_routing import Port
+from src.mesh_routing import Port, inside_mesh, surface_distance
 
 
 class Model:
@@ -367,6 +367,16 @@ class ReviewTests(BuildingTestCase):
         self.files(ground=ground)
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after")], [1, 0, 0])
+
+    def test_open_sheet_has_no_inside(self) -> None:
+        """Ground is often drawn as one surface without a bottom."""
+        sheet, box = box_mesh((0, 0, 0), (4, 4, 1))[:4], box_mesh((0, 0, 0), (4, 4, 1))
+        lid = box[np.ptp(box[:, :, 2], axis=1) == 0][:2]
+        point = np.array([(1.2, 2.1, 0.5), (1.2, 2.1, -0.5), (1.2, 2.1, 1.5)])
+        self.assertFalse(inside_mesh(point, without_inside(lid)).any())
+        self.assertEqual(inside_mesh(point, without_inside(box)).tolist(), [True, False, False])
+        self.assertFalse(inside_mesh(point, without_inside(sheet)).any())
+        self.assertAlmostEqual(float(surface_distance(point[:1], without_inside(lid), 5.0)[0]), float(surface_distance(point[:1], lid, 5.0)[0]))
 
     def test_place_with_an_end_inside_a_footing_has_a_design_fault(self) -> None:
         """The pipe is joined to a sink that stands inside the footing: no route can clear it."""
