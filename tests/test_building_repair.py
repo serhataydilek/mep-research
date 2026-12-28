@@ -347,6 +347,24 @@ class ReviewTests(BuildingTestCase):
         report = self.inspect()
         self.assertEqual([(piece, report.elements[name][1]) for piece, name in find_clashes(report).clashes], [(c, "Other chiller")])
 
+    def test_pipe_that_ends_in_a_fixture_of_another_file_is_connected_to_it(self) -> None:
+        pipes, second = Model(), Model()
+        pipe = pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        tub = second.bar("IfcSanitaryTerminal", "Bath tub", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.4, 0.4)
+        basin = second.bar("IfcSanitaryTerminal", "Basin", (1, 0, 0), (1.0, 0.0, 0.0), 0.4, 0.4)
+        self.files(pipes=pipes, second=second)
+        found = find_clashes(self.inspect())
+        self.assertEqual((set(found.connections), set(found.clashes)), ({(pipe.GlobalId, tub.GlobalId)}, {(pipe.GlobalId, basin.GlobalId)}))
+        self.assertEqual(found.network.connected, {pipe.GlobalId: {tub.GlobalId}})
+
+    def test_ground_drawn_as_a_part_does_not_stop_a_repair(self) -> None:
+        self.building()
+        ground = Model()
+        ground.bar("IfcBuildingElementProxy", "Surface", (-20, 0, 0), (1.0, 0.0, 0.0), 40, 40)
+        self.files(ground=ground)
+        summary = repair_building(self.inspect(), jobs=1)["summary"]
+        self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after")], [1, 0, 0])
+
     def test_place_with_an_end_inside_a_footing_has_a_design_fault(self) -> None:
         """The pipe is joined to a sink that stands inside the footing: no route can clear it."""
         for depth, fault in ((0.3, "FIXED_END_IN_FOOTING"), (0.8, None)):

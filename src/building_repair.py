@@ -503,7 +503,7 @@ def movable_network(
         {name: axes[name] for name in sorted(segments)}, {name: tuple(centres[name]) for name in sorted(movable - segments - bodies)},
         tuple(pair for pair in links if pair[0] in movable or pair[1] in movable), inline,
         {pair: face for pair, face in faces.items() if pair[0] in movable and pair[1] not in movable},
-        {name: frozenset(joined[name] - movable) for name in {other for part in movable for other in joined[part]} - movable}, frozenset(movable - settle(segments | fittings)),
+        {name: frozenset(joined[name] - movable) for name in {other for part in movable for other in joined[part]} - movable}, last=frozenset(movable - settle(segments | fittings)),
     )
     near = {name for name, (kind, _) in kinds.items() if kind == "IfcFlowFitting" and joined[name] & in_service
             and not any(kinds[other][0] == "IfcFlowSegment" and other not in in_service for other in joined[name])}
@@ -561,8 +561,8 @@ def surface_clashes(
 
 
 def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool:
-    """A pipe end inside a chiller or boiler is a connection, not a clash: two files cannot be linked by ports."""
-    return element[0] == "IfcEnergyConversionDevice" and bool(inside_mesh(np.array(ends, dtype=float), element[2]).any())
+    """A pipe end inside a chiller, radiator or basin is a connection, not a clash: two files cannot be linked by ports."""
+    return element[0] in ("IfcEnergyConversionDevice", "IfcFlowTerminal") and bool(inside_mesh(np.array(ends, dtype=float), element[2]).any())
 
 
 def _is_connection(report: Report, piece: str, name: str) -> bool:
@@ -617,6 +617,8 @@ def find_clashes(report: Report) -> Clashes:
     connections = {(piece, name) for piece, name in found if _is_connection(report, piece, name)}
     joined = _neighbours(links)
     connections |= {(piece, name) for piece, name in found if kinds[piece][0] == "IfcFlowFitting" and any((other, name) in connections for other in joined[piece])}
+    network = replace(network, connected={piece: frozenset(name for other, name in connections if other == piece) for piece, _ in connections},
+                      ground=frozenset(name for name, item in report.elements.items() if item[0] == "IfcBuildingElementProxy"))
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
 
@@ -742,7 +744,11 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     removed = {name for item in repairs for name in item.removed_ids}
     neighbours = {name for pair in links if set(pair) & removed for name in pair}
     others = {name: item[2] for name, item in elements.items() if name not in removed and name not in neighbours and not penetrable(item)}
-    new_clashes = surface_clashes(new, others)
+    # A pipe that ran inside the ground and still does, without cutting its surface, does not clash with it.
+    in_ground = {(piece, name) for name in found.network.ground & set(others) for piece in new
+                 if (old := [report.straights[part] for part in repairs[int(piece.split("/")[0])].removed_ids if part in report.straights])
+                 and inside_mesh(np.array([point for item in old for point in (item.start, item.end)]), others[name]).all() and not len(mesh_contacts(new[piece], others[name]))}
+    new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if pair not in in_ground}
     ids = sorted(new)
     crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)

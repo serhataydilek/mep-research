@@ -256,6 +256,29 @@ class RepairTests(unittest.TestCase):
         repair, = self.solve(replace(network, behind={"reducer": frozenset({"tee"})}), [tee, beam(x=1.0)], {"p": ["beam"]}, **options)
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
 
+    def test_equipment_that_a_pipe_ends_in_does_not_block_it(self) -> None:
+        """The same radiator stands in a second file, without a link."""
+        radiator = MeshObstacle("radiator", box_mesh((-0.5, -0.5, -0.5), (0.05, 0.5, 0.5)))
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "own radiator"),))
+        options = dict(windows_m=(1.0,), margins_m=(1.0,), last_searches=())
+        self.assertEqual(self.solve(network, [radiator, beam(x=1.0)], {"p": ["beam"]}, **options)[0].status, "NOT_CLEARED")
+        repair, = self.solve(replace(network, connected={"p": frozenset({"radiator"})}), [radiator, beam(x=1.0)], {"p": ["beam"]}, **options)
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+
+    def test_pipe_in_the_ground_may_be_rerouted_in_the_ground(self) -> None:
+        ground = MeshObstacle("ground", box_mesh((-20, -20, -20), (20, 20, 20)))
+        options = dict(windows_m=(1.0,), margins_m=(1.0,), last_searches=())
+        self.assertEqual(self.solve(straight(), [ground, beam()], {"p": ["beam"]}, **options)[0].status, "NOT_CLEARED")
+        repair, = self.solve(replace(straight(), ground=frozenset({"ground"})), [ground, beam()], {"p": ["beam"]}, **options)
+        self.assertEqual((repair.status, repair.penetrations), ("CLEARED", ()))
+        self.assertEqual(len(mesh_contacts(all_tubes(repair), beam().triangles)), 0)
+
+    def test_ground_still_blocks_a_pipe_outside_it(self) -> None:
+        ground = MeshObstacle("ground", box_mesh((-20, -20, -20), (20, 20, -0.2)))
+        repair, = self.solve(replace(straight(), ground=frozenset({"ground"})), [ground, beam()], {"p": ["beam"]})
+        self.assertEqual(repair.status, "CLEARED")
+        self.assertEqual(len(mesh_contacts(all_tubes(repair), ground.triangles)), 0)
+
     def pipe_in_a_wall(self) -> tuple[PipeNetwork, MeshObstacle]:
         """The pipe starts at an elbow inside a wall and leaves the wall at x = 0.25."""
         network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "elbow"),))

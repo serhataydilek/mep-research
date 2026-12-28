@@ -51,6 +51,8 @@ class PipeNetwork:
     faces: Mapping[tuple[str, str], tuple[Port, float]] = field(default_factory=dict)
     # Parts joined to a part that stays, seen from the network.  Pushed into each other, they may touch the pipe at its end.
     behind: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    connected: Mapping[str, frozenset[str]] = field(default_factory=dict)  # equipment without a link that a pipe ends in
+    ground: frozenset[str] = frozenset()  # large bodies, such as the ground, that pipes may stay inside
     last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
 
 
@@ -80,7 +82,7 @@ class RepairPolicy:
     rounds: int = 5
     # Window, margin, grid step and node limit of the searches for what is left.  The coarse grid gets thin
     # pipes round something large within the limit, the fine one finds narrow gaps.
-    last_searches: tuple[tuple[float, float, float, int], ...] = ((1.0, 1.5, 0.1, 150_000), (0.4, 0.4, 0.025, 600_000))
+    last_searches: tuple[tuple[float, float, float, int], ...] = ((1.0, 1.5, 0.1, 150_000), (2.5, 1.5, 0.1, 300_000), (0.4, 0.4, 0.025, 600_000))
 
 
 @dataclass(frozen=True)
@@ -311,6 +313,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
     segments = graph.network.segments
     free: dict[str, np.ndarray] = {}
     low, high = _boxes(obstacles)
+    ground = graph.network.ground
 
     def is_free(name: str) -> np.ndarray:
         if name not in free:
@@ -320,6 +323,8 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             near = ((low <= points.max(axis=0) + reach) & (high >= points.min(axis=0) - reach)).all(axis=1)
             for n in np.flatnonzero(near):
                 if obstacles[n].obstacle_id != name:
+                    if obstacles[n].obstacle_id in ground and inside_mesh(points, obstacles[n].triangles).all():
+                        continue
                     state &= (surface_distance(points, obstacles[n].triangles, 2 * reach) >= reach) & ~inside_mesh(points, obstacles[n].triangles)
             free[name] = state
         return free[name]
@@ -410,7 +415,8 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 positions = frozenset(tuple(map(float, graph.position[node])) for node in side) & {end.port.position for end in ends}
                 inline.append((name, graph.network.inline[name], None if last in side else positions))
             size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
-            fixed |= {other for name in fixed for other in graph.network.behind.get(name, ())} - removed
+            fixed |= {other for name in fixed for other in graph.network.behind.get(name, ())} | {other for name in removed for other in graph.network.connected.get(name, ())}
+            fixed -= removed
             pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
                       for node in group for other, length in graph.neighbours[node] if other > node and other in group]
             result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), np.array(pieces).reshape(-1, 5)))
@@ -559,8 +565,8 @@ def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence
     return tuple(placed), ""
 
 
-def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]) -> Repair:
-    region, obstacles, policy, clearance, margin = job
+def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float, frozenset[str]]) -> Repair:
+    region, obstacles, policy, clearance, margin, ground = job
     failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
     if not region.ends:
         return failed("FIXED_PART_AT_CLASH")
@@ -574,6 +580,8 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
     sizes = np.array([end.radius_m for end in region.ends])
     walls = [item for item in _local([item for item in around if item.penetrable], tips, 1e-6)
              if (inside_mesh(tips, item.triangles) | (surface_distance(tips, item.triangles, 1.0) < sizes)).any()]
+    # Ground around the whole region is no obstacle at all.
+    around = [item for item in around if item.obstacle_id not in ground or not inside_mesh(region.pieces[:, :3], item.triangles).all()]
     everything, holding = around, {item.obstacle_id for item in walls}
     around = [item for item in around if item.obstacle_id not in holding]
     ends = sorted(region.ends, key=lambda end: (-end.radius_m, end.port.position))
@@ -648,7 +656,7 @@ def repair_network(
                         points = [end.port.position for end in region.ends] or [graph.position[min(region.nodes)]]
                         reach = margin + 1.0
                         near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
-                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin))
+                        work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, network.ground))
                     results = pool.map(_rebuild, work, chunksize=1) if pool else list(map(_rebuild, work))
                     fresh: list[Repair] = []
                     for region, result in zip(regions, results):
