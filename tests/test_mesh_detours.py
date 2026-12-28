@@ -246,6 +246,32 @@ class RepairTests(unittest.TestCase):
         for item in (pump, footing):
             self.assertEqual(len(mesh_contacts(all_tubes(repair), item.triangles)), 0)
 
+    def pipe_in_a_wall(self) -> tuple[PipeNetwork, MeshObstacle]:
+        """The pipe starts at an elbow inside a wall and leaves the wall at x = 0.25."""
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "elbow"),))
+        return network, MeshObstacle("wall", box_mesh((-0.1, -5, -5), (0.25, 5, 5)), penetrable=True)
+
+    def test_pipe_may_stay_in_its_wall(self) -> None:
+        network, wall = self.pipe_in_a_wall()
+        repair, = self.solve(network, [wall, beam(x=1.0)], {"p": ["beam"]}, windows_m=(1.0,), margins_m=(1.0,))
+        self.assertEqual((repair.status, repair.reasons), ("CLEARED", ()))
+        self.assertIn((0.0, 0.0, 0.0), {point for points, _ in repair.new_pipes for point in (points[0], points[-1])})
+        crossing, = repair.penetrations
+        self.assertEqual(crossing.obstacle_id, "wall")
+        self.assertTrue(0.25 <= crossing.length_m <= 0.55, crossing)
+
+    def test_pipe_may_not_run_further_in_the_wall(self) -> None:
+        network, wall = self.pipe_in_a_wall()
+        plate = MeshObstacle("plate", box_mesh((0.3, -1, -1), (0.32, 1, 1)))
+        repair, = self.solve(network, [wall, plate], {"p": ["plate"]}, windows_m=(1.0,), margins_m=(1.5,), clearances_m=(0.01,))
+        self.assertEqual((repair.status, repair.reasons), ("NOT_CLEARED", ("LONGER_IN_WALL",)))
+
+    def test_what_blocks_an_end_is_named(self) -> None:
+        block = MeshObstacle("block", box_mesh((-0.1, -0.3, -0.3), (0.3, 0.3, 0.3)))
+        network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), R)}, {}, (("p", "elbow"),))
+        repair, = self.solve(network, [block, beam(x=1.0)], {"p": ["beam"]}, windows_m=(1.0,), margins_m=(1.0,))
+        self.assertEqual((repair.reasons, repair.blocked_by), (("END_BLOCKED",), ("block",)))
+
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:
         near, far = beam("near", 2.5), beam("far", 7.5)
         repairs = self.solve(straight(), [near, far], {"p": ["near", "far"]})

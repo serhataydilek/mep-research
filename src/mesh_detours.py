@@ -3,7 +3,7 @@
 The network is walked outward from every clash until each branch reaches a place where the
 pipe can be cut: far enough away, on a straight piece, with free space around it.  Equipment is
 never moved; the walk stops there.  Valves move with their pipe, but only where leaving them in
-place did not help.  Everything between the cuts is removed and
+place did not help.  A pipe that already runs inside a wall or slab may stay there.  Everything between the cuts is removed and
 rebuilt as a small tree: the two largest ends are joined first, the others branch off it.
 
 Repairs are searched in parallel and accepted one after another, so a repair that conflicts
@@ -70,6 +70,7 @@ class RepairPolicy:
     margins_m: tuple[float, ...] = (0.6, 1.0, 1.5)
     grid_step_m: float = 0.05
     maximum_penetration_m: float = 0.6
+    longer_in_wall_m: float = 0.25  # a pipe may run this much further inside a wall that holds its end
     maximum_nodes: int = 150_000
     tee_positions: int = 6
     rounds: int = 5
@@ -86,6 +87,7 @@ class Repair:
     minimum_gap_m: float | None = None
     penetrations: tuple[Penetration, ...] = ()
     reasons: tuple[str, ...] = ()
+    blocked_by: tuple[str, ...] = ()  # obstacles that caused the last failed attempt
     spots: tuple[Point, ...] = ()  # points of the network that clashed here
     placed_parts: tuple[PlacedPart, ...] = ()
 
@@ -108,6 +110,7 @@ class _Region:
     nodes: frozenset[int]
     # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
     inline: tuple[tuple[str, InlinePart, frozenset[Point] | None], ...] = ()
+    pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
 
 
 def box_mesh(low: Sequence[float], high: Sequence[float]) -> np.ndarray:
@@ -180,14 +183,29 @@ def _boxes(obstacles: Sequence[MeshObstacle]) -> tuple[np.ndarray, np.ndarray]:
             np.array([item.triangles.max(axis=(0, 1)) for item in obstacles]).reshape(-1, 3))
 
 
-def _stub_blocked(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> bool:
-    """Cheap test of the two stub ends, so hopeless searches never build a grid."""
+def _stub_blocked(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> tuple[str, ...]:
+    """Cheap test of the two stub ends, so hopeless searches never build a grid.  Names what is in the way."""
     reach = request.radius_m + request.clearance_m + 1e-6
     ends = np.array([np.asarray(port.position) + np.asarray(port.axis) * request.stub_length_m for port in (request.start, request.goal)])
-    for item in _local(obstacles, ends, reach):
-        if (surface_distance(ends, item.triangles, 2 * reach) < reach).any() or inside_mesh(ends, item.triangles).any():
-            return True
-    return False
+    return tuple(item.obstacle_id for item in _local(obstacles, ends, reach)
+                 if (surface_distance(ends, item.triangles, 2 * reach) < reach).any() or inside_mesh(ends, item.triangles).any())
+
+
+def _length_inside(pieces: np.ndarray, wall: MeshObstacle) -> tuple[float, Point]:
+    """Length of the pipe pieces (middle, length, radius) that lie in a wall or cut its surface, and one point there."""
+    held = inside_mesh(pieces[:, :3], wall.triangles) | (surface_distance(pieces[:, :3], wall.triangles, 1.0) < pieces[:, 4])
+    chosen = pieces[held]
+    return float(chosen[:, 3].sum()), tuple(round(float(v), 6) for v in chosen[len(chosen) // 2, :3]) if len(chosen) else (0.0, 0.0, 0.0)
+
+
+def _pieces(tree: Sequence[PipeLine]) -> np.ndarray:
+    rows = []
+    for points, radius in tree:
+        for a, b in zip(np.asarray(points[:-1], float), np.asarray(points[1:], float)):
+            length = float(np.linalg.norm(b - a))
+            count = max(1, round(length / 0.01))
+            rows += [(*(a + (b - a) * (n + 0.5) / count), length / count, radius) for n in range(count)]
+    return np.array(rows)
 
 
 class _Graph:
@@ -379,7 +397,10 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 side = reached(first, (first, last))
                 positions = frozenset(tuple(map(float, graph.position[node])) for node in side) & {end.port.position for end in ends}
                 inline.append((name, graph.network.inline[name], None if last in side else positions))
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline)))
+            size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
+            pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
+                      for node in group for other, length in graph.neighbours[node] if other > node and other in group]
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), np.array(pieces).reshape(-1, 5)))
     return result
 
 
@@ -389,23 +410,24 @@ def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
 
 
 def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObstacle], policy: RepairPolicy, clearance: float, margin: float):
-    """One checked pipe between two ports, or the reason why there is none."""
+    """One checked pipe between two ports, or the reason why there is none with the obstacles in the way."""
     reach = radius + clearance
     step = min(policy.grid_step_m, 1.5 * reach)
     request = RouteRequest("repair", start, goal, radius_m=radius, clearance_m=clearance, grid_step_m=step, margin_m=margin, maximum_nodes=policy.maximum_nodes)
-    if _stub_blocked(request, obstacles):
-        return None, "END_BLOCKED"
+    if blocking := _stub_blocked(request, obstacles):
+        return None, ("END_BLOCKED", blocking)
     near = _local(obstacles, [start.position, goal.position], margin + 0.5)
-    reason = ""
+    reason: tuple[str, tuple[str, ...]] | None = None
     # Thin bars can sit between two grid nodes; the second search keeps nodes far enough away.
     for search_clearance in (clearance, sqrt(reach**2 + (step / 2) ** 2) - radius):
         outcome = route_request(replace(request, clearance_m=search_clearance), near)
         if outcome.points is None:
-            return None, reason or outcome.status
+            return None, reason or (outcome.status, ())
         report = check_route(request, outcome.points, near)
         if report.status != "INVALID" and all(item.length_m <= policy.maximum_penetration_m for item in report.penetrations):
-            return (outcome.points, report), ""
-        reason = "+".join(sorted({item.reason for item in report.violations})) or "LONG_CROSSING"
+            return (outcome.points, report), None
+        blocking = {item.obstacle_id for item in report.violations if item.obstacle_id} or {item.obstacle_id for item in report.penetrations}
+        reason = "+".join(sorted({item.reason for item in report.violations})) or "LONG_CROSSING", tuple(sorted(blocking))
     return None, reason
 
 
@@ -526,7 +548,7 @@ def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence
 
 def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]) -> Repair:
     region, obstacles, policy, clearance, margin = job
-    failed = lambda reason: Repair("NOT_CLEARED", region.clashing, reasons=(reason,))
+    failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
     if not region.ends:
         return failed("FIXED_PART_AT_CLASH")
     if len(region.ends) == 1:
@@ -534,16 +556,23 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
     around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
+    # A wall that already holds an end does not block; the length inside it is limited below instead.
+    tips = np.array([np.asarray(end.port.position) + np.asarray(end.port.axis) * 2 * (end.radius_m + clearance) for end in region.ends])
+    sizes = np.array([end.radius_m for end in region.ends])
+    walls = [item for item in _local([item for item in around if item.penetrable], tips, 1e-6)
+             if (inside_mesh(tips, item.triangles) | (surface_distance(tips, item.triangles, 1.0) < sizes)).any()]
+    everything, holding = around, {item.obstacle_id for item in walls}
+    around = [item for item in around if item.obstacle_id not in holding]
     ends = sorted(region.ends, key=lambda end: (-end.radius_m, end.port.position))
     partner = max(range(1, len(ends)), key=lambda n: (ends[n].radius_m, np.linalg.norm(np.subtract(ends[n].port.position, ends[0].port.position))))
     first, second = ends[0], ends.pop(partner)
     found, reason = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin)
     if found is None:
-        return failed(reason)
+        return failed(*reason)
     tree: list[PipeLine] = [(found[0], first.radius_m)]
     reports = [found[1]]
     for end in ends[1:]:
-        reason = "NO_ROOM_FOR_TEE"
+        reason = "NO_ROOM_FOR_TEE", ()
         for _, index, centre, tee in _tee_ports(tree, end, clearance, policy.tee_positions):
             parts = [MeshObstacle(f"tree/{n}", tube_mesh(*item), connected=n == index) for n, item in enumerate(tree)]
             found, why = _connect(end.port, tee, end.radius_m, around + parts, policy, clearance, margin)
@@ -553,13 +582,20 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
                 break
             reason = why
         else:
-            return failed("BRANCH_" + reason)
-    placed, reason = _place_valves(region, tree, around, clearance)
+            return failed("BRANCH_" + reason[0], reason[1])
+    crossings = []
+    for wall in walls:
+        length, middle = _length_inside(_pieces(tree), wall)
+        if length > _length_inside(region.pieces, wall)[0] + policy.longer_in_wall_m:
+            return failed("LONGER_IN_WALL", (wall.obstacle_id,))
+        if length:
+            crossings.append(Penetration(wall.obstacle_id, length, middle))
+    placed, reason = _place_valves(region, tree, everything, clearance)
     if reason:
         return failed(reason)
     gaps = [report.minimum_gap_m for report in reports if report.minimum_gap_m is not None]
     return Repair("CLEARED", region.clashing, region.removed, tuple(tree), kept, clearance, min(gaps, default=None),
-                  tuple(item for report in reports for item in report.penetrations), placed_parts=placed)
+                  (*(item for report in reports for item in report.penetrations), *crossings), placed_parts=placed)
 
 
 def repair_network(
@@ -576,7 +612,7 @@ def repair_network(
     low, high = _boxes(obstacles)
     repairs: list[Repair] = []
     solved: list[frozenset[int]] = []
-    reasons: dict[str, list[str]] = {name: [] for name in open_seeds}
+    reasons: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {name: [] for name in open_seeds}
     taken: set[int] = set()
     added: list[MeshObstacle] = []
     spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
@@ -603,7 +639,7 @@ def repair_network(
                         if result.status != "CLEARED":
                             skip |= result.clashing_ids
                             for name in result.clashing_ids:
-                                reasons[name] += result.reasons
+                                reasons[name].append((result.reasons, result.blocked_by))
                             continue
                         if any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
                             continue
@@ -627,8 +663,8 @@ def repair_network(
     repairs = [replace(item, kept_pipes=pieces) for item, pieces in zip(repairs, _leftovers(graph, solved))]
     if open_seeds:
         for region in _regions(graph, open_seeds, obstacles, policy.windows_m[0], policy.clearances_m[-1], taken):
-            why = sorted({reason for name in region.clashing for reason in reasons[name][-1:]})
-            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), spots=spots(region, open_seeds)))
+            why, blocking = (sorted({item for name in region.clashing for attempt in reasons[name][-1:] for item in attempt[n]}) for n in (0, 1))
+            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), blocked_by=tuple(blocking), spots=spots(region, open_seeds)))
     return repairs
 
 
