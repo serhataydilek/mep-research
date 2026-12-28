@@ -105,6 +105,7 @@
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 0,
   "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_ducts": 0,
   "equipment_connections": 0,
   "fittings": 0,
   "fittings_with_derived_size": 0,

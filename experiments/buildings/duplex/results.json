@@ -2813,6 +2813,7 @@
   "clashes_out_of_scope_by_service": {
    "pressure": 9
   },
+  "clashes_solved_by_ducts": 0,
   "equipment_connections": 7,
   "fittings": 55,
   "fittings_with_derived_size": 6,
