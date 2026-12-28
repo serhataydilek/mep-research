@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from src.building_repair import surface_clashes
-from src.drain_moves import DrainPolicy, move_drains, moved_line
+from src.drain_moves import DrainPolicy, move_drains, moved_line, moved_mesh
 from src.drain_network import check_fall, fall_of, read_branches
 from tests.test_drain_network import Drains
 
@@ -32,6 +32,19 @@ class MoveDrainsTests(unittest.TestCase):
             others = {other: np.concatenate(meshes.get(other, [item[2]])) for other, item in report.elements.items() if other != name and frozenset((name, other)) not in joined and not item[0].startswith("IfcWall")}
             before = surface_clashes({name: report.elements[name][2]}, {other: report.elements[other][2] for other in others})
             self.assertEqual(set(surface_clashes({name: mesh}, others)) - set(before), set())
+
+    def test_tilted_pipe_stays_round(self) -> None:
+        drains = Drains().stack()
+        line = drains.report.straights["level"]
+        ends = (0.0, -0.2)
+        mesh, new = moved_mesh(drains.report.elements["level"][2], line, ends).reshape(-1, 3), moved_line(line, ends)
+        along = np.subtract(new.end, new.start) / np.linalg.norm(np.subtract(new.end, new.start))
+        away = mesh - np.array(new.start)
+        at = away @ along
+        off = np.linalg.norm(away - at[:, None] * along, axis=1)
+        old = np.linalg.norm(drains.report.elements["level"][2].reshape(-1, 3)[:, 1:], axis=1)
+        np.testing.assert_allclose(off, old, atol=1e-9)
+        self.assertTrue(((np.abs(at) < 1e-9) | (np.abs(at - np.linalg.norm(np.subtract(new.end, new.start))) < 1e-9)).all())
 
     def test_run_through_a_footing_goes_below_it_with_fall(self) -> None:
         drains = Drains().stack()

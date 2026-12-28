@@ -128,13 +128,18 @@ def moved_line(line: Straight, heights: tuple[float, float]) -> Straight:
 
 
 def moved_mesh(mesh: np.ndarray, line: Straight | None, heights: tuple[float, float]) -> np.ndarray:
-    """A part whose two ends move up by different heights.  Everything between keeps its place in plan."""
+    """A part whose two ends move up by different heights.  It turns and gets a little longer, and stays as round as it was."""
     if line is None or heights[0] == heights[1]:
         return mesh + np.array([0, 0, heights[0]])
-    start, along = np.array(line.start), np.subtract(line.end, line.start)
-    share = np.clip((mesh - start) @ along / (along @ along), 0, 1)
-    up = heights[0] + share * (heights[1] - heights[0])
-    return np.concatenate([mesh[..., :2], (mesh[..., 2] + up)[..., None]], axis=-1)
+    new = moved_line(line, heights)
+    one, two = np.subtract(line.end, line.start), np.subtract(new.end, new.start)
+    old_length, new_length = float(np.linalg.norm(one)), float(np.linalg.norm(two))
+    one, two = one / old_length, two / new_length
+    away = mesh - np.array(line.start)
+    at = away @ one
+    across, middle = away - at[..., None] * one, one + two
+    turned = across - ((across @ middle) / (1 + one @ two))[..., None] * middle  # from the old direction to the new one, the short way
+    return np.array(new.start) + (at * new_length / old_length)[..., None] * two + turned
 
 
 Blocked = list[tuple[float, float, float]]  # from, to, and what a height between them costs
@@ -223,6 +228,7 @@ class _Search:
 
         ends = lambda name: [(name, 0), (name, 1)] if name in joints.pipes else [(name, 0)]
         self.moving, stays = moving, set()
+        self.touching: set[frozenset[str]] = set()  # joined without a link: the end stays, and its rim may turn into the other part
         for name in sorted(moving):
             if name in joints.pipes and name not in free and name not in self.uprights:
                 leader[find((name, 0))] = find((name, 1))
@@ -271,7 +277,7 @@ class _Search:
             for other in map(str, near):
                 if other != name and other in report.services and other not in joints.of(name) and surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
                     found.append(end)
-                    break
+                    self.touching.add(frozenset((name, other)))
         return found
 
     # -- heights
@@ -546,7 +552,7 @@ def move_drains(report: Report, clashes: Collection[Pair], policy: DrainPolicy =
     for number in range(rounds + 1):
         heights, drops = search.heights(chosen)
         meshes = follow_drains(report, heights, drops)
-        wrong = new_clashes(report, meshes, jobs=jobs)
+        wrong = {pair for pair in new_clashes(report, meshes, jobs=jobs) if frozenset(pair) not in search.touching}
         if not wrong:
             break
         for name in sorted({name for pair in wrong for name in pair if name in meshes}):

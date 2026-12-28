@@ -28,6 +28,7 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from .building_repair import Finding, Report, default_output, ifc_files, ifc_id, load_building, named_parts
+from .drain_export import DrainWriter
 from .duct_export import DuctWriter
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
@@ -604,19 +605,21 @@ class _Writer:
             self.model.remove(part)
 
 
-def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str, ducts: Mapping[str, Any] | None) -> tuple[list[Finding], list[int]]:
+def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str, ducts: Mapping[str, Any] | None, drains: Mapping[str, Any] | None) -> tuple[list[Finding], list[int]]:
     writer = _Writer(model, report, building, file)
     for group in together(places):
         writer.write(group)
     if ducts:
         DuctWriter(writer, ducts, report).write()
+    if drains:
+        DrainWriter(writer, drains, report).write()
     unused = writer.finish()
     return sorted(set(writer.findings), key=lambda item: (item.code, item.text)), unused
 
 
-def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None) -> list[Finding]:
+def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None, drains: Mapping[str, Any] | None = None) -> list[Finding]:
     """Put the repairs into one opened file.  The findings name what a person has to look at."""
-    findings, unused = _change(model, places, report, building, file, ducts)
+    findings, unused = _change(model, places, report, building, file, ducts, drains)
     _remove(model, unused)
     return findings
 
@@ -660,15 +663,17 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
         places[report.file_of[name]] += group
     ducts = results.get("ducts")
     with_ducts = {report.file_of[item["part_id"]] for item in (*ducts["moved"], *ducts["adjusted"])} if ducts else set()
+    drains = results.get("drains")
+    with_drains = {report.file_of[item["part_id"]] for item in drains["moved"]} if drains else set()
     findings = []
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{output.name}-") as unfinished:  # the output holds all files or none
         for name, path in files.items():
-            if name not in places and name not in with_ducts:
+            if name not in places and name not in with_ducts | with_drains:
                 shutil.copyfile(path, Path(unfinished) / name)
                 continue
             model = ifcopenshell.open(str(path))
-            found, unused = _change(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None)
+            found, unused = _change(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None, drains if name in with_drains else None)
             findings += found
             model.write(str(Path(unfinished) / name))
             model = ifcopenshell.open(str(Path(unfinished) / name))  # IfcOpenShell removes a thousand times faster from a file that was just opened
@@ -715,7 +720,8 @@ def main() -> int:
     target = output.parent / f"{output.name}_readback.json"
     target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
-          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed or added, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed or added, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected; "
+          f"{check.moved_drains} drains changed or added, {check.drain_clashes} drain clashes read back, {check.expected_drain_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
     print(output if ok else f"The check failed, see {target}")
     return 0 if ok else 1
 

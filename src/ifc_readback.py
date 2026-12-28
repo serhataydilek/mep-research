@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -20,6 +21,7 @@ import numpy as np
 
 from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, ifc_id, inspect_building, named_parts, outside_pairs
 from .duct_joints import loose_contacts
+from .drain_repair import DRAINS, changed_drains
 from .duct_moves import changed_ducts
 from .mesh_detours import mesh_gap
 from .mesh_routing import surface_distance
@@ -43,10 +45,13 @@ class Readback:
     duct_clashes: int = 0
     expected_duct_clashes: int = 0
     moved_ducts: int = 0  # ducts that were moved, adjusted or added
+    drain_clashes: int = 0
+    expected_drain_clashes: int = 0
+    moved_drains: int = 0
 
     @property
     def ok(self) -> bool:
-        return self.clashes == self.expected_clashes and self.duct_clashes == self.expected_duct_clashes and not (self.broken or self.open_ends or self.changed or self.wrong)
+        return self.clashes == self.expected_clashes and self.duct_clashes == self.expected_duct_clashes and self.drain_clashes == self.expected_drain_clashes and not (self.broken or self.open_ends or self.changed or self.wrong)
 
 
 def read_written(folder: Path, settings: Settings, *, cache: Path | None = CACHE, jobs: int = 4) -> Report:
@@ -231,14 +236,15 @@ def _still_touch(original: Report, written: Report, one: str, two: str, changed:
     return any(mesh_gap(first, second, 2 * JOINED_M) <= JOINED_M + SAME_BOX_M for first in bodies[one] for second in bodies[two])
 
 
-def _compare_ducts(original: Report, results: Mapping[str, Any], written: Report) -> tuple[set[str], dict[str, str], list[str], set[str]]:
-    """Changed ducts, new pieces with the duct they come from, what differs from the results, and joints that are lost."""
-    if not (ducts := results.get("ducts")) or not ducts["moved"] and not ducts["adjusted"]:
+def _compare_moved(original: Report, results: Mapping[str, Any], written: Report) -> tuple[set[str], dict[str, str], list[str], set[str]]:
+    """Changed ducts and drains, new pieces with the part they come from, what differs from the results, and joints that are lost."""
+    ducts, drains = results.get("ducts"), results.get("drains")
+    expected = {**(changed_ducts(original, ducts) if ducts else {}), **(changed_drains(original, drains) if drains else {})}
+    stated = {item["part_id"] for item in (*(ducts["moved"] + ducts["adjusted"] if ducts else ()), *(drains["moved"] if drains else ()))}
+    if not expected and not stated:
         return set(), {}, [], set()
-    expected = changed_ducts(original, ducts)
-    stated = {item["part_id"] for item in (*ducts["moved"], *ducts["adjusted"])}
     wrong = [f"{name} should have moved, but the results do not say so." if name in expected else f"{name} is reported as moved without a new place." for name in sorted(stated ^ expected.keys())]
-    fresh = {name: item for name, item in written.elements.items() if name not in original.elements and written.services.get(name, ("", ""))[1] in ("air", "unknown")}
+    fresh = {name: item for name, item in written.elements.items() if name not in original.elements and written.services.get(name, ("", ""))[1] in ("air", *DRAINS, "unknown")}
     pieces: dict[str, list[str]] = {}
     for name, meshes in expected.items():
         if name not in written.elements:
@@ -280,14 +286,14 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     """Compare the written files in ``folder`` with the original ones in ``source`` and with the results."""
     replaced = {name for place in results["places"] for name in place["removed_ids"]}
     moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
-    ducts, duct_pieces, wrong_ducts, lost = _compare_ducts(original, results, written)
-    new = new_parts(original, results, written) - duct_pieces.keys()
+    moved_parts, pieces_of, wrong_moved, lost = _compare_moved(original, results, written)
+    new = new_parts(original, results, written) - pieces_of.keys()
     before, after = _links(original, replaced), _links(written, new)
     broken = _broken(before, after, replaced, moved)
     broken |= _broken(_links(original, replaced, stored_only=True), _links(written, new, stored_only=True), replaced, moved)
     were_open = np.array([end for _, end in _open_ends(original, replaced, before)]).reshape(-1, 3)
     opened = {name for name, end in _open_ends(written, new, after) if not (np.linalg.norm(were_open - end, axis=1) < JOINED_M).any()}
-    changed = {name for name, item in original.elements.items() if name not in replaced and name not in ducts and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
+    changed = {name for name, item in original.elements.items() if name not in replaced and name not in moved_parts and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
     wrong, place_of = _compare_parts(results, written, new - moved)
     wrong += _compare_relations(original, written, place_of, source, folder)
     for place in results["places"]:
@@ -295,11 +301,16 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
             turn = np.array(part["matrix"], float)
             wrong += [f"{name} was not moved to its new place." for name in part["part_ids"] if name in original.elements
                       and (name not in written.elements or _box_moved(original.elements[name][2] @ turn[:, :3].T + turn[:, 3], written.elements[name][2]))]
-    found, left = find_clashes(written), results.get("ducts", {}).get("summary", {}).get("clashes_after", 0)
-    whole = lambda pairs: len({frozenset(duct_pieces.get(name, name) for name in pair) for pair in pairs})  # the pieces of a cut duct count as one
-    air = whole(pair for pair, (service, _) in outside_pairs(written, jobs=1, found=found).items() if service == "air") if "ducts" in results else 0
-    return Readback(whole(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_ducts),
-                    air, left, len(ducts) + len(duct_pieces))
+    found = find_clashes(written)
+    whole = lambda pairs: len({frozenset(pieces_of.get(name, name) for name in pair) for pair in pairs})  # the pieces of a cut part count as one
+    ducts, drains = (results.get(kind, {}).get("summary", {}) for kind in ("ducts", "drains"))
+    outside = outside_pairs(written, jobs=1, found=found) if ducts or drains else {}
+    service = lambda name: written.services.get(name, ("", ""))[1]
+    air = whole(pair for pair, (kind, _) in outside.items() if kind == "air") if ducts else 0
+    wet = whole(pair for pair, (kind, _) in outside.items() if kind in DRAINS or kind == "air" and service(pair[1]) in DRAINS) if drains else 0
+    counts = Counter(service(name) in DRAINS for name in (*moved_parts, *pieces_of))
+    return Readback(whole(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_moved),
+                    air, ducts.get("clashes_after", 0) - drains.get("duct_clashes_solved", 0), counts[False], wet, drains.get("clashes_after", 0), counts[True])
 
 
 def box_differences(boxes: Mapping[str, Sequence[Sequence[float]]], written: Report, names: Collection[str]) -> list[str]:
