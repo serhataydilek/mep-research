@@ -337,7 +337,7 @@ class _Writer:
         moved = {name: np.array([*part["matrix"], [0, 0, 0, 1]], float) for place in places for part in place["moved_parts"] for name in part["part_ids"]}
         taken = [name for name in names if name not in moved]
         source = [self.nearest(item, taken or names) for item in items]
-        old = {name: self.old(name) for name in set(source)}
+        old = {name: self.old(name) for name in sorted(set(source))}
         again = self.stay(items, source, taken)
         boundary = self.boundary(taken, moved)
 
@@ -362,7 +362,7 @@ class _Writer:
         self.own_properties(items, belongs, made, added)
         ports = self.ports(items, made, old, source) if any(ifcopenshell.util.system.get_ports(self.index[name]) for name in names) else {}
 
-        kept = {self.index[source_name] for source_name in taken if self.index[source_name] in again.values()}
+        kept = [part for _, part in sorted(again.items())]  # always in the same order, because ids are counted
         self.detach(kept, ports.values())
         for relation, parts in added.items():
             side = "RelatedElements" if relation.is_a("IfcRelContainedInSpatialStructure") else "RelatedObjects"
@@ -600,7 +600,7 @@ def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, 
     for group in together(places):
         writer.write(group)
     writer.finish()
-    return writer.findings
+    return sorted(set(writer.findings), key=lambda item: (item.code, item.text))
 
 
 class ExportError(ValueError):

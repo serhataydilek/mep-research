@@ -435,6 +435,23 @@ class WriteTests(unittest.TestCase):
             names.append(sorted(part.GlobalId for part in copy.by_type("IfcRoot")))
         self.assertEqual(names[0], names[1])
 
+    def test_same_input_gives_the_same_file(self) -> None:
+        """Many cut pipes that share one property set, so that each of them gets a copy of its own."""
+        model = Model("IFC4")
+        pipes = [model.pipe((0, n, 0), (4, n, 0)) for n in range(12)]
+        f = model.file
+        shared = f.createIfcPropertySet(model.guid(), model.owner, "Shared", None, [f.createIfcPropertySingleValue(name, None, f.create_entity("IfcReal", 4.0)) for name in ("Length", "Roughness")])
+        f.createIfcRelDefinesByProperties(model.guid(), model.owner, None, None, pipes, shared)
+        item = place([[model.at((0, n, 0)), model.at((1, n, 0))] for n in range(12)], kept=[[model.at((1, n, 0)), model.at((4, n, 0))] for n in range(12)])
+        item["removed_ids"] = [pipe.GlobalId for pipe in pipes]
+        model.close()
+        report, text, written = model.report(), f.to_string(), set()
+        for _ in range(4):
+            copy = ifcopenshell.file.from_string(text)
+            write_file(copy, [item], report, "test")
+            written.add(copy.to_string().split("DATA;")[1])
+        self.assertEqual(len(written), 1)
+
     def test_written_file_is_valid(self) -> None:
         for schema in self.schemas:
             with self.subTest(schema), tempfile.TemporaryDirectory() as folder:
