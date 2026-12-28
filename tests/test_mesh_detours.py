@@ -67,7 +67,7 @@ class MeshGapTests(unittest.TestCase):
         self.assertEqual(mesh_gap(block, box_mesh((3, 3, 3), (4, 4, 4)), 0.1), 0.1)
 
 
-class FittingRouteTests(unittest.TestCase):
+class FittingCase(unittest.TestCase):
     """Routes with elbows and tees of real size: 0.12 m from corner to pipe end for the 0.1 m pipe."""
 
     sizes = FittingSizes(elbows={R: (0.12, 0.065), 0.03: (0.08, 0.04)}, tees={(R, R): (0.15, 0.15), (R, 0.03): (0.13, 0.12)}, reducers={(0.03, R): 0.1})
@@ -86,6 +86,8 @@ class FittingRouteTests(unittest.TestCase):
         for a, b, radius in repair.straights:
             self.assertGreater(np.linalg.norm(np.subtract(b, a)), 1e-4)
 
+
+class FittingRouteTests(FittingCase):
     def test_every_corner_has_an_elbow(self) -> None:
         repair, = self.solve(straight(), [beam()], {"p": ["beam"]})
         self.check(repair, [beam()])
@@ -134,6 +136,77 @@ class FittingRouteTests(unittest.TestCase):
         part, = repair.placed_parts
         self.assertTrue(any(all(-1e-6 <= (np.subtract(point, a) @ np.subtract(b, a)) / np.linalg.norm(np.subtract(b, a)) <= np.linalg.norm(np.subtract(b, a)) + 1e-6
                                 and np.linalg.norm(np.cross(np.subtract(point, a), np.subtract(b, a))) < 1e-6 for point in (part.start, part.end)) for a, b, _ in repair.straights))
+
+
+class ShiftedRunTests(FittingCase):
+    """A run between two corners: up at x = 0, along X, and up again at x = 10."""
+
+    def run_between_corners(self, *, tee: bool = False, valve: bool = False, extra: tuple = ()) -> PipeNetwork:
+        segments = {"left": ((0, 0, 3), (0, 0, 0.12), R), "run": ((0.12, 0, 0), (9.88, 0, 0), R), "right": ((10, 0, 0.12), (10, 0, 3), R)}
+        fittings, links = {"e1": (0, 0, 0), "e2": (10, 0, 0)}, [("left", "e1"), ("e1", "run"), ("e2", "right")]
+        if tee:
+            segments |= {"run": ((0.12, 0, 0), (7.85, 0, 0), R), "rest": ((8.15, 0, 0), (9.88, 0, 0), R), "branch": ((8, 0.15, 0), (8, 3, 0), R)}
+            fittings["t"] = (8, 0, 0)
+            links += [("run", "t"), ("t", "rest"), ("t", "branch"), ("rest", "e2")]
+        elif valve:
+            segments |= {"run": ((0.12, 0, 0), (7.0, 0, 0), R), "rest": ((7.2, 0, 0), (9.88, 0, 0), R)}
+            links += [("run", "valve"), ("valve", "rest"), ("rest", "e2")]
+        else:
+            links.append(("run", "e2"))
+        body = InlinePart((7.0, 0, 0), (7.2, 0, 0), R, box_mesh((7.0, -0.1, -0.1), (7.2, 0.1, 0.1)), ("valve",))
+        return PipeNetwork(segments, fittings, tuple(links), inline={"valve": body} if valve else {}, last=frozenset({"valve"}) if valve else frozenset())
+
+    def added(self, repair) -> int:
+        """New elbows less removed ones."""
+        return sum(item.kind == "elbow" for item in repair.fittings) - len(repair.removed_ids & {"e1", "e2"})
+
+    def test_run_between_two_corners_shifts_without_extra_bends(self) -> None:
+        repair, = self.solve(self.run_between_corners(), [beam()], {"run": ["beam"]})
+        self.check(repair, [beam()])
+        self.assertEqual((self.added(repair), repair.removed_ids), (0, {"left", "e1", "run", "e2", "right"}))
+        self.assertEqual({points[0][:2] for points, _ in repair.kept_pipes} | {points[-1][:2] for points, _ in repair.kept_pipes}, {(0, 0), (10, 0)})
+
+    def test_side_branch_shifts_with_the_run(self) -> None:
+        """The beam stands upright, so the run moves along its branch, which only gets shorter or longer."""
+        post = MeshObstacle("post", box_mesh((4.9, -0.1, -3), (5.1, 0.1, 3)))
+        network = self.run_between_corners(tee=True)
+        turned = {name: ((a[0], a[2], 0), (b[0], b[2], 0), r) if name in ("left", "right") else (a, b, r) for name, (a, b, r) in network.segments.items()}
+        repair, = self.solve(replace(network, segments=turned), [post], {"run": ["post"]})
+        self.check(repair, [post])
+        self.assertEqual(self.added(repair), 0)
+        self.assertEqual(sum(item.kind == "tee" for item in repair.fittings), 1)
+
+    def test_valve_or_second_clash_keeps_its_end_in_place(self) -> None:
+        for name, network, others, hits in (
+            ("valve", self.run_between_corners(valve=True), [beam()], {"run": ["beam"]}),
+            ("second clash", self.run_between_corners(), [beam(), MeshObstacle("wide", box_mesh((9.9, -0.3, 1.0), (10.1, 0.3, 1.2)))], {"run": ["beam"], "right": ["wide"]}),
+        ):
+            with self.subTest(name=name):
+                repair = next(item for item in self.solve(network, others, hits, rounds=1) if "run" in item.clashing_ids)
+                self.check(repair, others)
+                self.assertEqual((self.added(repair), "e1" in repair.removed_ids, "e2" in repair.removed_ids), (2, True, False))
+
+    def test_shift_that_would_clash_leaves_the_local_repair(self) -> None:
+        """Solid blocks around the rest of the run leave room only next to the beam."""
+        spans = enumerate(((0.2, 3.5), (6.5, 9.8)))
+        blocks = [MeshObstacle(f"block{n}/{k}", box_mesh((low, y0, z0), (high, y1, z1))) for n, (low, high) in spans
+                  for k, (y0, y1, z0, z1) in enumerate(((-3, 3, 0.15, 3), (-3, 3, -3, -0.15), (-3, -0.15, -0.15, 0.15), (0.15, 3, -0.15, 0.15)))]
+        repair, = self.solve(self.run_between_corners(), [beam(), *blocks], {"run": ["beam"]})
+        self.check(repair, [beam(), *blocks])
+        self.assertEqual((self.added(repair), repair.removed_ids), (4, {"run"}))
+
+    def test_two_runs_on_the_same_riser(self) -> None:
+        """Both runs could shift along the riser between them; its points may be used only once."""
+        network = PipeNetwork(
+            {"riser": ((0, 0, 0.12), (0, 0, 1.38), R), "low": ((0.12, 0, 0), (9, 0, 0), R), "high": ((0.12, 0, 1.5), (9, 0, 1.5), R)},
+            {"e1": (0, 0, 0), "e2": (0, 0, 1.5)}, (("riser", "e1"), ("e1", "low"), ("riser", "e2"), ("e2", "high")))
+        upper = MeshObstacle("upper", beam().triangles + (0, 0, 1.5))
+        repairs = self.solve(network, [beam(), upper], {"low": ["beam"], "high": ["upper"]})
+        self.assertEqual([item.status for item in repairs], ["CLEARED"] * 2)
+        for item in repairs:
+            self.check(item, [beam(), upper])
+        gap = min(mesh_gap(tube_mesh(*one), tube_mesh(*two), 1.0) for one in repairs[0].new_pipes for two in repairs[1].new_pipes)
+        self.assertGreaterEqual(gap, 0.01 - 1e-9)
 
 
 class TurnedValveTests(unittest.TestCase):

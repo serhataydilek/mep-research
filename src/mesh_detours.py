@@ -8,25 +8,36 @@ rebuilt as a small tree: the two largest ends are joined first, the others branc
 
 Repairs are searched in parallel and accepted one after another, so a repair that conflicts
 with an accepted one is searched again around it.  What cannot be repaired stays unchanged.
+
+Going round something costs four bends.  Where a run can shift as a whole up to its next corners
+it costs none, so every repair is also tried with its ends moved on past these corners.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from heapq import heapify, heappop, heappush
+from itertools import combinations, islice
 from math import sqrt
 from multiprocessing import Pool
-from typing import Callable, Mapping, Sequence
+from typing import Callable, Collection, Iterator, Mapping, Sequence
 
 import numpy as np
 
-from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteRequest, inside_mesh, _samples, check_route, route_request, stub_end, surface_distance
-from .pipe_fittings import Fitting, FittingSizes, fit
+from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteReport, RouteRequest, inside_mesh, _samples, check_route, route_request, stub_end, surface_distance
+from .pipe_fittings import STRAIGHT_COSINE, Fitting, FittingSizes, fit
+from .simple_routes import simple_routes
 
 TUBE_SIDES = 12
 STEP_M = 0.05
 GAP_LIMIT_M = 0.1  # larger gaps are not measured
 TOUCH_M = 0.001
+SHIFT_M = 10.0  # a run is followed this far to its next corner
+SHIFT_BACK_M = 0.8  # room for the corner to move along the pipe behind it
+SQUARE_COSINE = 0.17
+MOST_ENDS = 4
+# Simple routes that pass the quick test, that are measured exactly, and that are tried as the main line of a tree.
+LISTED_ROUTES, CHECKED_ROUTES, CHECKED_TREES = 60, 12, 6
 HOPELESS = ("BESIDE_ANOTHER_REPAIR", "END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
 PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
@@ -140,6 +151,8 @@ class _Region:
     beside: bool = False  # an accepted repair took the rest of a pipe before it could be cut
     sizes: FittingSizes | None = None
     pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
+    bends: int = 0  # elbows among the removed parts
+    shifted: tuple["_Region", ...] = ()  # the same region with some ends moved on past the next corner of their run
 
 
 def box_mesh(low: Sequence[float], high: Sequence[float]) -> np.ndarray:
@@ -440,11 +453,35 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                       and not (node in cut_at and other in cut_at and graph.owner[node] == graph.owner[other] and _facing_away(node, other, cut_at))]
         return group
 
+    size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
+
+    def around(nodes: Collection[int]) -> tuple[np.ndarray, int]:
+        """The removed pieces and the number of elbows among them."""
+        pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
+                  for node in nodes for other, length in graph.neighbours[node] if other > node and other in nodes]
+        return np.array(pieces).reshape(-1, 5), sum(_is_bend(graph, node) for node in nodes)
+
+    def shifted(region: _Region, steps: Mapping[Point, tuple[int, int]]) -> Iterator[_Region]:
+        """The region with every choice of ends that can move on."""
+        moves = {end: move for end in region.ends if end.port.position in steps and (move := _onward(graph, *steps[end.port.position], done | taken, fixed_at, hold))}
+        for chosen in sorted((choice for count in range(1, len(moves) + 1) for choice in combinations(sorted(moves, key=lambda end: end.port.position), count)),
+                             key=lambda choice: sum(len(moves[end][1]) for end in choice)):
+            ends = [new for end in region.ends for new in (moves[end][0] if end in chosen else (end,))]
+            nodes = region.nodes.union(*(moves[end][1] for end in chosen))
+            if len(ends) > MOST_ENDS or len(nodes) != len(region.nodes) + sum(len(moves[end][1] - region.nodes) for end in chosen):
+                continue
+            removed = region.removed | {graph.owner[node] for node in nodes}
+            places = {end.port.position: [new.port.position for new in moves[end][0]] for end in chosen}
+            inline = tuple((name, part, side if side is None else frozenset(new for old in side for new in places.get(old, [old]))) for name, part, side in region.inline)
+            fixed = (region.fixed | {other for name in removed for other in graph.network.connected.get(name, ())}) - removed
+            pieces, bends = around(nodes)
+            yield replace(region, removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
+
     while left:
         group = reached(min(left))
         left -= group
         ends, fixed, fixed_ends = [], set(), []
-        possible, beside = True, False
+        possible, beside, steps = True, False, {}
         for node in sorted(group):
             name = graph.owner[node]
             if cut_at.get(node):
@@ -453,6 +490,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 tip = graph.position[graph.span[name][1 if step > 0 else 0]]
                 kept = (tuple(map(float, graph.position[node])), tuple(map(float, tip))) if np.linalg.norm(tip - graph.position[node]) > 1e-6 else ()
                 ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis))), segments[name][2], kept))
+                steps[ends[-1].port.position] = node, step
             elif node in cut_at:
                 possible, beside = False, True
             elif node in fixed_at:
@@ -481,13 +519,74 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 side = reached(first, (first, last))
                 positions = frozenset(tuple(map(float, graph.position[node])) for node in side) & {end.port.position for end in ends}
                 inline.append((name, graph.network.inline[name], None if last in side else positions))
-            size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
             fixed |= {other for name in fixed for other in graph.network.behind.get(name, ())} | {other for name in removed for other in graph.network.connected.get(name, ())}
             fixed -= removed
-            pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
-                      for node in group for other, length in graph.neighbours[node] if other > node and other in group]
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), np.array(pieces).reshape(-1, 5)))
+            pieces, bends = around(group)
+            region = _Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends)
+            result.append(replace(region, shifted=tuple(shifted(region, steps))) if region.sizes and region.ends else region)
     return result
+
+
+def _is_bend(graph: _Graph, node: int) -> bool:
+    """Whether a point is a fitting between two pipes of different direction."""
+    others = [other for other, _ in graph.neighbours[node]]
+    if graph.owner[node] in graph.network.segments or graph.owner[node] in graph.members or len(others) != 2 or any(graph.owner[other] not in graph.network.segments for other in others):
+        return False
+    one, two = (np.subtract(*graph.network.segments[graph.owner[other]][:2]) for other in others)
+    return bool(abs(one @ two) < STRAIGHT_COSINE * np.linalg.norm(one) * np.linalg.norm(two))
+
+
+def _onward(graph: _Graph, node: int, step: int, used: Collection[int], fixed: Collection[int], hold: Collection[str]) -> tuple[list[_End], set[int]] | None:
+    """Follow a run from its cut to the next corner, and a little way into the pipes that leave it at a right angle.
+
+    Returns the new ends with all points on the way, or None if the run meets a valve, a fixed part or another repair.
+    """
+    segments = graph.network.segments
+    way = graph.position[node] - graph.position[node - step]
+    way /= np.linalg.norm(way)
+    before, walked, ends, nodes = node - step, 0.0, [], {node}
+
+    def leave(first: int) -> bool:
+        """Put an end on a pipe that starts at ``first``."""
+        name = graph.owner[first]
+        low, high = graph.span[name]
+        direction, radius = 1 if first == low else -1, segments[name][2]
+        pace = np.linalg.norm(np.subtract(*segments[name][:2])) / (high - low)
+        count = min(int(SHIFT_BACK_M / pace), high - low - int(np.ceil((radius + 0.02) / pace)))
+        path = [first + direction * n for n in range(count + 1)]
+        if count < 1 or first not in (low, high) or any(item in used or item in fixed for item in path):
+            return False
+        port, tip = graph.position[path[-1]], graph.position[high if direction > 0 else low]
+        axis = (graph.position[path[-2]] - port) / np.linalg.norm(graph.position[path[-2]] - port)
+        point = lambda value: tuple(map(float, value))
+        ends.append(_End(Port(point(port), point(axis)), radius, (point(port), point(tip))))
+        nodes.update(path)
+        return True
+
+    while walked < SHIFT_M:
+        following = [(other, length) for other, length in graph.neighbours[node] if other != before]
+        if node in fixed or not following or graph.owner[node] in graph.members:
+            return None
+        ahead = []
+        if graph.owner[node] in segments:
+            ahead = following
+        else:
+            for other, length in following:
+                name = graph.owner[other]
+                if name not in segments or name in hold or other not in graph.span[name]:
+                    return None
+                along = np.subtract(*segments[name][:2]) / np.linalg.norm(np.subtract(*segments[name][:2]))
+                if abs(along @ way) >= STRAIGHT_COSINE:
+                    ahead.append((other, length))
+                elif abs(along @ way) > SQUARE_COSINE or not leave(other):
+                    return None
+        if not ahead:
+            return ends, nodes
+        if len(ahead) > 1 or ahead[0][0] in used or graph.owner[ahead[0][0]] in hold:
+            return None
+        before, node, walked = node, ahead[0][0], walked + ahead[0][1]
+        nodes.add(node)
+    return None
 
 
 def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
@@ -495,11 +594,34 @@ def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
     return cut_at[one] == (1 if two > one else -1) and cut_at[two] == (1 if one > two else -1)
 
 
+def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: float) -> Iterator[tuple[Point, ...]]:
+    """Simple routes that pass a quick test of their middle lines, fewest bends first."""
+    low, high = _boxes(obstacles)
+    limit = request.radius_m + request.clearance_m - 1e-6
+    ports = np.array([request.start.position, request.goal.position])
+    known: dict[tuple[Point, Point], bool] = {}
+
+    def is_clear(a: Point, b: Point) -> bool:
+        if (a, b) not in known:
+            points = np.linspace(a, b, max(2, int(np.linalg.norm(np.subtract(b, a)) / 0.04) + 1))
+            points = points[(np.linalg.norm(points[:, None] - ports, axis=2) > request.stub_length_m + 0.01).all(axis=1)]
+            near = np.flatnonzero(((low <= points.max(axis=0) + limit) & (high >= points.min(axis=0) - limit)).all(axis=1)) if len(points) else ()
+            known[a, b] = all((surface_distance(points, obstacles[n].triangles, 2 * limit) >= limit).all() and not inside_mesh(points[:1], obstacles[n].triangles).any() for n in near)
+        return known[a, b]
+
+    for points in simple_routes(request.start, request.goal, tuple(max(request.stub_length_m, stub) for stub in request.minimum_stubs_m), request.minimum_leg_m, reach):
+        key = [tuple(round(value, 6) for value in point) for point in points]
+        if all(is_clear(*sorted(pair)) for pair in zip(key, key[1:])):
+            yield points
+
+
 def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObstacle], policy: RepairPolicy, clearance: float, margin: float,
-             sizes: FittingSizes | None = None, met: Sequence[tuple[Point, float]] = (), last_stub_m: float | None = None):
-    """One checked pipe between two ports, or the reason why there is none with the obstacles in the way.
+             sizes: FittingSizes | None = None, met: Sequence[tuple[Point, float]] = (), last_stub_m: float | None = None,
+             simple: int = 0) -> tuple[list[tuple[tuple[Point, ...], RouteReport]], tuple[str, tuple[str, ...]]]:
+    """One checked pipe between two ports, or none with the reason and the obstacles in the way.
 
     ``met`` holds the radius of the pipe at each end, ``last_stub_m`` the straight piece needed at the goal.
+    With ``simple`` up to so many routes of at most three bends are returned instead, fewest bends first.
     """
     reach = radius + clearance
     step = min(policy.grid_step_m, policy.steps_per_reach * reach)
@@ -509,29 +631,49 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
         room = [takeoff + next((sizes.reducer(radius, other) for place, other in met if place == port.position and abs(other - radius) > 0.02 * radius), 0.0) for port in (start, goal)]
         request = replace(request, minimum_leg_m=2 * takeoff, minimum_stubs_m=(room[0], room[1] if last_stub_m is None else last_stub_m))
     if blocking := _stub_blocked(request, obstacles):
-        return None, ("END_BLOCKED", blocking)
+        return [], ("END_BLOCKED", blocking)
     near = _local(obstacles, [start.position, goal.position], margin + 0.5)
     reason: tuple[str, tuple[str, ...]] | None = None
+
+    def checked(points: Sequence[Point]) -> RouteReport | None:
+        nonlocal reason
+        report = check_route(request, points, near)
+        if report.status == "INVALID" or any(item.length_m > policy.maximum_penetration_m for item in report.penetrations):
+            blocking = {item.obstacle_id for item in report.violations if item.obstacle_id} or {item.obstacle_id for item in report.penetrations}
+            reason = "+".join(sorted({item.reason for item in report.violations})) or "LONG_CROSSING", tuple(sorted(blocking))
+            return None
+        if not sizes:
+            return report
+        fitted = fit([(points, radius)], met, sizes)
+        tight, gap = _too_tight(fitted[1], near, clearance, (start, goal), request.stub_length_m) if fitted else ((), GAP_LIMIT_M)
+        if not fitted or tight:
+            reason = "NO_ROOM_FOR_FITTING", tight
+            return None
+        return replace(report, minimum_gap_m=min((item for item in (report.minimum_gap_m, gap) if item is not None and item < GAP_LIMIT_M), default=None))
+
+    if simple:
+        found = []
+        routes = list(islice(_simple(request, [item for item in near if not item.connected and not item.penetrable], margin + SHIFT_BACK_M), LISTED_ROUTES))
+        if simple > 1:  # for a tree take routes far from each other, because the branches need different ones
+            fewest = [points for points in routes if len(points) == len(routes[0])]
+            spread = [fewest[n] for n in dict.fromkeys(np.linspace(0, len(fewest) - 1, 2 * simple).round().astype(int).tolist())] if fewest else []
+            routes = [*spread, *(points for points in routes if points not in spread)]
+        for points in routes[:CHECKED_ROUTES]:
+            if report := checked(points):
+                found.append((points, report))
+                if len(found) == simple:
+                    break
+        return found, reason or ("NO_SIMPLE_ROUTE", ())
     # Thin bars can sit between two grid nodes; the second search keeps nodes far enough away.
     # The last search also leaves room for elbows, which are wider than the pipe.
     wider = [sizes.elbow(radius).body_radius_m - radius] if sizes else []
     for search_clearance in (clearance, *(sqrt((reach + extra) ** 2 + (step / 2) ** 2) - radius for extra in (0.0, *wider))):
         outcome = route_request(replace(request, clearance_m=search_clearance), near)
         if outcome.points is None:
-            return None, reason or (outcome.status, ())
-        report = check_route(request, outcome.points, near)
-        if report.status != "INVALID" and all(item.length_m <= policy.maximum_penetration_m for item in report.penetrations):
-            if not sizes:
-                return (outcome.points, report), None
-            fitted = fit([(outcome.points, radius)], met, sizes)
-            tight, gap = _too_tight(fitted[1], near, clearance, (start, goal), request.stub_length_m) if fitted else ((), GAP_LIMIT_M)
-            if fitted and not tight:
-                return (outcome.points, replace(report, minimum_gap_m=min((item for item in (report.minimum_gap_m, gap) if item is not None and item < GAP_LIMIT_M), default=None))), None
-            reason = "NO_ROOM_FOR_FITTING", tight
-            continue
-        blocking = {item.obstacle_id for item in report.violations if item.obstacle_id} or {item.obstacle_id for item in report.penetrations}
-        reason = "+".join(sorted({item.reason for item in report.violations})) or "LONG_CROSSING", tuple(sorted(blocking))
-    return None, reason
+            return [], reason or (outcome.status, ())
+        if report := checked(outcome.points):
+            return [(outcome.points, report)], ("", ())
+    return [], reason
 
 
 def _too_tight(fittings: Sequence[Fitting], obstacles: Sequence[MeshObstacle], clearance: float, ports: Sequence[Port], stub: float) -> tuple[tuple[str, ...], float]:
@@ -566,7 +708,9 @@ def _tee_ports(tree: Sequence[PipeLine], end: _End, clearance: float, limit: int
                 room = max(room, sizes.tee(radius, end.radius_m)[0] + sizes.elbow(radius).takeoff_m)
             if length < 2 * room:
                 continue
-            for s in np.linspace(room, length - room, max(1, int((length - 2 * room) / 0.2) + 1)):
+            places = np.linspace(room, length - room, max(1, int((length - 2 * room) / 0.2) + 1))
+            beside = float((np.asarray(end.port.position) - a) @ along)  # there the branch can come in straight
+            for s in [*places, beside] if sizes and room <= beside <= length - room else places:
                 centre = a + along * s
                 for direction in np.vstack([np.eye(3), -np.eye(3)]):
                     if abs(direction @ along) < 0.01:
@@ -668,7 +812,25 @@ def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence
     return tuple(placed), smallest, ""
 
 
-def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float, frozenset[str]]) -> Repair:
+Job = tuple[_Region, list[MeshObstacle], RepairPolicy, float, float, frozenset[str]]
+
+
+def _added(repair: Repair, region: _Region) -> tuple[int, float]:
+    """Bends that a repair adds, then its length."""
+    length = sum(float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum()) for points, _ in repair.new_pipes)
+    return sum(item.kind == "elbow" for item in repair.fittings) - region.bends, round(length - float(region.pieces[:, 3].sum()), 6)
+
+
+def _solve(job: Job) -> tuple[_Region, Repair]:
+    """The repair with the fewest added bends: simple routes with and without shifted ends, then the grid search."""
+    region, *rest = job
+    found = [(choice, repair) for choice in (region, *region.shifted) if region.sizes and (repair := _rebuild((choice, *rest), simple=True)).status == "CLEARED"]
+    if not found or min(_added(repair, choice) for choice, repair in found)[0] > 2:
+        found.append((region, _rebuild(job)))
+    return min(found, key=lambda item: (item[1].status != "CLEARED", *_added(item[1], item[0])))
+
+
+def _rebuild(job: Job, *, simple: bool = False) -> Repair:
     region, obstacles, policy, clearance, margin, ground = job
     failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
     if not region.ends:
@@ -689,29 +851,52 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float,
     everything, holding = around, {item.obstacle_id for item in walls}
     around = [item for item in around if item.obstacle_id not in holding]
     ends = sorted(region.ends, key=lambda end: (-end.radius_m, end.port.position))
-    partner = max(range(1, len(ends)), key=lambda n: (ends[n].radius_m, np.linalg.norm(np.subtract(ends[n].port.position, ends[0].port.position))))
-    first, second = ends[0], ends.pop(partner)
     sizes, met = region.sizes, [(end.port.position, end.radius_m) for end in region.ends]
-    found, reason = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin, sizes, met)
-    if found is None:
-        return failed(*reason)
-    tree: list[PipeLine] = [(found[0], first.radius_m)]
-    reports = [found[1]]
-    for end in ends[1:]:
-        reason = "NO_ROOM_FOR_TEE", ()
+    if simple:
+        # Any two of the widest ends can be the main line.
+        widest = [n for n, end in enumerate(ends) if end.radius_m > ends[0].radius_m - 1e-6]
+        lines = list(combinations(widest, 2)) or [(0, n) for n in range(1, len(ends))]
+    else:
+        lines = [(0, max(range(1, len(ends)), key=lambda n: (ends[n].radius_m, np.linalg.norm(np.subtract(ends[n].port.position, ends[0].port.position)))))]
+    best, reason = None, ("NO_SIMPLE_ROUTE", ())
+    for one, two in lines:
+        first, second, others = ends[one], ends[two], [end for n, end in enumerate(ends) if n not in (one, two)]
+        mains, why = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin, sizes, met, simple=(CHECKED_TREES if others else 1) if simple else 0)
+        reason = why if not mains else reason
+        for main in mains:
+            result = _finish(region, main, first, others, around, everything, walls, enclosing, kept, policy, clearance, margin, simple)
+            if result.status != "CLEARED":
+                reason = result.reasons[0], result.blocked_by
+            elif best is None or _added(result, region) < _added(best, region):
+                best = result
+    return best or failed(*reason)
+
+
+def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first: _End, others: Sequence[_End], around: Sequence[MeshObstacle], everything: Sequence[MeshObstacle],
+            walls: Sequence[MeshObstacle], enclosing: Sequence[MeshObstacle], kept: tuple[PipeLine, ...], policy: RepairPolicy, clearance: float, margin: float, simple: bool) -> Repair:
+    """Add the branches, valves and fittings to a main line."""
+    failed = lambda reason, blocking=(): Repair("NOT_CLEARED", region.clashing, reasons=(reason,), blocked_by=tuple(blocking))
+    sizes, met = region.sizes, [(end.port.position, end.radius_m) for end in region.ends]
+    tree: list[PipeLine] = [(main[0], first.radius_m)]
+    reports = [main[1]]
+    for end in others:
+        reason, options = ("NO_ROOM_FOR_TEE", ()), []
         for _, index, centre, tee in _tee_ports(tree, end, clearance, policy.tee_positions, sizes):
             parts = [MeshObstacle(f"tree/{n}", tube_mesh(*item), connected=n == index) for n, item in enumerate(tree)]
             stub = sizes.tee(tree[index][1], end.radius_m)[1] + sizes.elbow(end.radius_m).takeoff_m - tree[index][1] if sizes else None
-            found, why = _connect(end.port, tee, end.radius_m, around + parts, policy, clearance, margin, sizes, met, stub)
-            if found and sizes and not fit([*tree, ((*found[0], centre), end.radius_m)], met, sizes):
-                found, why = None, ("NO_ROOM_FOR_FITTING", ())
+            found, why = _connect(end.port, tee, end.radius_m, [*around, *parts], policy, clearance, margin, sizes, met, stub, simple=int(simple))
+            if found and sizes and not fit([*tree, ((*found[0][0], centre), end.radius_m)], met, sizes):
+                found, why = [], ("NO_ROOM_FOR_FITTING", ())
             if found:
-                tree.append(((*found[0], centre), end.radius_m))
-                reports.append(found[1])
-                break
+                options.append((len(found[0][0]), len(options), ((*found[0][0], centre), end.radius_m), found[0][1]))
+                if not simple or len(found[0][0]) == 2:
+                    break
             reason = why
-        else:
+        if not options:
             return failed("BRANCH_" + reason[0], reason[1])
+        *_, pipe, report = min(options, key=lambda item: item[:2])
+        tree.append(pipe)
+        reports.append(report)
     crossings = []
     for wall in walls:
         length, middle = _length_inside(_pieces(tree), wall)
@@ -775,19 +960,19 @@ def repair_network(
                     regions = _regions(graph, seeds, obstacles, window, clearance, taken, hold)
                     work = []
                     for region in regions:
-                        points = [end.port.position for end in region.ends] or [graph.position[min(region.nodes)]]
+                        points = [end.port.position for choice in (region, *region.shifted) for end in choice.ends] or [graph.position[min(region.nodes)]]
                         reach = margin + 1.0
                         near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
                         work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, network.ground))
-                    results = pool.map(_rebuild, work, chunksize=1) if pool else list(map(_rebuild, work))
+                    results = pool.map(_solve, work, chunksize=1) if pool else list(map(_solve, work))
                     fresh: list[Repair] = []
-                    for region, result in zip(regions, results):
+                    for region, result in results:
                         if result.status != "CLEARED":
                             skip |= result.clashing_ids
                             for name in result.clashing_ids if search is policy else ():  # the ordinary search tells more
                                 reasons[name].append((result.reasons, result.blocked_by))
                             continue
-                        if any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
+                        if region.nodes & taken or any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
                             continue
                         fresh.append(result)
                         taken |= region.nodes
