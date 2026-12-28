@@ -5,7 +5,9 @@ The files are read like any other building.  Nothing is taken from the program t
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import json
+import subprocess
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -18,6 +20,8 @@ from .mesh_routing import surface_distance
 
 MOVED_M = 0.001
 JOINED_M = 0.02  # joined parts are at most this far apart
+SAME_BOX_M = 0.005  # two programs draw a circle with another number of corners
+SECOND_READER = Path(__file__).resolve().parents[1] / "scripts" / "second_reader.mjs"
 
 
 @dataclass(frozen=True)
@@ -79,10 +83,16 @@ def _open_ends(report: Report, names: Iterable[str], links: Mapping[str, set[str
     return found
 
 
+def new_parts(original: Report, results: Mapping[str, Any], written: Report) -> set[str]:
+    """Parts that the repair made, changed or moved."""
+    replaced = {name for place in results["places"] for name in place["removed_ids"]}
+    return {name for name in written.elements if name not in original.elements or name in replaced}
+
+
 def read_back(original: Report, results: Mapping[str, Any], written: Report) -> Readback:
     replaced = {name for place in results["places"] for name in place["removed_ids"]}
     moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
-    new = {name for name in written.elements if name not in original.elements or name in replaced}
+    new = new_parts(original, results, written)
     before, after = _links(original, replaced), _links(written, new)
     group_of = {name: n for n, group in enumerate(_groups(after)) for name in group}
     broken = set()
@@ -102,3 +112,25 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report) -> 
         if other is None or max(np.abs(mesh.min(axis=(0, 1)) - other[2].min(axis=(0, 1))).max(), np.abs(mesh.max(axis=(0, 1)) - other[2].max(axis=(0, 1))).max()) > MOVED_M:
             changed.add(name)
     return Readback(len(find_clashes(written).clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken)), tuple(sorted(opened)), tuple(sorted(changed)))
+
+
+def box_differences(boxes: Mapping[str, Sequence[Sequence[float]]], written: Report, names: Collection[str]) -> list[str]:
+    """New parts that another program does not show, or shows at another place or with another size."""
+    found = []
+    for name in sorted(names):
+        mesh = written.elements[name][2]
+        if name not in boxes:
+            found.append(f"{name} is not shown.")
+        elif (apart := float(np.abs(np.array([mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))]) - boxes[name]).max())) > SAME_BOX_M:
+            found.append(f"{name} differs by {apart * 1000:.0f} mm.")
+    return found
+
+
+def second_program(folder: Path, web_ifc: Path, written: Report, names: Collection[str]) -> dict[str, Any]:
+    """Open the files with new parts in web-ifc, which shares no code with IfcOpenShell."""
+    boxes: dict[str, Any] = {}
+    for file in sorted({written.file_of[name] for name in names}):
+        answer = subprocess.run(["node", str(SECOND_READER), str(web_ifc), str(folder / file)], capture_output=True, text=True, check=True)
+        boxes |= json.loads(answer.stdout)["boxes"]
+    version = json.loads((web_ifc / "package.json").read_text(encoding="utf-8"))["version"]
+    return {"program": f"web-ifc {version}", "new_parts": len(names), "differences": box_differences(boxes, written, names)}

@@ -13,7 +13,7 @@ import shutil
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from math import acos, tan
 from pathlib import Path
 from typing import Any, Literal
@@ -545,18 +545,35 @@ def main() -> int:
     parser.add_argument("--settings", type=Path, help="JSON file, see config/buildings/")
     parser.add_argument("--results", type=Path, help="by default out/buildings/<name>/results.json")
     parser.add_argument("--output", type=Path, help="new or empty folder; by default out/buildings/<name>/ifc")
+    parser.add_argument("--web-ifc", type=Path, help="folder of the npm package web-ifc, to open the files in a second program as well")
+    parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     source = args.results or default_output(args.folder, args.settings)
     output = args.output or default_output(args.folder, args.settings).parent / "ifc"
     try:
-        findings = export_building(args.folder, json.loads(source.read_text(encoding="utf-8")), output, load_building(args.folder, args.settings))
+        results, report = json.loads(source.read_text(encoding="utf-8")), load_building(args.folder, args.settings, jobs=args.jobs)
+        findings = export_building(args.folder, results, output, report)
     except (ExportError, FileNotFoundError) as problem:
         print(problem)
         return 2
     for item in findings:
         print(f"{item.level.upper():8}{item.text}")
-    print(output)
-    return 0
+    from .ifc_readback import new_parts, read_back, read_written, second_program
+
+    written = read_written(output, report.settings, jobs=args.jobs)
+    if written.stopped:
+        print("The written files cannot be read:", *(item.text for item in written.findings if item.level == "stop"))
+        return 1
+    check = read_back(report, results, written)
+    second = second_program(output, args.web_ifc, written, new_parts(report, results, written)) if args.web_ifc else None
+    ok = check.ok and not (second and second["differences"])
+    answer = {"dataset": results["dataset"], "ok": ok, **asdict(check), "second_program": second, "warnings": [item.text for item in findings],
+              "files": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.iterdir())}}
+    (output.parent / "readback.json").write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts; {len(check.broken)} broken connections, "
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed" + (f"; {len(second['differences'])} differences in {second['program']}" if second else ""))
+    print(output if ok else f"The check failed, see {output.parent / 'readback.json'}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

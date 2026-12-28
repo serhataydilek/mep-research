@@ -1,14 +1,16 @@
 import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import ifcopenshell
 import ifcopenshell.util.element
 
 from src.building_repair import Settings, ifc_files, inspect_building, repair_building
-from src.ifc_export import export_building
-from src.ifc_readback import read_back, read_written
+from src.ifc_export import export_building, main
+from src.ifc_readback import box_differences, new_parts, read_back, read_written
 from tests.test_ifc_export import Model
 
 
@@ -85,6 +87,28 @@ class ReadbackTests(unittest.TestCase):
         found = self.check(shift)
         self.assertEqual(found.changed, (self.neighbour,))
         self.assertFalse(found.ok)
+
+    def test_box_that_differs_in_the_second_program_is_reported(self) -> None:
+        written = read_written(self.written, self.original.settings, cache=None, jobs=1)
+        names = new_parts(self.original, self.results, written)
+        boxes = {name: [written.elements[name][2].min(axis=(0, 1)).tolist(), written.elements[name][2].max(axis=(0, 1)).tolist()] for name in names}
+        self.assertEqual(box_differences(boxes, written, names), [])
+        one, two, *_ = sorted(names)
+        boxes[one][0][2] -= 0.01
+        del boxes[two]
+        self.assertEqual([text.split(" ")[0] for text in box_differences(boxes, written, names)], [one, two])
+
+    def test_command_exports_and_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print") as printed:
+            results = Path(folder) / "results.json"
+            results.write_text(json.dumps(self.results))
+            command = ["ifc_export", str(self.root / "in"), "--results", str(results), "--output", str(Path(folder) / "ifc")]
+            with mock.patch("sys.argv", command):
+                self.assertEqual(main(), 0)
+                self.assertEqual(main(), 2)  # the folder is not empty any more
+            answer = json.loads((Path(folder) / "readback.json").read_text())
+            self.assertEqual((answer["ok"], answer["clashes"], answer["broken"], answer["second_program"]), (True, 0, [], None))
+            self.assertIn("already holds files", str(printed.call_args_list[-1]))
 
 
 if __name__ == "__main__":
