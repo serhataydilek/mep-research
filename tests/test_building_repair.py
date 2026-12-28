@@ -811,7 +811,7 @@ class PublishedResultTests(unittest.TestCase):
         payload["readback"] = {"ok": True, "clashes": 2, "new_parts": 9, "second_program": {"program": "web-ifc 1"}}
         self.assertTrue(table({"house": payload}).endswith("| 6 | 9 new parts, 2 clashes, also opened in web-ifc 1 |"))
         moved = {**payload, "ducts": {"summary": {"clashes_before": 8, "clashes_after": 3}}, "readback": {**payload["readback"], "moved_ducts": 5, "duct_clashes": 3}}
-        self.assertTrue(table({"house": moved}).endswith("| 8 | 3 | 6 | 9 new parts, 2 clashes, 5 ducts changed, 3 duct clashes, also opened in web-ifc 1 |"))
+        self.assertTrue(table({"house": moved}).endswith("| 8 | 3 | 6 | 9 new parts, 2 clashes, 5 ducts changed or added, 3 duct clashes, also opened in web-ifc 1 |"))
         self.assertTrue(table({"house": {**payload, "readback": {**payload["readback"], "ok": False}}}).endswith("| check failed |"))
 
     def test_written_files_match_the_results(self) -> None:
@@ -821,7 +821,8 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertTrue(answer["ok"])
                 self.assertEqual(answer["clashes"], payload["summary"]["clashes_after"])
                 self.assertEqual(answer["duct_clashes"], payload["ducts"]["summary"]["clashes_after"])
-                self.assertEqual(answer["moved_ducts"], len({item["part_id"] for item in payload["ducts"]["moved"] + payload["ducts"]["adjusted"]}))
+                changed = {item["part_id"] for item in payload["ducts"]["moved"] + payload["ducts"]["adjusted"]}
+                self.assertEqual(answer["moved_ducts"], len(changed) + 2 * len(payload["ducts"]["offsets"]))  # each offset adds itself and the straight piece behind it
                 self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
 
     def test_every_duct_clash_is_solved_or_explained(self) -> None:

@@ -31,7 +31,7 @@ def _written(answer: Mapping[str, Any] | None) -> str:
     if not answer["ok"]:
         return "check failed"
     second = f", also opened in {answer['second_program']['program']}" if answer["second_program"] else ""
-    ducts = f", {answer['moved_ducts']} ducts changed, {answer['duct_clashes']} duct clashes" if answer.get("moved_ducts") else ""
+    ducts = f", {answer['moved_ducts']} ducts changed or added, {answer['duct_clashes']} duct clashes" if answer.get("moved_ducts") else ""
     return f"{answer['new_parts']} new parts, {answer['clashes']} clashes{ducts}{second}"
 
 

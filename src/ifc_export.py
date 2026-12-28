@@ -715,7 +715,7 @@ def main() -> int:
     target = output.parent / f"{output.name}_readback.json"
     target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
-          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed or added, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
     print(output if ok else f"The check failed, see {target}")
     return 0 if ok else 1
 

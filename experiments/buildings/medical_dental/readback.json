@@ -3,14 +3,17 @@
  "changed": [],
  "clashes": 20,
  "dataset": "Medical-Dental Clinic",
+ "duct_clashes": 89,
  "expected_clashes": 20,
+ "expected_duct_clashes": 89,
  "files": {
   "Clinic_Architectural.ifc": "2ac970ce065ecac4e0c9e5f453a257169e90d0067f419b7e33533a64ef837880",
   "Clinic_Electrical.ifc": "70c436de1f1e8a860acfba61b68da1c9243d18dcbbddb98b88b550a642d95d32",
-  "Clinic_HVAC.ifc": "39c88a79f48fbe56da86afb0fb3ebd188f8930df3df7dbfbd9ecaa535aaeab9b",
+  "Clinic_HVAC.ifc": "323523f9ad6cea27f662dd95e73b0bc19aa603689164c445e1f0b13fc3e5e7b3",
   "Clinic_Plumbing.ifc": "454eceea6ca882ba029e3b859e56d3659d24b562acf41432e3f8a2405d1b509e",
   "Clinic_Structural.ifc": "325287b375f154dc79504c4bbf67b40c501f458f23a8c4ba13b27171e00533d8"
  },
+ "moved_ducts": 2194,
  "new_parts": 1255,
  "ok": true,
  "open_ends": [],
@@ -23,7 +26,7 @@
    "Clinic_Plumbing.ifc",
    "Clinic_Structural.ifc"
   ],
-  "parts_compared": 1277,
+  "parts_compared": 1501,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [],
