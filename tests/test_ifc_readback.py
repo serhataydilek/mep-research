@@ -9,9 +9,9 @@ import ifcopenshell
 import ifcopenshell.util.element
 
 from src.building_repair import Settings, ifc_files, inspect_building, repair_building
-from src.ifc_export import export_building, main
-from src.ifc_readback import box_differences, new_parts, read_back, read_written, second_program
-from tests.test_ifc_export import Model
+from src.ifc_export import export_building, main, write_file
+from src.ifc_readback import _compare_parts, box_differences, new_parts, read_back, read_written, second_program
+from tests.test_ifc_export import Model, fitting, place
 
 
 class ReadbackTests(unittest.TestCase):
@@ -105,6 +105,22 @@ class ReadbackTests(unittest.TestCase):
                 found = self.check(lose)
                 self.assertEqual(len(found.wrong), 1)
                 self.assertIn(word, found.wrong[0])
+
+    def test_pipe_at_a_very_short_elbow_is_not_taken_for_the_elbow(self) -> None:
+        """The rim of the pipe touches both end planes of the elbow."""
+        for turn in (0.03, 0.035, 0.04, 0.0416, 0.0433, 0.0462, 0.049, 0.1):
+            with self.subTest(turn):
+                model = Model("IFC4")
+                pipe = model.pipe((0, 0, 0), (3, 0, 0))
+                at = model.at
+                item = place([[at((0, 0, 0)), at((1, 0, 0)), at((1, 0, 1))]], [fitting("elbow", at((1, 0, 0)), at((1 - turn, 0, 0)), at((1, 0, turn)))])
+                item["removed_ids"] = [pipe.GlobalId]
+                model.close()
+                write_file(model.file, [item], model.report(), "test")
+                written = model.report()
+                self.assertEqual(_compare_parts({"places": [item]}, written, set(written.elements))[0], [])
+                pipes = {name for name, (kind, _, _) in written.elements.items() if "Fitting" not in kind}
+                self.assertEqual([text.split(" ")[1] for text in _compare_parts({"places": [item]}, written, pipes)[0]], ["elbow"])
 
     def test_missing_elbow_is_found(self) -> None:
         found = self.check(lambda model: model.remove(model.by_type("IfcPipeFitting")[0]))

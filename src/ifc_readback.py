@@ -146,14 +146,17 @@ def _compare_parts(results: Mapping[str, Any], written: Report, new: set[str]) -
     wrong, place_of, open_ = [], {}, set(range(len(fittings)))
     for name in sorted(new):
         points = written.elements[name][2].reshape(-1, 3)
-        found = [n for n, (_, item, thinnest) in enumerate(fittings) if _near(points, item["position_m"], 1.0) and _round_faces(points, item, thinnest)]
-        if free := [n for n in found if n in open_]:
-            open_.remove(free[0])
-            place_of[name] = fittings[free[0]][0]
+        if "Fitting" in written.elements[name][0]:
+            found = [n for n, (_, item, thinnest) in enumerate(fittings) if _near(points, item["position_m"], 1.0) and _round_faces(points, item, thinnest)]
+            if free := [n for n in found if n in open_]:
+                open_.remove(free[0])
+                place_of[name] = fittings[free[0]][0]
+            else:
+                wrong.append(f"{name} is there twice." if found else f"{name} is not part of the reported route.")
             continue
         covers = [(place, covered, taken) for place, start, end, radius, taken in lines if (covered := _along(points, start, end, radius))]
         if not covers:
-            wrong.append(f"{name} is there twice." if found else f"{name} is not part of the reported route.")
+            wrong.append(f"{name} is not part of the reported route.")
             continue
         place_of[name] = covers[0][0]
         if any(low < before_high - SAME_SHAPE_M and before_low < high - SAME_SHAPE_M for _, (low, high), taken in covers for before_low, before_high in taken):
