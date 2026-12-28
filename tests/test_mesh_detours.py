@@ -262,6 +262,15 @@ class NeighbourTests(FittingCase):
         for item in repairs:
             self.check(item, [beam(), self.post])
 
+    def test_clash_on_the_way_of_a_shift_counts_as_solved(self) -> None:
+        """The riser had been set aside in this search, but the accepted repair replaces the clashing piece of it."""
+        graph = self.progress.graph
+        region, repair = self.progress.repairs[0][1], self.progress.repairs[0][0]
+        seeds = {"low": self.progress.seeds["low"], "riser": [graph.span["riser"][0]]}
+        progress = _Progress(graph, self.others, seeds, self.policy, None, None)
+        progress.add(region, repair)
+        self.assertEqual((progress.open, progress.repairs[0][0].clashing_ids, len(progress.repairs[0][0].spots)), ({}, {"low", "riser"}, sum(map(len, seeds.values()))))
+
     def test_worse_order_is_undone(self) -> None:
         before = dict(self.progress.repairs), dict(self.progress.open)
         with patch.object(_Progress, "search", lambda *_: None):

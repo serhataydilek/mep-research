@@ -988,7 +988,7 @@ class _Progress:
         return set().union(*(region.nodes for _, region, _ in self.repairs.values()))
 
     def spots(self, region: _Region, seeds: Mapping[str, Sequence[int]]) -> tuple[Point, ...]:
-        return tuple(tuple(map(float, self.graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
+        return tuple(tuple(map(float, self.graph.position[node])) for name in sorted(region.clashing) for node in seeds.get(name, ()) if node in region.nodes)
 
     def score(self) -> tuple[int, int]:
         """Points that still clash, then added bends."""
@@ -997,7 +997,9 @@ class _Progress:
     def add(self, region: _Region, repair: Repair) -> None:
         number, self.count = self.count, self.count + 1
         bodies = [*(tube_mesh(*item) for item in repair.new_pipes), *(item.triangles for item in (*repair.placed_parts, *repair.fittings))]
-        self.repairs[number] = replace(repair, spots=self.spots(region, self.open)), region, [MeshObstacle(f"new/{number}/{n}", mesh) for n, mesh in enumerate(bodies)]
+        # A shifted run may take in clashes that this search had set aside.  They are gone as well.
+        region = replace(region, clashing=region.clashing | {name for name, nodes in self.open.items() if region.nodes.intersection(nodes)})
+        self.repairs[number] = replace(repair, clashing_ids=region.clashing, spots=self.spots(region, self.open)), region, [MeshObstacle(f"new/{number}/{n}", mesh) for n, mesh in enumerate(bodies)]
         # A long pipe can clash again elsewhere; only the nodes in this region are solved.
         self.open = {name: rest for name, nodes in self.open.items() if (rest := [node for node in nodes if node not in region.nodes])}
 
