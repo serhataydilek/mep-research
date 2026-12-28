@@ -34,7 +34,9 @@ GAP_LIMIT_M = 0.1  # larger gaps are not measured
 TOUCH_M = 0.001
 SHIFT_M = 10.0  # a run is followed this far to its next corner
 SHIFT_BACK_M = 0.8  # room for the corner to move along the pipe behind it
-SQUARE_COSINE = 0.17
+SAME_LINE_M = 0.005
+SHORT_PIPE_M = 0.3  # a pipe up to this length may go together with the fittings on it
+LOCAL_BENDS = 4  # what a repair costs that goes round something and comes back
 MOST_ENDS = 4
 # Simple routes that pass the quick test, that are measured exactly, and that are tried as the main line of a tree.
 LISTED_ROUTES, CHECKED_ROUTES, CHECKED_TREES = 60, 12, 6
@@ -152,6 +154,7 @@ class _Region:
     sizes: FittingSizes | None = None
     pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
     bends: int = 0  # elbows among the removed parts
+    others: int = 0  # further regions that this one solves as well
     shifted: tuple["_Region", ...] = ()  # the same region with some ends moved on past the next corner of their run
 
 
@@ -463,20 +466,25 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
 
     def shifted(region: _Region, steps: Mapping[Point, tuple[int, int]]) -> Iterator[_Region]:
         """The region with every choice of ends that can move on."""
-        moves = {end: move for end in region.ends if end.port.position in steps and (move := _onward(graph, *steps[end.port.position], done | taken, fixed_at, hold))}
+        moves = {end: move for end in region.ends if end.port.position in steps and (move := _onward(graph, *steps[end.port.position], (region.nodes | taken) - {steps[end.port.position][0]}, fixed_at, hold))}
         for chosen in sorted((choice for count in range(1, len(moves) + 1) for choice in combinations(sorted(moves, key=lambda end: end.port.position), count)),
                              key=lambda choice: sum(len(moves[end][1]) for end in choice)):
             ends = [new for end in region.ends for new in (moves[end][0] if end in chosen else (end,))]
             nodes = region.nodes.union(*(moves[end][1] for end in chosen))
             if len(ends) > MOST_ENDS or len(nodes) != len(region.nodes) + sum(len(moves[end][1] - region.nodes) for end in chosen):
                 continue
+            # Another region on the way is solved too if the walk takes in all of it.
+            met = [other for other in result if other.nodes != region.nodes and other.nodes & nodes]
+            if any(not other.nodes <= nodes for other in met) or nodes & (done - region.nodes - {node for other in met for node in other.nodes}):
+                continue
             removed = region.removed | {graph.owner[node] for node in nodes}
             places = {end.port.position: [new.port.position for new in moves[end][0]] for end in chosen}
             inline = tuple((name, part, side if side is None else frozenset(new for old in side for new in places.get(old, [old]))) for name, part, side in region.inline)
             fixed = (region.fixed | {other for name in removed for other in graph.network.connected.get(name, ())}) - removed
             pieces, bends = around(nodes)
-            yield replace(region, removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
+            yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
 
+    cut_steps = []
     while left:
         group = reached(min(left))
         left -= group
@@ -522,9 +530,9 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             fixed |= {other for name in fixed for other in graph.network.behind.get(name, ())} | {other for name in removed for other in graph.network.connected.get(name, ())}
             fixed -= removed
             pieces, bends = around(group)
-            region = _Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends)
-            result.append(replace(region, shifted=tuple(shifted(region, steps))) if region.sizes and region.ends else region)
-    return result
+            cut_steps.append(steps)
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends))
+    return [replace(region, shifted=tuple(shifted(region, steps))) if region.sizes and region.ends else region for region, steps in zip(result, cut_steps)]
 
 
 def _is_bend(graph: _Graph, node: int) -> bool:
@@ -537,24 +545,26 @@ def _is_bend(graph: _Graph, node: int) -> bool:
 
 
 def _onward(graph: _Graph, node: int, step: int, used: Collection[int], fixed: Collection[int], hold: Collection[str]) -> tuple[list[_End], set[int]] | None:
-    """Follow a run from its cut to the next corner, and a little way into the pipes that leave it at a right angle.
+    """Follow a run from its cut to the next corner, and a little way into every other pipe that leaves it.
 
+    Fittings that sit on each other, or on a pipe too short to be cut, are taken together.
     Returns the new ends with all points on the way, or None if the run meets a valve, a fixed part or another repair.
     """
     segments = graph.network.segments
     way = graph.position[node] - graph.position[node - step]
     way /= np.linalg.norm(way)
     before, walked, ends, nodes = node - step, 0.0, [], {node}
+    blocked = lambda item: item in used or item in fixed or graph.owner[item] in graph.members or graph.owner[item] in hold
 
     def leave(first: int) -> bool:
-        """Put an end on a pipe that starts at ``first``."""
+        """Put an end on a pipe that starts at ``first``, if it is long enough."""
         name = graph.owner[first]
         low, high = graph.span[name]
         direction, radius = 1 if first == low else -1, segments[name][2]
         pace = np.linalg.norm(np.subtract(*segments[name][:2])) / (high - low)
         count = min(int(SHIFT_BACK_M / pace), high - low - int(np.ceil((radius + 0.02) / pace)))
         path = [first + direction * n for n in range(count + 1)]
-        if count < 1 or first not in (low, high) or any(item in used or item in fixed for item in path):
+        if count < 1 or any(blocked(item) for item in path):
             return False
         port, tip = graph.position[path[-1]], graph.position[high if direction > 0 else low]
         axis = (graph.position[path[-2]] - port) / np.linalg.norm(graph.position[path[-2]] - port)
@@ -565,26 +575,44 @@ def _onward(graph: _Graph, node: int, step: int, used: Collection[int], fixed: C
 
     while walked < SHIFT_M:
         following = [(other, length) for other, length in graph.neighbours[node] if other != before]
-        if node in fixed or not following or graph.owner[node] in graph.members:
+        if blocked(node) or not following:
             return None
-        ahead = []
         if graph.owner[node] in segments:
-            ahead = following
-        else:
-            for other, length in following:
+            if len(following) > 1:
+                return None
+            before, node, walked = node, following[0][0], walked + following[0][1]
+            nodes.add(node)
+            continue
+        ahead, group = [], [(other, node) for other, _ in following]
+        while group:
+            other, came = group.pop()
+            if blocked(other) or other in nodes:
+                return None
+            if graph.owner[other] in segments:
                 name = graph.owner[other]
-                if name not in segments or name in hold or other not in graph.span[name]:
-                    return None
                 along = np.subtract(*segments[name][:2]) / np.linalg.norm(np.subtract(*segments[name][:2]))
-                if abs(along @ way) >= STRAIGHT_COSINE:
-                    ahead.append((other, length))
-                elif abs(along @ way) > SQUARE_COSINE or not leave(other):
+                aside = graph.position[other] - graph.position[node]
+                if abs(along @ way) >= STRAIGHT_COSINE and np.linalg.norm(aside - (aside @ way) * way) < SAME_LINE_M and aside @ way > 0:
+                    ahead.append((other, came))
+                    continue
+                if leave(other):
+                    continue
+                low, high = graph.span[name]
+                if float(np.linalg.norm(np.subtract(*segments[name][:2]))) > SHORT_PIPE_M or any(blocked(item) for item in range(low, high + 1)):
                     return None
+                nodes.update(range(low, high + 1))
+                other = high if other == low else low
+                came = other + (-1 if other == high else 1)
+            nodes.add(other)
+            behind = [(item, other) for item, _ in graph.neighbours[other] if item != came]
+            if not behind:
+                return None
+            group += behind
         if not ahead:
             return ends, nodes
-        if len(ahead) > 1 or ahead[0][0] in used or graph.owner[ahead[0][0]] in hold:
+        if len(ahead) > 1:
             return None
-        before, node, walked = node, ahead[0][0], walked + ahead[0][1]
+        node, before = ahead[0]
         nodes.add(node)
     return None
 
@@ -816,9 +844,9 @@ Job = tuple[_Region, list[MeshObstacle], RepairPolicy, float, float, frozenset[s
 
 
 def _added(repair: Repair, region: _Region) -> tuple[int, float]:
-    """Bends that a repair adds, then its length."""
+    """Bends that a repair adds, less what the other regions that it solves would cost by themselves.  Then its added length."""
     length = sum(float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum()) for points, _ in repair.new_pipes)
-    return sum(item.kind == "elbow" for item in repair.fittings) - region.bends, round(length - float(region.pieces[:, 3].sum()), 6)
+    return sum(item.kind == "elbow" for item in repair.fittings) - region.bends - LOCAL_BENDS * region.others, round(length - float(region.pieces[:, 3].sum()), 6)
 
 
 def _solve(job: Job) -> tuple[_Region, Repair]:

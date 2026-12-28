@@ -186,6 +186,22 @@ class ShiftedRunTests(FittingCase):
                 self.check(repair, others)
                 self.assertEqual((self.added(repair), "e1" in repair.removed_ids, "e2" in repair.removed_ids), (2, True, False))
 
+    def test_one_shift_solves_every_clash_of_its_run(self) -> None:
+        others = [beam("one", 3.0), beam("two", 7.0)]
+        repair, = self.solve(self.run_between_corners(), others, {"run": ["one", "two"]})
+        self.check(repair, others)
+        self.assertEqual((self.added(repair), len(repair.spots) >= 2), (0, True))
+
+    def test_walk_passes_fittings_that_sit_on_each_other(self) -> None:
+        """A thinner branch: its reducer sits directly on the tee."""
+        network = self.run_between_corners(tee=True)
+        segments = {**network.segments, "branch": ((8, 0.25, 0), (8, 3, 0), 0.03)}
+        links = tuple(link for link in network.links if link != ("t", "branch")) + (("t", "reducer"), ("reducer", "branch"))
+        repair, = self.solve(replace(network, segments=segments, fittings={**network.fittings, "reducer": (8, 0.2, 0)}, links=links), [beam()], {"run": ["beam"]})
+        self.check(repair, [beam()])
+        self.assertLessEqual({"t", "reducer", "e1", "e2"}, repair.removed_ids)
+        self.assertLessEqual(self.added(repair), 2)  # the run shifts, only the branch has to follow
+
     def test_shift_that_would_clash_leaves_the_local_repair(self) -> None:
         """Solid blocks around the rest of the run leave room only next to the beam."""
         spans = enumerate(((0.2, 3.5), (6.5, 9.8)))
