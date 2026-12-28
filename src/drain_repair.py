@@ -83,6 +83,7 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     result = {
         "summary": {
             "clashes_before": len(clashes), "clashes_after": len(moves.left), "duct_clashes_solved": sum(building.services.get(pair[1], ("", ""))[1] == "air" and pair not in moves.left for pair in clashes),
+            "clashes_with_ducts": sum(building.services.get(pair[1], ("", ""))[1] == "air" for pair in clashes),  # these are among the duct clashes too
             "branches": sum(bool(branch.flows) for branch in branches), "branches_with_unknown_outlet": sum(bool(branch.flows) and branch.outlet is None for branch in branches),
             "parts_moved": len(moves.heights), "drops": len(moves.drops), "sidesteps": len(moves.sidesteps), "bends_added": 2 * len(moves.drops) + 4 * len(moves.sidesteps),
             "largest_move_m": max((abs(end) for ends in moves.heights.values() for end in ends), default=0.0),

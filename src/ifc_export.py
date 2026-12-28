@@ -652,6 +652,11 @@ def files_to_write(folder: Path, results: Mapping[str, Any], output: Path) -> di
     return {name: files[name] for name in expected}
 
 
+def _files_with(names: set[str], report: Report) -> set[str]:
+    """The files in which these parts are drawn.  Two files can hold the same part."""
+    return {report.file_of[name] for name in names} | {file for file, copies in report.copies.items() if copies.keys() & names}
+
+
 def export_building(folder: Path, results: Mapping[str, Any], output: Path, report: Report) -> list[Finding]:
     """Write all files of a building with its repairs.  Files without repairs are copied."""
     files = files_to_write(folder, results, output)
@@ -662,9 +667,9 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
             raise ExportError(f"{name}, which place {group[0]['place_id']} changes, is in none of the files.")
         places[report.file_of[name]] += group
     ducts = results.get("ducts")
-    with_ducts = {report.file_of[item["part_id"]] for item in (*ducts["moved"], *ducts["adjusted"])} if ducts else set()
+    with_ducts = _files_with({item["part_id"] for item in (*ducts["moved"], *ducts["adjusted"])}, report) if ducts else set()
     drains = results.get("drains")
-    with_drains = {report.file_of[item["part_id"]] for item in drains["moved"]} if drains else set()
+    with_drains = _files_with({item["part_id"] for item in drains["moved"]}, report) if drains else set()
     findings = []
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{output.name}-") as unfinished:  # the output holds all files or none

@@ -3,6 +3,7 @@ import unittest
 
 import numpy as np
 
+from src.building_viewer import ducts_after_drains, page_drains
 from src.drain_repair import after_pipes_and_ducts, changed_drains, repair_drains, stored_moves
 from tests.test_drain_network import Drains
 
@@ -85,11 +86,51 @@ class RepairDrainsTests(unittest.TestCase):
         self.assertEqual([sorted(pair) for pair in result["inferred_joints"]], [["one", "two"]])
         self.assertEqual((result["low_points"], result["summary"]["low_points_before"]), ([], 0))
 
+    def test_clashes_with_ducts_can_be_told_from_the_others(self) -> None:
+        drains = self.scene()
+        drains.part("duct", "IfcFlowSegment", (4, -1, -0.02), (4.4, 1, 0.4), "air", "air.ifc")
+        ducts = {"moved": [], "offsets": [], "adjusted": [], "clashes": [{"part_id": "duct", "element_id": "level", "class": "IfcFlowSegment", "position_m": [4, 0, 0], "reason": "NO_FREE_HEIGHT"}]}
+        summary = repair(drains, ducts=ducts)["summary"]
+        self.assertEqual((summary["clashes_before"], summary["clashes_with_ducts"]), (3, 1))
+
     def test_building_without_drains(self) -> None:
         drains = Drains()
         drains.part("beam", "IfcBeam", (0, 0, 0), (1, 1, 1))
         result = repair(drains)
         self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["falls"]), (0, [], []))
+
+
+class DrainPageTests(unittest.TestCase):
+    def page(self, drains, ducts=None):
+        result = repair_drains(drains.report, [], ducts, jobs=1)
+        return result, page_drains(result, drains.report)
+
+    def test_page_shows_moved_drains_and_their_clashes(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (2, -1, -0.02), (2.2, 1, 2), file="structure.ifc")
+        drains.part("upper beam", "IfcBeam", (-1, 0, 2.5), (1, 0.1, 3), file="structure.ifc")
+        result, page = self.page(drains)
+        self.assertEqual(page["gone"], {item["part_id"] for item in result["moved"]})
+        self.assertEqual([(item["clashes"], item["left"], item["what"]) for item in page["runs"]], [(2, 1, "a beam")])  # one branch with its pipe from above
+        self.assertLess(page["runs"][0]["moved_cm"][0], 0)
+        self.assertEqual(sorted(left for *_, left in page["spots"]), [False, True])
+
+    def test_page_names_fall_outlets_and_low_points(self) -> None:
+        drains = Drains()
+        drains.pipe("way out", (0, 0, 0), (6, 0, 0))
+        drains.pipe("vent 1", (0, 5, 3), (3, 5, 3), service="vent")
+        drains.fitting("sag", (3.06, 5, 3), service="vent")
+        drains.link("vent 1", "sag")
+        drains.part("beam", "IfcBeam", (2, -1, -0.02), (2.2, 1, 2), file="structure.ifc")
+        text = " ".join(self.page(drains)[1]["notes"])
+        self.assertIn("of 6 m of drains", text)
+        self.assertIn("the usual least fall", text)
+
+    def test_clash_that_a_drain_solved_is_not_shown_as_left_for_the_duct(self) -> None:
+        payload = {"ducts": {"clashes": [{"part_id": "duct", "element_id": "level", "reason": "NO_FREE_HEIGHT", "explanation": "x"}]}, "drains": {"clashes": [{"part_id": "level", "element_id": "duct", "reason": ""}]}}
+        self.assertEqual(ducts_after_drains(payload)["clashes"][0]["reason"], "")
+        payload["drains"]["clashes"][0]["reason"] = "UPRIGHT"
+        self.assertEqual(ducts_after_drains(payload)["clashes"][0]["reason"], "NO_FREE_HEIGHT")
 
 
 if __name__ == "__main__":

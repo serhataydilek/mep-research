@@ -20,7 +20,7 @@ import ifcopenshell.util.placement
 import ifcopenshell.util.system
 import numpy as np
 
-from .building_repair import Report, ifc_id
+from .building_repair import Report
 from .duct_joints import joint_on
 
 UP = np.array([0.0, 0.0, 1.0])
@@ -63,11 +63,13 @@ class PartWriter:
 
     def __init__(self, writer: Any, report: Report, meshes: Mapping[str, Sequence[np.ndarray]], seed: Any) -> None:
         self.writer, self.model, self.report, self.meshes = writer, writer.model, report, meshes
-        self.names = [name for name in sorted(meshes) if report.file_of.get(name, writer.file) == writer.file]
+        copies = {name: writer.model.by_guid(part) for name, part in report.copies.get(writer.file, {}).items() if name in meshes}
+        writer.index |= copies  # the same part drawn in a second file moves there too
+        self.names = [name for name in sorted(meshes) if name in copies or report.file_of.get(name, writer.file) == writer.file]
         self.added: dict[Any, list[Any]] = defaultdict(list)
         self.notes: dict[tuple[Note, ...], list[Any]] = defaultdict(list)
         self.types: dict[str, Any] = {}
-        writer.seed = hashlib.sha256(json.dumps([writer.building, f"{self.word}s", *seed], sort_keys=True).encode()).hexdigest()
+        writer.seed = hashlib.sha256(json.dumps([writer.building, f"{self.word}s", *seed, *([writer.file] if copies else [])], sort_keys=True).encode()).hexdigest()
         writer.ids = 0
 
     def finish(self) -> None:
@@ -194,14 +196,14 @@ class PartWriter:
             pieces.append(piece)
             if piece != part:
                 self.belongs(piece, old, name, segment=True)
-                self.note(piece, ("Replaces", "text", ifc_id(name)), *item.notes)
+                self.note(piece, ("Replaces", "text", part.GlobalId), *item.notes)
         bends = []
         for label, *_ in cut.bends:
             kind = "IfcFlowFitting" if writer.old_schema else self.fitting
             bend = writer.root(kind, label, ObjectPlacement=part.ObjectPlacement, Representation=part.Representation, **({} if writer.old_schema else {"PredefinedType": "BEND"}))
             self.belongs(bend, old, name, segment=False)
             self.added[self.type_of(label)].append(bend)
-            self.note(bend, ("Replaces", "text", ifc_id(name)))
+            self.note(bend, ("Replaces", "text", part.GlobalId))
             bends.append(bend)
         for n, item in enumerate(cut.pieces):  # the shape of the old part is needed until the last piece is made
             if n != longest:

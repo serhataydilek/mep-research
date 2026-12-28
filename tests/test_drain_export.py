@@ -5,6 +5,7 @@ from pathlib import Path
 
 import ifcopenshell
 import ifcopenshell.util.element
+import ifcopenshell.util.placement
 import ifcopenshell.util.system
 import numpy as np
 
@@ -49,7 +50,7 @@ def values_of(part, name):
 
 
 class DrainExportTests(unittest.TestCase):
-    def round_trip(self, model, change=None, *, again=False):
+    def round_trip(self, model, change=None, *, again=False, second=None):
         if not again:
             model.close()
         with tempfile.TemporaryDirectory() as folder:
@@ -58,10 +59,14 @@ class DrainExportTests(unittest.TestCase):
             model.file.write(str(source / "drains.ifc"))
             self.before = ifcopenshell.open(str(source / "drains.ifc"))
             settings = Settings(name="test")
-            report = inspect_building([source / "drains.ifc"], settings, cache=None, jobs=1)
+            if second:
+                second.close()
+                second.file.write(str(source / "older.ifc"))
+            report = inspect_building(sorted(source.iterdir()), settings, cache=None, jobs=1)
             self.results = json.loads(json.dumps(repair_building(report, jobs=1)))
             self.warnings = export_building(source, self.results, target, report)
             self.after = ifcopenshell.open(str(target / "drains.ifc"))
+            self.second = ifcopenshell.open(str(target / "older.ifc")) if second else None
             if change:
                 change(self.after)
                 self.after.write(str(target / "drains.ifc"))
@@ -137,6 +142,23 @@ class DrainExportTests(unittest.TestCase):
                 self.assertEqual(sorted(part.is_a("IfcFlowFitting") for part in new), [False, False, True, True])
                 loose = [port for port in self.after.by_type("IfcPort") if ifcopenshell.util.system.get_connected_port(port) is None]
                 self.assertEqual(len(loose), 2)  # where the inlet and the outlet end, as before
+
+    def test_same_drains_in_a_second_file_move_too(self) -> None:
+        beam = (4.8, -2, 0.4), (4.8, 2, 0.4), 0.7
+        lower = (0, -0.3, -0.2), (0, 0.3, -0.2), 0.05
+        for beams, pieces in (((), 0), ((beam, lower), 2)):
+            with self.subTest(new=pieces):
+                model, second = DrainModel("IFC4"), DrainModel("IFC2X3", ports=False, turned=True)
+                for item in beams:
+                    model.add("IfcBeam", "Beam", *item)
+                parts = len(second.file.by_type("IfcElement"))
+                answer = self.round_trip(model, second=second)
+                self.assertTrue(answer.ok, answer)
+                self.assertGreater(len(self.results["drains"]["moved"]), 2)
+                self.assertEqual(len(self.second.by_type("IfcElement")), parts + pieces)
+                self.assertFalse({part.GlobalId for part in self.second.by_type("IfcRoot")} & {part.GlobalId for part in self.after.by_type("IfcRoot")})
+                level = next(part for part in self.second.by_type("IfcElement") if part.Name.endswith(":2"))
+                self.assertIn("Fall", values_of(level, "MEP_Repair"))
 
     def test_second_export_is_the_same(self) -> None:
         texts, model = [], DrainModel("IFC4")

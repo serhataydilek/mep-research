@@ -13,6 +13,8 @@ from typing import Any, Iterable, Mapping
 import numpy as np
 
 from .building_repair import ROOT, Report, default_output, describe, load_building
+from .drain_network import Joints, read_branches
+from .drain_repair import changed_drains
 from .duct_moves import follow, moves_from
 from .duct_runs import read_runs
 
@@ -21,7 +23,7 @@ SCALE_M = 0.002
 DETAILED = 1200  # small parts with more triangles than this are left out of the context
 LIMITS = (
     "Every new pipe and fitting was checked against the full 3D shapes of all files. The gap can be smaller where a new pipe meets the old one, because that end cannot move. Not covered: insulation, supports, "
-    "pressure loss and building code. Pipes of the same file were not compared with each other. Drains are never moved, because a local repair cannot keep their fall. Ducts only move up or down. Openings in walls, hangers and room height have to be checked by hand."
+    "pressure loss and building code. Pipes of the same file were not compared with each other. Ducts only move up or down. Drains and vents move up or down and step aside around a part; how they are sized, vented and joined to the sewer has to be checked by hand. Openings in walls, hangers and room height have to be checked by hand."
 )
 
 
@@ -45,6 +47,22 @@ def pack(meshes: Iterable[np.ndarray], origin: np.ndarray, scale: float) -> dict
     return {"v": encode(vertices), "i": encode(faces)}
 
 
+def _listed(groups: Mapping[int, Sequence[Mapping[str, Any]]], heights: Mapping[int, Sequence[float]], report: Report) -> list[dict[str, Any]]:
+    """The clashes of every run, the runs with most clashes first."""
+    listed = []
+    for number, clashes in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):
+        spots = np.array([clash["position_m"] for clash in clashes])
+        left = [clash for clash in clashes if clash["reason"]]
+        why = sorted(Counter(clash["explanation"] for clash in left).items(), key=lambda item: (-item[1], item[0]))
+        moved = heights.get(number)
+        listed.append({
+            "clashes": len(clashes), "left": len(left), "what": ", ".join(sorted({describe(clash["element_id"], report) for clash in clashes})),
+            "why": [[count, text] for text, count in why[:2]], "more": sum(count for _, count in why[2:]), "middle": (spots[np.argmin(np.linalg.norm(spots - np.median(spots, axis=0), axis=1))]).round(3).tolist(),
+            "view": round(float(np.clip(1.2 * np.linalg.norm(spots.max(axis=0) - spots.min(axis=0)), 5, 45)), 1), "moved_cm": [round(100 * min(moved), 1), round(100 * max(moved), 1)] if moved else None,
+        })
+    return listed
+
+
 def page_ducts(ducts: Mapping[str, Any], report: Report) -> dict[str, Any]:
     """Ducts that moved, at their old and new places, and the clashes of every run."""
     runs = read_runs(report)
@@ -53,19 +71,46 @@ def page_ducts(ducts: Mapping[str, Any], report: Report) -> dict[str, Any]:
     groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for clash in ducts["clashes"]:
         groups[run_of.get(clash["part_id"], run_of.get(clash["element_id"], -1))].append(clash)
-    heights = {item["part_id"]: [stretch[2] for stretch in item["stretches"]] for item in ducts["moved"]}
-    listed = []
-    for number, clashes in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):
-        spots = np.array([clash["position_m"] for clash in clashes])
-        left = [clash for clash in clashes if clash["reason"]]
-        why = sorted(Counter(clash["explanation"] for clash in left).items(), key=lambda item: (-item[1], item[0]))
-        moved = [height for name in (runs[number].parts if number >= 0 else ()) for height in heights.get(name, ()) if height]
-        listed.append({
-            "clashes": len(clashes), "left": len(left), "what": ", ".join(sorted({describe(clash["element_id"], report) for clash in clashes})),
-            "why": [[count, text] for text, count in why[:2]], "more": sum(count for _, count in why[2:]), "middle": (spots[np.argmin(np.linalg.norm(spots - np.median(spots, axis=0), axis=1))]).round(3).tolist(),
-            "view": round(float(np.clip(1.2 * np.linalg.norm(spots.max(axis=0) - spots.min(axis=0)), 5, 45)), 1), "moved_cm": [round(100 * min(moved), 1), round(100 * max(moved), 1)] if moved else None,
-        })
-    return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": listed, "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in ducts["clashes"]]}
+    heights: dict[int, list[float]] = defaultdict(list)
+    for item in ducts["moved"]:
+        heights[run_of.get(item["part_id"], -1)] += [stretch[2] for stretch in item["stretches"] if stretch[2]]
+    heights.pop(-1, None)
+    return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": _listed(groups, heights, report), "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in ducts["clashes"]]}
+
+
+def ducts_after_drains(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The duct results without the clashes that went away because a drain was moved."""
+    solved = {(item["element_id"], item["part_id"]) for item in payload.get("drains", {}).get("clashes", ()) if not item["reason"]}
+    return {**payload["ducts"], "clashes": [{**item, "reason": "", "explanation": ""} if (item["part_id"], item["element_id"]) in solved else item for item in payload["ducts"]["clashes"]]}
+
+
+def page_drains(drains: Mapping[str, Any], report: Report) -> dict[str, Any]:
+    """Drains that moved, at their old and new places, the clashes of every branch, and what a person has to look at."""
+    meshes, joints, run_of = changed_drains(report, drains), Joints(report), {}
+    for number, branch in enumerate(read_branches(report, joints)):
+        run_of |= {name: number for name in branch.parts}
+    beside = lambda name: run_of.get(name, min((run_of[other] for other in joints.of(name) if other in run_of), default=-1))
+    groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for clash in drains["clashes"]:
+        groups[beside(clash["part_id"])].append(clash)
+    heights: dict[int, list[float]] = defaultdict(list)
+    for item in drains["moved"]:
+        if item["part_id"] in run_of:
+            heights[run_of[item["part_id"]]] += [height for height in (item["start_m"], item["end_m"]) if height]
+    air = lambda name: name in report.services and report.services[name][1] == "air"
+    summary, notes = drains["summary"], []
+    if summary["length_m"]:
+        notes.append(f"{summary['length_with_fall_after_m']:.0f} of {summary['length_m']:.0f} m of drains have enough fall, {summary['length_with_fall_before_m']:.0f} m in the original design. Used for this: {drains['policy']['least_fall_source']}.")
+    if lower := [item for item in drains["outlets"] if item["moved_m"] < -0.005]:
+        notes.append(f"{len(lower)} drains that end at the edge of the model now leave the building lower, by up to {-100 * min(item['moved_m'] for item in lower):.0f} cm. The pipe outside has to fit.")
+    if drains["low_points"]:
+        notes.append(f"Vents have {many(len(drains['low_points']), 'low point')} where water can stay.")
+    return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": _listed(groups, heights, report), "notes": notes,
+            "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in drains["clashes"] if not air(clash["element_id"])]}  # clashes with ducts are shown with the ducts
+
+
+def many(count: int, what: str) -> str:
+    return f"{count} {what}{'' if count == 1 else 's'}"
 
 
 def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
@@ -75,22 +120,25 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     hit = {item["element_id"] for place in payload["places"] for item in place["original_clashes"]}
     structure = {name for name, item in elements.items() if item[0].startswith(report.settings.structure)}
     air = {name for name, item in services.items() if name in elements and (item[1] == "air" or item[0] in ("IfcEnergyConversionDevice", "IfcFlowMovingDevice"))}
-    ducts = page_ducts(payload["ducts"], report) if payload.get("ducts") else {"gone": set(), "new": [], "runs": [], "spots": []}
+    nothing = {"gone": set(), "new": [], "runs": [], "spots": [], "notes": []}
+    ducts = page_ducts(ducts_after_drains(payload), report) if payload.get("ducts") else nothing
+    drains = page_drains(payload["drains"], report) if payload.get("drains") else nothing
     air -= ducts["gone"]
-    pipes = {name for name, item in services.items() if name in elements and name not in air | ducts["gone"] | removed | stuck and item[1] != "electrical"
+    pipes = {name for name, item in services.items() if name in elements and name not in air | ducts["gone"] | drains["gone"] | removed | stuck and item[1] != "electrical"
              and item[0] in ("IfcFlowSegment", "IfcFlowFitting") and len(elements[name][2]) < DETAILED}
     of_class = lambda kind: {name for name, item in elements.items() if item[0].startswith(kind)}
     groups = [
         ("Structure", 0x7b858e, 1, True, structure), ("Ducts and equipment", 0xb9c6cf, 1, True, air),
-        ("Other pipes", 0xcfd5d9, 1, True, pipes), ("Other clashing parts", 0x7b858e, 1, True, hit - structure - air - pipes - removed - stuck),
+        ("Other pipes", 0xcfd5d9, 1, True, pipes), ("Other clashing parts", 0x7b858e, 1, True, hit - structure - air - pipes - removed - stuck - drains["gone"]),
         ("Walls", 0xc9c2b4, 0.22, not structure, of_class("IfcWall")), ("Floors", 0xa9b0b5, 0.25, False, of_class("IfcSlab")),
-        ("was", 0xD9230F, 1, False, removed), ("stuck", 0xE07A00, 1, False, stuck), ("ducts before", 0xE39A8E, 1, True, ducts["gone"]),
+        ("was", 0xD9230F, 1, False, removed), ("stuck", 0xE07A00, 1, False, stuck), ("ducts before", 0xE39A8E, 1, True, ducts["gone"]), ("drains before", 0xB5533C, 1, True, drains["gone"]),
     ]
     groups = [(*item, [elements[name][2] for name in sorted(names) if name in elements]) for *item, names in groups]
     valves = [elements[name][2] @ matrix[:, :3].T + matrix[:, 3] for place in payload["places"] for part in place["moved_parts"]
               for matrix in [np.array(part["matrix"])] for name in part["part_ids"]]
     groups.append(("moved", 0x0057D9, 1, True, valves))
     groups.append(("ducts after", 0x35A3B8, 1, True, ducts["new"]))
+    groups.append(("drains after", 0x2F8F4E, 1, True, drains["new"]))
     shown = np.concatenate([mesh.reshape(-1, 3) for *_, meshes in groups for mesh in meshes])
     low, high = shown.min(axis=0), shown.max(axis=0)
     origin, scale = ((low + high) / 2).round(4), max(SCALE_M, float((high - low).max()) / 2 / 32000)
@@ -112,8 +160,9 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     return {
         "name": payload["building"]["name"], "credit": payload["building"]["credit"], "parts": len(elements), "files": len(payload["building"]["files"]),
         "origin": origin.tolist(), "scale": scale, "center": origin.round(3).tolist(), "size": round(float((high - low).max()), 1), "summary": payload["summary"],
-        "limits": LIMITS, "also": also_found(payload["summary"]), "findings": [item["text"] for item in payload["findings"]], "places": places,
+        "limits": LIMITS, "also": also_found(payload["summary"]), "findings": [*(item["text"] for item in payload["findings"]), *drains["notes"]], "places": places,
         "ducts": {"summary": payload["ducts"]["summary"], "runs": ducts["runs"], "spots": ducts["spots"]} if payload.get("ducts") else None,
+        "drains": {"summary": payload["drains"]["summary"], "runs": drains["runs"], "spots": drains["spots"]} if payload.get("drains") else None,
         "groups": [{"name": name, "color": color, "opacity": opacity, "on": on, **pack(meshes, origin, scale)} for name, color, opacity, on, meshes in groups if meshes],
     }
 

@@ -99,6 +99,7 @@ class Report:
     services: dict[str, tuple[str, Kind, str]] = field(default_factory=dict)  # class, kind and matching word of every service part
     links: list[Link] = field(default_factory=list)
     uncertain: list[Link] = field(default_factory=list)  # parts that look joined, but no link says so
+    copies: dict[str, dict[str, str]] = field(default_factory=dict)  # for each file, parts of other files with the IFC id of their copy in it
 
     @property
     def stopped(self) -> bool:
@@ -397,6 +398,7 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
         for first, count in sorted(Counter(first for first, _ in found.values()).items()):
             note("warning", "DUPLICATE_PARTS", f"{count} parts of {file} stand at the same place as parts of {first}. The copies in {file} are ignored.")
         names |= {(file, part): names[home] for part, home in found.items()}
+        report.copies[file] = {names[home]: part for part, home in found.items()}
     for (file, first), parts in versions.items():
         note("warning", "TWO_VERSIONS", f"{file} and {first} contain two versions of the same pipes. {len(parts)} more parts of {file} lie along parts of {first} and are ignored. Parts that only {file} has are kept.")
     links, uncertain = set(), set()
