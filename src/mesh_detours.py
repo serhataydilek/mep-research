@@ -1043,13 +1043,13 @@ class _Progress:
                         self.report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(self.repairs)} repaired in total, {len(self.open)} parts still clash")
 
     def solve_with_neighbours(self, searches: Sequence[Search]) -> None:
-        """Where a repair took the pipe that another place needs, take it back and solve both in another order.
+        """Where a repair took the pipe that another place needs, up to the widest window away, take it back and solve both in another order.
 
         The new solution stays only if less clashes than before.
         """
         tried: set[frozenset[str]] = set()
         while True:
-            regions = _regions(self.graph, self.open, self.obstacles, self.policy.windows_m[0], self.policy.clearances_m[-1], self.taken, shift=False) if self.open else []
+            regions = _regions(self.graph, self.open, self.obstacles, self.policy.windows_m[-1], self.policy.clearances_m[-1], self.taken, shift=False) if self.open else []
             region = next((item for item in regions if item.clashing not in tried), None)
             if region is None:
                 return
@@ -1087,7 +1087,7 @@ def repair_network(
     sizes = list(zip(policy.windows_m, policy.margins_m))
     few = [(*sizes[0], replace(policy, few_bends_only=True))] if network.sizes else []  # a smaller clearance is better than two more bends
     searches = [(hold, *size, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in (*few, *((*size, policy) for size in sizes))]
-    ordinary = list(searches)
+    again = [(*search[:-1], policy.clearances_m if search[3].few_bends_only else policy.clearances_m[-1:]) for search in searches if not search[0] or search[1] == sizes[0][0]]
     for window, margin, step, nodes in policy.last_searches:
         last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
         searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
@@ -1095,7 +1095,7 @@ def repair_network(
     try:
         progress = _Progress(graph, obstacles, seeds, policy, pool, report)
         progress.search(searches)
-        progress.solve_with_neighbours(ordinary)
+        progress.solve_with_neighbours(again)
     finally:
         if pool:
             pool.close()
