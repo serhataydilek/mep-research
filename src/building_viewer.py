@@ -12,16 +12,11 @@ from typing import Any, Iterable
 
 import numpy as np
 
-from .building_repair import ROOT, Report, default_output, load_building
+from .building_repair import ROOT, Report, default_output, describe, load_building
 
 TEMPLATE = ROOT / "viewer" / "building" / "template.html"
 SCALE_M = 0.002
 DETAILED = 1200  # small parts with more triangles than this are left out of the context
-WORDS = {
-    "IfcBeam": "a beam", "IfcColumn": "a column", "IfcFooting": "a footing", "IfcPile": "a pile", "IfcFlowController": "a valve or damper",
-    "IfcFlowMovingDevice": "a fan or pump", "IfcFlowTerminal": "a fixture or air grille", "IfcEnergyConversionDevice": "heating or cooling equipment",
-    "IfcFlowStorageDevice": "a tank",
-}
 LIMITS = (
     "Every new pipe was checked against the full 3D shapes of all files. Not covered: insulation, supports, bend fittings, "
     "pressure loss and building code. Pipes of the same file were not compared with each other. Drains are never moved, because a local repair cannot keep their fall. Duct clashes are not repaired either."
@@ -48,13 +43,6 @@ def pack(meshes: Iterable[np.ndarray], origin: np.ndarray, scale: float) -> dict
     return {"v": encode(vertices), "i": encode(faces)}
 
 
-def _what(name: str, report: Report) -> str:
-    kind = report.elements[name][0]
-    if kind in ("IfcFlowSegment", "IfcFlowFitting"):
-        return "a duct" if report.services[name][1] == "air" else "another pipe"
-    return next((word for prefix, word in WORDS.items() if kind.startswith(prefix)), "another part")
-
-
 def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     elements, services = report.elements, report.services
     removed = {name for place in payload["places"] for name in place["removed_ids"]}
@@ -72,6 +60,9 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
         ("was", 0xD9230F, 1, False, removed), ("stuck", 0xE07A00, 1, False, stuck),
     ]
     groups = [(*item, [elements[name][2] for name in sorted(names) if name in elements]) for *item, names in groups]
+    valves = [elements[name][2] @ matrix[:, :3].T + matrix[:, 3] for place in payload["places"] for part in place["moved_parts"]
+              for matrix in [np.array(part["matrix"])] for name in part["part_ids"]]
+    groups.append(("moved", 0x0057D9, 1, True, valves))
     shown = np.concatenate([mesh.reshape(-1, 3) for *_, meshes in groups for mesh in meshes])
     low, high = shown.min(axis=0), shown.max(axis=0)
     origin, scale = ((low + high) / 2).round(4), max(SCALE_M, float((high - low).max()) / 2 / 32000)
@@ -83,9 +74,10 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
         reach = float(np.median(np.linalg.norm(ends - middle, axis=1)))
         places.append({
             **{key: place[key] for key in ("services", "status", "new_pipes", "kept_pipes")},
-            "original_clashes": [{"position_m": item["position_m"], "what": _what(item["element_id"], report)} for item in place["original_clashes"]],
+            "original_clashes": [{"position_m": item["position_m"], "what": describe(item["element_id"], report)} for item in place["original_clashes"]],
             "middle": middle.round(3).tolist(), "view": round(min(max(2.5, 2.4 * reach), 7.0), 2),
             "gap_mm": None if place["minimum_gap_m"] is None else round(place["minimum_gap_m"] * 1000, 1), "crossings": len(place["penetrations"]),
+            "why": place["explanation"], "fault": place["design_fault"] is not None, "valves": len(place["moved_parts"]),
         })
     return {
         "name": payload["building"]["name"], "credit": payload["building"]["credit"], "parts": len(elements), "files": len(payload["building"]["files"]),

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import replace
+import gzip
 import json
 from pathlib import Path
 import tempfile
@@ -15,9 +17,10 @@ import numpy as np
 
 from src import building_repair
 from src.building_repair import (
-    RESULTS, Settings, default_output, design_fault, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
+    RESULTS, Settings, default_output, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes,
 )
+from src.building_viewer import page_data
 from src.compatibility_table import DOCUMENT, table
 from src.mesh_detours import Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port
@@ -76,6 +79,15 @@ class BuildingTestCase(unittest.TestCase):
         self.assertEqual([item.level for item in found], [level], report.findings)
         return found[0].text
 
+    def valve_in_a_footing(self) -> None:
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        pipes.bar("IfcValve", "Ball Valve:1", (4, 0, 0), (1.0, 0.0, 0.0), 0.2, 0.16)
+        pipes.pipe("Pipe Types:Cold Water:2", (4.2, 0, 0), 4.0)
+        structure.bar("IfcFooting", "Footing", (4.1, 0, -0.3), (0.0, 0.0, 1.0), 0.5, 1.2)
+        self.write("pipes.ifc", pipes)
+        self.write("structure.ifc", structure)
+
     def building(self, *, beam_x: float = 2.0) -> None:
         pipes, structure = Model(), Model()
         pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0))
@@ -98,15 +110,6 @@ class InspectBuildingTests(BuildingTestCase):
         summary = payload["summary"]
         self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["places_repaired"]), (1, 0, 1))
         self.assertEqual(sorted(payload["building"]["files"]), ["pipes.ifc", "structure.ifc"])
-
-    def valve_in_a_footing(self) -> None:
-        pipes, structure = Model(), Model()
-        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
-        pipes.bar("IfcValve", "Ball Valve:1", (4, 0, 0), (1.0, 0.0, 0.0), 0.2, 0.16)
-        pipes.pipe("Pipe Types:Cold Water:2", (4.2, 0, 0), 4.0)
-        structure.bar("IfcFooting", "Footing", (4.1, 0, -0.3), (0.0, 0.0, 1.0), 0.5, 1.2)
-        self.write("pipes.ifc", pipes)
-        self.write("structure.ifc", structure)
 
     def test_valve_in_a_footing_is_moved_with_its_pipe(self) -> None:
         self.valve_in_a_footing()
@@ -378,6 +381,7 @@ class ReviewTests(BuildingTestCase):
                 self.assertEqual([place["design_fault"] for place in result["places"]], [fault])
                 self.assertEqual(result["summary"]["places_with_design_fault"], int(fault is not None))
                 self.assertEqual([place["status"] for place in result["places"]], ["NOT_CLEARED" if fault else "CLEARED"])
+                self.assertEqual([bool(place["explanation"]) for place in result["places"]], [fault is not None])
 
     def test_pipes_that_meet_end_to_end_across_files_do_not_clash(self) -> None:
         pipes, second = Model(), Model()
@@ -436,6 +440,29 @@ class ReviewTests(BuildingTestCase):
         self.assertNotIn(RESULTS, default_output(Path("anywhere/duplex"), None).parents)
 
 
+class ExplanationTests(unittest.TestCase):
+    def why(self, *reasons: str, blocked: tuple[str, ...] = (), fault: str | None = None) -> str:
+        return explain(reasons, blocked, fault)
+
+    def test_every_reason_has_its_own_sentence(self) -> None:
+        names = ("END_BLOCKED", "SEARCH_LIMIT", "NO_PATH_IN_REGION", "CLASH", "CLEARANCE", "NO_ROOM_FOR_VALVE", "VALVE_SIZE", "VALVE_IN_LOOP", "NO_ROOM_FOR_TEE",
+                 "UNCERTAIN_JOINT", "FITTING_ON_A_FIXED_PART", "FIXED_PART_AT_CLASH", "SINGLE_END", "LONGER_IN_WALL", "LONG_CROSSING", "BEND_INSIDE_WALL", "PORT_STUB_BLOCKED")
+        for name in names:
+            with self.subTest(name=name):
+                self.assertNotIn("_", self.why(name))
+                self.assertEqual(self.why(name), self.why("BRANCH_" + name))
+        self.assertEqual(self.why("SOMETHING_NEW"), "No way round was found near the pipe.")
+
+    def test_blocking_parts_are_named(self) -> None:
+        self.assertIn("a footing", self.why("END_BLOCKED", blocked=("a footing",)))
+        self.assertIn("a footing and another pipe", self.why("BRANCH_CLASH+CLEARANCE", blocked=("another pipe", "a footing", "a footing")))
+
+    def test_design_fault_comes_first(self) -> None:
+        text = self.why("END_BLOCKED", blocked=("a footing",), fault="FIXED_END_IN_FOOTING")
+        self.assertIn("fixed inside a footing", text)
+        self.assertIn("design has to change", text)
+
+
 class DesignFaultTests(unittest.TestCase):
     def setUp(self) -> None:
         self.elements = {"f": ("IfcFooting", "Footing", box_mesh((0, 0, 0), (1, 1, 1))), "w": ("IfcWall", "Wall", box_mesh((4, 0, 0), (5, 1, 1)))}
@@ -450,6 +477,19 @@ class DesignFaultTests(unittest.TestCase):
     def test_end_beside_a_footing_is_not(self) -> None:
         self.assertIsNone(self.fault(1.06))
         self.assertIsNone(self.fault(4.5))  # walls may be crossed
+
+
+class PageTests(BuildingTestCase):
+    def test_page_shows_the_valve_at_its_new_place(self) -> None:
+        self.valve_in_a_footing()
+        report = self.inspect()
+        payload = repair_building(report, jobs=1)
+        data = page_data(payload, report)
+        group, = [item for item in data["groups"] if item["name"] == "moved"]
+        vertices = np.frombuffer(gzip.decompress(base64.b64decode(group["v"])), dtype=np.int16).reshape(-1, 3) * data["scale"] + data["origin"]
+        part, = payload["places"][0]["moved_parts"]
+        np.testing.assert_allclose((vertices.min(axis=0) + vertices.max(axis=0)) / 2, np.add(part["start_m"], part["end_m"]) / 2, atol=0.01)
+        self.assertEqual(data["places"][0]["valves"], 1)
 
 
 class MovableNetworkTests(unittest.TestCase):

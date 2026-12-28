@@ -211,7 +211,7 @@ class RepairTests(unittest.TestCase):
         network = valve_line(3.5, 6.5, last=True)
         cage = [MeshObstacle(f"wall{n}", box_mesh(*box)) for n, box in enumerate((((2.6, -2, -2), (2.7, 2, -0.3)), ((2.6, -2, 0.3), (2.7, 2, 2)), ((7.3, -2, -2), (7.4, 2, -0.3)), ((7.3, -2, 0.3), (7.4, 2, 2))))]
         block = MeshObstacle("block", box_mesh((4.8, -0.4, -0.4), (5.2, 0.4, 0.4)))
-        repair, = self.solve(network, [block, *cage], {"valve": ["block"]}, windows_m=(0.4,), margins_m=(0.6,))
+        repair, = self.solve(network, [block, *cage], {"valve": ["block"]}, windows_m=(0.4,), margins_m=(0.6,), last_searches=())
         self.assertEqual((repair.status, repair.reasons, repair.placed_parts), ("NOT_CLEARED", ("NO_ROOM_FOR_VALVE",), ()))
 
     def test_valve_between_pipes_of_another_size_is_rejected(self) -> None:

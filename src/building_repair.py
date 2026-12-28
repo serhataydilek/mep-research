@@ -623,6 +623,45 @@ def find_clashes(report: Report) -> Clashes:
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
 
 
+WORDS = {
+    "IfcBeam": "a beam", "IfcColumn": "a column", "IfcFooting": "a footing", "IfcPile": "a pile", "IfcFlowController": "a valve or damper",
+    "IfcFlowMovingDevice": "a fan or pump", "IfcFlowTerminal": "a fixture or air grille", "IfcEnergyConversionDevice": "heating or cooling equipment",
+    "IfcFlowStorageDevice": "a tank", "IfcFlowTreatmentDevice": "a filter", "IfcWall": "a wall", "IfcSlab": "a floor slab", "IfcCovering": "a ceiling or cladding",
+    "IfcFlowSegment": "another pipe or duct", "IfcFlowFitting": "another pipe or duct",
+}
+NO_WAY = "No way round was found near the pipe"
+REASONS = {
+    "END_BLOCKED": "The pipe ends at a part that stays, and there is no room to leave it{by}", "PORT_STUB_BLOCKED": "There is no room at the end of the pipe{by}",
+    "SEARCH_LIMIT": NO_WAY + " within the limits of the search", "NO_PATH_IN_REGION": NO_WAY, "CLASH": NO_WAY + " that stays clear{of}", "CLEARANCE": NO_WAY + " that stays clear{of}",
+    "NO_ROOM_FOR_TEE": "The new route has no room for the branch", "NO_ROOM_FOR_VALVE": "The new route has no straight piece with room for the valve",
+    "VALVE_SIZE": "The valve sits between pipes of different sizes", "VALVE_IN_LOOP": "The valve sits in a loop of pipes, which cannot be rebuilt",
+    "UNCERTAIN_JOINT": "It is not certain what the pipe is joined to, so it was not moved", "FITTING_ON_A_FIXED_PART": "The fitting is held by a part that stays",
+    "FIXED_PART_AT_CLASH": "The clash lies next to another repair or to a part that stays", "SINGLE_END": "The other end of the pipe is open, so its place is not known",
+    "LONGER_IN_WALL": "The only way found runs too far inside a wall or slab", "LONG_CROSSING": "The only way found runs too far inside a wall or slab",
+    "BEND_INSIDE_WALL": "The only way found has a bend inside a wall",
+    "PORT_AXIS": "The pipe cannot leave its joint in a straight line",
+}
+
+
+def describe(name: str, report: Report) -> str:
+    """A part in plain words."""
+    kind = report.elements[name][0]
+    if kind in ("IfcFlowSegment", "IfcFlowFitting"):
+        return "a duct" if report.services[name][1] == "air" else "another pipe"
+    return next((word for prefix, word in WORDS.items() if kind.startswith(prefix)), "another part")
+
+
+def explain(reasons: Iterable[str], blocked_by: Iterable[str], fault: str | None) -> str:
+    """Why a place was not repaired, in plain words.  ``blocked_by`` holds descriptions of parts."""
+    if fault:
+        held = next((word for prefix, word in WORDS.items() if prefix.removeprefix("Ifc").upper() == fault.removeprefix("FIXED_END_IN_")), "another part")
+        return f"The pipe is fixed inside {held}, so no route can clear it. The design has to change."
+    parts = " and ".join(sorted(set(blocked_by)))
+    sentences = dict.fromkeys(REASONS.get(word, NO_WAY).format(by=f" beside {parts}" if parts else "", of=f" of {parts}" if parts else "")
+                              for reason in reasons for word in reason.removeprefix("BRANCH_").split("+"))
+    return " ".join(f"{sentence}." for sentence in sentences)
+
+
 def design_fault(repair: Repair, elements: Mapping[str, Element], penetrable: tuple[str, ...]) -> str | None:
     """Name the part in which a pipe is fixed.  No route can clear such a clash: the design itself has to change."""
     if not repair.fixed_ends:
@@ -673,12 +712,15 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
     services = {report.services[name][2] for name in touched if name in segments} or {
         report.services[other][2] for link in report.links if {link.first, link.second} & touched for other in (link.first, link.second) if other in segments}
     gaps = [item.minimum_gap_m for item in done if item.minimum_gap_m is not None]
+    failed = [item for item in group if item not in done]
+    fault = next((fault for item in failed if (fault := design_fault(item, hard[report.file_of[min(item.clashing_ids)]], report.settings.penetrable))), None)
+    blocked_by = sorted({name for item in failed for name in item.blocked_by if name in report.elements})
+    reasons = sorted({reason for item in failed for reason in item.reasons})
     pipes = lambda key: [{"radius_m": round(radius, 5), "points_m": _rounded(points)} for item in done for points, radius in getattr(item, key)]
     return {
         "services": sorted(services), "status": "CLEARED" if len(done) == len(group) else "PARTLY_CLEARED" if done else "NOT_CLEARED",
-        "reasons": sorted({reason for item in group if item not in done for reason in item.reasons}),
-        "blocked_by": sorted({name for item in group if item not in done for name in item.blocked_by if name in report.elements}),
-        "design_fault": next((fault for item in group if item not in done and (fault := design_fault(item, hard[report.file_of[min(item.clashing_ids)]], report.settings.penetrable))), None),
+        "reasons": reasons, "blocked_by": blocked_by, "design_fault": fault,
+        "explanation": explain(reasons, [describe(name, report) for name in blocked_by], fault) if failed else "",
         "clashing_ids": sorted(clashing), "removed_ids": sorted(taken),
         "original_clashes": [{"part_id": piece, "element_id": name, "class": report.elements[name][0], "position_m": found.clashes[piece, name]} for piece, name in pairs],
         "new_pipes": pipes("new_pipes"), "kept_pipes": pipes("kept_pipes"),
