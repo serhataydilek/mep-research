@@ -33,7 +33,7 @@ ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be cla
 | Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
 | Fittings and bends | real fitting sizes; clinic repairs add 249 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
 | Output | IFC files, read back and checked again; opened in web-ifc | the same, and opened once in the engineer's own program |
-| Ducts | clinic: 668 of 728 clashes solved, the rest with a reason | every clash solved, or listed with a design fault |
+| Ducts | clinic: 679 of 768 clashes solved, the rest with a reason | every clash solved, or listed with a design fault |
 | Waste and storm | not repaired | same rules as pipes, with fall for drains |
 | Engineering | clearance only | insulation, supports, sizes and vent low points checked |
 
@@ -62,8 +62,8 @@ A stage counts as done only when it works on **every** test building, not on one
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.
    *Done when* every duct clash in every test building is solved, or listed with a reason, and no new clash is made.
    Detailed plan: [ducts](superpowers/plans/2026-12-28-ducts.md).
-   *Result:* in the clinic 668 of 728 duct clashes are solved, and each of the 60 others has a reason. No new clash is made. The other four
-   buildings have no clashes of ducts, so the method is proven on one building only. Ducts move up or down, but never sideways.
+   *Result:* in the clinic 679 of 768 duct clashes are solved: 668 of 728 with the structure and 11 of 40 with drains. Each of the 89 others
+   has a reason. No new clash is made. The other four buildings have no clashes of ducts, so the method is proven on one building only. Ducts move up or down, but never sideways.
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.

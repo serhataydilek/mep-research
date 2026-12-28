@@ -825,9 +825,10 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
 
     def test_every_duct_clash_is_solved_or_explained(self) -> None:
-        clinic = self.payloads["medical_dental"]["ducts"]["summary"]
-        self.assertEqual(clinic["clashes_before"], 728)
-        self.assertLessEqual(clinic["clashes_after"], 60)
+        clinic = self.payloads["medical_dental"]["ducts"]
+        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 89])
+        structure = [item for item in clinic["clashes"] if not item["class"].startswith("IfcFlow")]
+        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 60))
         for name, payload in self.payloads.items():
             with self.subTest(building=name):
                 ducts, policy = payload["ducts"], payload["ducts"]["policy"]
@@ -848,7 +849,7 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual(summary["places_repaired"], sum(place["status"] == "CLEARED" for place in places))
                 self.assertTrue(all(place["original_clashes"] for place in places))
                 self.assertEqual(summary["clashes_before"], sum(len(place["original_clashes"]) for place in places))
-                self.assertEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED"))
+                self.assertEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED") - summary["clashes_solved_by_ducts"])
                 self.assertFalse([item for item in payload["findings"] if item["level"] == "stop"])
 
     def test_every_place_is_repaired_or_explained(self) -> None:
