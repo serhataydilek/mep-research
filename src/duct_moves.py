@@ -43,8 +43,11 @@ class DuctMoves:
     left: dict[Pair, tuple[str, tuple[str, ...]]]  # clashes that stay, why, and the parts that are in the way
 
 
-def offset_line(line: Straight, offset: Offset) -> np.ndarray:
-    """The middle line of an offset, with its bends as short straight steps."""
+UP = np.array([0.0, 0.0, 1.0])
+
+
+def offset_line(line: Straight, offset: Offset, aside: np.ndarray = UP) -> np.ndarray:
+    """The middle line of an offset, with its bends as short straight steps.  It goes up, or in the given direction."""
     along = np.subtract(line.end, line.start)
     along = along / np.linalg.norm(along)
     rise = abs(offset.to_m - offset.from_m)
@@ -55,15 +58,16 @@ def offset_line(line: Straight, offset: Offset) -> np.ndarray:
     if np.linalg.norm(points[BEND_STEPS] - points[BEND_STEPS + 1]) < 1e-4:  # nothing straight between the bends, up to rounding
         points = np.delete(points, BEND_STEPS, axis=0)
     points[:, 1] = offset.from_m + np.sign(offset.to_m - offset.from_m) * points[:, 1]
-    return np.array(line.start) + (offset.start_m + points[:, :1]) * along + points[:, 1:] * np.array([0, 0, 1])
+    return np.array(line.start) + (offset.start_m + points[:, :1]) * along + points[:, 1:] * aside
 
 
-def offset_mesh(line: Straight, offset: Offset) -> np.ndarray:
+def offset_mesh(line: Straight, offset: Offset, aside: np.ndarray = UP) -> np.ndarray:
     """A closed duct along an offset."""
-    points = offset_line(line, offset)
+    points = offset_line(line, offset, aside)
     along = np.subtract(line.end, line.start)
     along = along / np.linalg.norm(along)
-    side = np.array([-along[1], along[0], 0]) / np.hypot(along[0], along[1])
+    side = np.cross(aside, along)
+    side /= np.linalg.norm(side)
     tangents = np.gradient(points, axis=0)
     tangents[0], tangents[-1] = along, along
     steps = np.diff(points, axis=0)

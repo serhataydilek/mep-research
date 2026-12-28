@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing import Pool
 
 import numpy as np
@@ -63,11 +63,24 @@ class Drop:
 
 
 @dataclass(frozen=True)
+class Sidestep:
+    """An upright pipe goes aside over two bends, and back over two more.  Lengths are along the moved pipe, from its start."""
+
+    aside: tuple[float, float]  # the direction in plan
+    shift_m: float
+    first_m: float  # where the first and the second pair of bends start
+    second_m: float
+    length_m: float  # of each pair of bends
+    angle: float
+
+
+@dataclass(frozen=True)
 class DrainMoves:
     heights: Heights
     drops: dict[str, Drop]
     meshes: Meshes
     left: dict[Pair, tuple[str, tuple[str, ...]]]  # clashes that stay: reason and what is in the way
+    sidesteps: dict[str, Sidestep] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
