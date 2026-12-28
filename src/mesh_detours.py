@@ -713,6 +713,11 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
     return [], reason
 
 
+def end_reach(radius: float, clearance: float) -> float:
+    """How far from the end of a pipe a new part may still touch the equipment in which the pipe ends."""
+    return 2 * (radius + clearance) + 0.02
+
+
 def _too_tight(fittings: Sequence[Fitting], obstacles: Sequence[MeshObstacle], clearance: float, ports: Sequence[Port], stub: float) -> tuple[tuple[str, ...], float]:
     """Obstacles too close to a fitting, and the smallest gap.
 
@@ -980,6 +985,12 @@ def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first:
         tight, fitting_gap = _too_tight(fittings, around, clearance, [end.port for end in region.ends], 2 * (first.radius_m + clearance))
         if tight:
             return failed("NO_ROOM_FOR_FITTING", tight)
+        # Equipment that holds an end is no obstacle for the search; a fitting may touch it only right at that end.
+        for unit in (item for item in walls if not item.penetrable):
+            tips = [np.array(end.port.position) for end in region.ends if inside_mesh(np.array([end.port.position]), unit.triangles)[0] or surface_distance(np.array([end.port.position]), unit.triangles, 1.0)[0] < end.radius_m + 0.01]
+            if any(item.kind != "reducer" and min((np.linalg.norm(tip - item.centre) for tip in tips), default=inf) > end_reach(item.radius_m, clearance)
+                   and mesh_gap(item.triangles, unit.triangles, TOUCH_M) < TOUCH_M for item in fittings):
+                return failed("NO_ROOM_FOR_FITTING", (unit.obstacle_id,))
         if any(mesh_gap(item.triangles, part.triangles, TOUCH_M) < TOUCH_M for item in fittings for part in placed):
             return failed("NO_ROOM_FOR_VALVE")
     bodies = [*(tube_mesh(*item) for item in tree), *(part.triangles for part in (*placed, *fittings))]

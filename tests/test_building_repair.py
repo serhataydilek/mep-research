@@ -382,6 +382,9 @@ class ReviewTests(BuildingTestCase):
         self.assertGreater(corners, 0)
         self.assertEqual([summary[key] for key in ("bends", "bends_removed", "bends_added", "fittings", "fittings_with_derived_size")], [corners, 0, corners, corners, corners])
         self.assertEqual({item["kind"] for item in place["fittings"]}, {"elbow"})
+        note = f"{corners} of {corners} new fittings have a guessed size, because the building has no fitting of that size."
+        self.assertIn(("info", "SIZES_GUESSED", note), [(item["level"], item["code"], item["text"]) for item in result["findings"]])
+        self.assertIn(note, page_data(result, self.inspect())["findings"])
         shown, = page_data(result, self.inspect())["places"]
         self.assertEqual((len(shown["fittings"]), shown["bends"]), (corners, corners))
         self.assertGreater(shown["fittings"][0][1], place["fittings"][0]["radius_m"])
@@ -393,6 +396,17 @@ class ReviewTests(BuildingTestCase):
         self.files(ground=ground)
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after")], [1, 0, 0])
+
+    def test_result_does_not_depend_on_the_number_of_processes(self) -> None:
+        pipes, structure = Model(), Model()
+        for n in range(4):
+            pipes.pipe(f"Pipe Types:Cold Water:{n}", (0, 0.3 * n, 0))
+        structure.beam(1.0)
+        structure.beam(3.0)
+        self.files(pipes=pipes, structure=structure)
+        one, two = (repair_building(self.inspect(), jobs=jobs) for jobs in (1, 2))
+        self.assertGreater(one["summary"]["places_repaired"], 1)
+        self.assertEqual(one, two)
 
     def test_unnamed_kinds_of_parts_are_described_by_their_name(self) -> None:
         self.building()
@@ -449,6 +463,26 @@ class ReviewTests(BuildingTestCase):
         self.files(pipes=pipes, second=second, structure=structure)
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after", "equipment_connections")], [1, 0, 0, 1])
+
+    def test_elbow_may_touch_the_equipment_only_where_the_pipe_ends_in_it(self) -> None:
+        pipes, second, structure = Model(), Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        second.bar("IfcSanitaryTerminal", "Radiator", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.35, 0.4)
+        structure.beam(0.8)
+        self.files(pipes=pipes, second=second, structure=structure)
+        report, real = self.inspect(), building_repair.repair_network
+        for distance, withdrawn in ((0.1, 0), (0.5, 1)):
+            touching = box_mesh((0.02, -0.06, -0.06), (0.15, 0.06, 0.06))
+
+            def placed(*args, **options):
+                item, = real(*args, **options)
+                (points, radius), = item.new_pipes
+                points = ((0.0, 0.0, 0.0), *points[1:]) if points[0][0] < points[-1][0] else (*points[:-1], (0.0, 0.0, 0.0))  # up to the radiator
+                return [replace(item, new_pipes=((points, radius),), fittings=(replace(item.fittings[0], centre=(distance, 0.0, 0.0), triangles=touching), *item.fittings[1:]))]
+
+            with self.subTest(distance=distance), mock.patch.object(building_repair, "repair_network", placed):
+                summary = repair_building(report, jobs=1)["summary"]
+                self.assertEqual((summary["repairs_withdrawn"], summary["places_repaired"]), (withdrawn, 1 - withdrawn))
 
     def test_published_pipes_have_no_piece_without_length(self) -> None:
         points = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.000003, 0.0), (1.0, 2.0, 0.0), (1.0, 2.000003, 0.0)]

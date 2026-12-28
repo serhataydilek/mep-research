@@ -37,7 +37,7 @@ from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
     is_valve, uncertain_joints,
 )
-from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
+from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 from .pipe_fittings import STRAIGHT_COSINE, read_sizes
 
@@ -886,16 +886,21 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
     lines = {f"{n}/new/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
 
     def allowed(piece: str, name: str) -> bool:
-        """A new pipe may touch what it is joined to, but only at its end."""
+        """A new pipe or fitting may touch what it is joined to, but only at the end of the pipe."""
         if (piece, name) in in_ground:
             return True
         if piece in fittings and fittings[piece].kind == "reducer":  # it sits between the pipe and the joined part
             return name in own[_repair_number(piece)]
+        if piece in fittings and name in own[_repair_number(piece)]:
+            part = fittings[piece]
+            tips = [np.asarray(tip, float) for points, _ in repairs[_repair_number(piece)].new_pipes for tip in (points[0], points[-1])]
+            tips = [tip for tip in tips if np.linalg.norm(tip - part.centre) <= end_reach(part.radius_m, max(settings.clearances_m))]
+            return any((surface_distance(tip[None], others[name], 1.0)[0] < part.radius_m + 0.01) or inside_mesh(tip[None], others[name])[0] for tip in tips)
         if piece not in lines or name not in own[_repair_number(piece)]:
             return False
         before = max((_length_at(((axis.start, axis.end), axis.width_m / 2), others[name])[0] for part in repairs[_repair_number(piece)].removed_ids if (axis := report.straights.get(part))), default=0.0)
         length, at_ends = _length_at(lines[piece], others[name])
-        return at_ends and length <= max(before + 0.05, 2 * (lines[piece][1] + max(settings.clearances_m)) + 0.02)
+        return at_ends and length <= max(before + 0.05, end_reach(lines[piece][1], max(settings.clearances_m)))
 
     new_clashes = {pair: point for pair, point in surface_clashes(new, others).items() if not allowed(*pair)}
     for n, item in enumerate(repairs):
@@ -965,10 +970,12 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     places.sort(key=lambda place: (place["status"], place["clashing_ids"]))
     fittings = [part for place in places for part in place["fittings"]]
     outside = outside_clashes(report, jobs=jobs, found=found)
+    guessed = sum(part["derived_size"] for part in fittings)
+    notes = [Finding("info", "SIZES_GUESSED", f"{guessed} of {len(fittings)} new fittings have a guessed size, because the building has no fitting of that size.")] if guessed else []
     return {
         "schema_version": 2, "dataset": settings.name,
         "building": {"name": settings.name, "credit": settings.credit, "files": report.files},
-        "findings": [{"level": item.level, "code": item.code, "text": item.text} for item in report.findings],
+        "findings": [{"level": item.level, "code": item.code, "text": item.text} for item in (*report.findings, *notes)],
         "policy": {"clearances_tried_m": policy.clearances_m, "windows_m": policy.windows_m, "penetrable_classes": settings.penetrable,
                    "maximum_penetration_m": policy.maximum_penetration_m, "inside_allowed": settings.inside_allowed, "movable_kinds": settings.movable_kinds,
                    "structure_classes": settings.structure, "clash_files": settings.clash_files},
@@ -976,7 +983,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "movable_parts": len(movable), "places": len(places), "places_repaired": sum(place["status"] == "CLEARED" for place in places),
             "places_with_design_fault": sum(place["design_fault"] is not None for place in places),
             "bends": (new_bends := sum(part["kind"] == "elbow" for part in fittings)), "bends_removed": (old_bends := sum(place["bends_removed"] for place in places)),
-            "bends_added": new_bends - old_bends, "fittings": len(fittings), "fittings_with_derived_size": sum(part["derived_size"] for part in fittings),
+            "bends_added": new_bends - old_bends, "fittings": len(fittings), "fittings_with_derived_size": guessed,
             "new_pipe_length_m": round(sum(float(np.linalg.norm(np.diff(pipe["points_m"], axis=0), axis=1).sum()) for place in places for pipe in place["new_pipes"]), 2),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
