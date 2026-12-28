@@ -15,7 +15,7 @@ import numpy as np
 
 from src import building_repair
 from src.building_repair import (
-    RESULTS, Settings, default_output, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
+    RESULTS, Settings, default_output, design_fault, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes,
 )
 from src.compatibility_table import DOCUMENT, table
@@ -325,6 +325,42 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual(found.clashes, {})
         self.assertIn((fitting.GlobalId, chiller.GlobalId), found.connections)
 
+    def chiller_with_a_pipe(self) -> tuple[list[str], str]:
+        """Pipe a ends in a chiller, its elbow b also cuts the chiller; pipe c two links away cuts it too."""
+        pipes, second = Model(), Model()
+        circle = pipes.file.createIfcCircleProfileDef("AREA", None, None, 0.04)
+        a = pipes.add("IfcPipeSegment", "Heating:a", (0.1, 0, 0), circle, (-1.0, 0.0, 0.0), 0.5)
+        b = pipes.bar("IfcPipeFitting", "Heating elbow", (0.1, 0, 0), (1.0, 0.0, 0.0), 0.2, width=0.1)
+        c = pipes.add("IfcPipeSegment", "Heating:c", (0.2, 0.05, 0), circle, (0.0, 1.0, 0.0), 3.0)
+        chiller = second.bar("IfcChiller", "Chiller", (-1, 0, 0), (1.0, 0.0, 0.0), 1.15, width=0.4)
+        second.bar("IfcChiller", "Other chiller", (-1, 1.5, 0), (1.0, 0.0, 0.0), 3, width=0.4)
+        self.files(pipes=pipes, second=second)
+        return [item.GlobalId for item in (a, b, c)], chiller.GlobalId
+
+    def test_part_next_to_a_connection_is_a_connection(self) -> None:
+        (a, b, _), chiller = self.chiller_with_a_pipe()
+        found = find_clashes(self.inspect())
+        self.assertLessEqual({(a, chiller), (b, chiller)}, found.connections)
+
+    def test_pipe_through_equipment_is_a_clash(self) -> None:
+        (_, _, c), _ = self.chiller_with_a_pipe()
+        report = self.inspect()
+        self.assertEqual([(piece, report.elements[name][1]) for piece, name in find_clashes(report).clashes], [(c, "Other chiller")])
+
+    def test_place_with_an_end_inside_a_footing_has_a_design_fault(self) -> None:
+        """The pipe is joined to a sink that stands inside the footing: no route can clear it."""
+        for depth, fault in ((0.3, "FIXED_END_IN_FOOTING"), (0.8, None)):
+            with self.subTest(depth=depth):
+                pipes, structure = Model(), Model()
+                pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 5.0)
+                pipes.bar("IfcSanitaryTerminal", "Sink", (-0.3, 0, 0), (1.0, 0.0, 0.0), 0.3, 0.2)
+                structure.bar("IfcFooting", "Footing", (0.5, 0, -0.4), (0.0, 0.0, 1.0), 0.8, 1.2 if fault else 0.6)
+                self.files(pipes=pipes, structure=structure)
+                result = repair_building(self.inspect(), jobs=1)
+                self.assertEqual([place["design_fault"] for place in result["places"]], [fault])
+                self.assertEqual(result["summary"]["places_with_design_fault"], int(fault is not None))
+                self.assertEqual([place["status"] for place in result["places"]], ["NOT_CLEARED" if fault else "CLEARED"])
+
     def test_pipes_that_meet_end_to_end_across_files_do_not_clash(self) -> None:
         pipes, second = Model(), Model()
         pipes.pipe("Cold Water:1", (0, 0, 0))
@@ -380,6 +416,22 @@ class ReviewTests(BuildingTestCase):
 
     def test_own_folder_is_not_written_into_the_evidence(self) -> None:
         self.assertNotIn(RESULTS, default_output(Path("anywhere/duplex"), None).parents)
+
+
+class DesignFaultTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.elements = {"f": ("IfcFooting", "Footing", box_mesh((0, 0, 0), (1, 1, 1))), "w": ("IfcWall", "Wall", box_mesh((4, 0, 0), (5, 1, 1)))}
+
+    def fault(self, x: float) -> str | None:
+        return design_fault(Repair("NOT_CLEARED", frozenset({"p"}), fixed_ends=(((x, 0.5, 0.5), 0.05),)), self.elements, ("IfcWall",))
+
+    def test_end_inside_a_footing_is_a_design_fault(self) -> None:
+        self.assertEqual(self.fault(0.5), "FIXED_END_IN_FOOTING")
+        self.assertEqual(self.fault(1.03), "FIXED_END_IN_FOOTING")  # the pipe itself is 5 cm thick on each side
+
+    def test_end_beside_a_footing_is_not(self) -> None:
+        self.assertIsNone(self.fault(1.06))
+        self.assertIsNone(self.fault(4.5))  # walls may be crossed
 
 
 class MovableNetworkTests(unittest.TestCase):

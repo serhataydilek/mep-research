@@ -90,6 +90,7 @@ class Repair:
     blocked_by: tuple[str, ...] = ()  # obstacles that caused the last failed attempt
     spots: tuple[Point, ...] = ()  # points of the network that clashed here
     placed_parts: tuple[PlacedPart, ...] = ()
+    fixed_ends: tuple[tuple[Point, float], ...] = ()  # ends at parts that stay, with their radius; only for unrepaired clashes
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,7 @@ class _Region:
     nodes: frozenset[int]
     # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
     inline: tuple[tuple[str, InlinePart, frozenset[Point] | None], ...] = ()
+    fixed_ends: tuple[tuple[Point, float], ...] = ()
     pieces: np.ndarray = field(default_factory=lambda: np.empty((0, 5)))  # middle, length and radius of every removed piece
 
 
@@ -363,7 +365,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
     while left:
         group = reached(min(left))
         left -= group
-        ends, fixed = [], set()
+        ends, fixed, fixed_ends = [], set(), []
         possible = True
         for node in sorted(group):
             name = graph.owner[node]
@@ -380,7 +382,10 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 if node in graph.faces:
                     port, radius = graph.faces[node]
                     ends.append(_End(port, radius, ()))
+                    fixed_ends.append((port.position, radius))
                     continue
+                if name in segments:
+                    fixed_ends.append((tuple(map(float, graph.position[node])), segments[name][2]))
                 inner = [other for other, _ in graph.neighbours[node] if graph.owner[other] == name]
                 if name not in segments or not inner:
                     possible = False
@@ -400,7 +405,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
             pieces = [(*(graph.position[node] + graph.position[other]) / 2, length, max(size(node), size(other)))
                       for node in group for other, length in graph.neighbours[node] if other > node and other in group]
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), np.array(pieces).reshape(-1, 5)))
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), np.array(pieces).reshape(-1, 5)))
     return result
 
 
@@ -664,7 +669,7 @@ def repair_network(
     if open_seeds:
         for region in _regions(graph, open_seeds, obstacles, policy.windows_m[0], policy.clearances_m[-1], taken):
             why, blocking = (sorted({item for name in region.clashing for attempt in reasons[name][-1:] for item in attempt[n]}) for n in (0, 1))
-            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), blocked_by=tuple(blocking), spots=spots(region, open_seeds)))
+            repairs.append(Repair("NOT_CLEARED", region.clashing, reasons=tuple(why), blocked_by=tuple(blocking), spots=spots(region, open_seeds), fixed_ends=region.fixed_ends))
     return repairs
 
 

@@ -614,8 +614,25 @@ def find_clashes(report: Report) -> Clashes:
         if (two, one) in found and (one, two) in found:
             del found[(two, one) if one in movable or two not in movable else (one, two)]
     connections = {(piece, name) for piece, name in found if _is_connection(report, piece, name)}
+    joined = _neighbours(links)
+    connections |= {(piece, name) for piece, name in found if kinds[piece][0] == "IfcFlowFitting" and any((other, name) in connections for other in joined[piece])}
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
+
+
+def design_fault(repair: Repair, elements: Mapping[str, Element], penetrable: tuple[str, ...]) -> str | None:
+    """Name the part in which a pipe is fixed.  No route can clear such a clash: the design itself has to change."""
+    if not repair.fixed_ends:
+        return None
+    points, sizes = np.array([point for point, _ in repair.fixed_ends]), np.array([size for _, size in repair.fixed_ends])
+    reach = float(sizes.max())
+    for kind, _, mesh in elements.values():
+        low, high = mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))
+        if kind.startswith(penetrable) or not ((points >= low - reach) & (points <= high + reach)).all(axis=1).any():
+            continue
+        if ((surface_distance(points, mesh, 2 * reach) < sizes) | inside_mesh(points, mesh)).any():
+            return f"FIXED_END_IN_{kind.removeprefix('Ifc').upper()}"
+    return None
 
 
 # Repairing
@@ -646,7 +663,7 @@ def _rounded(points: Any) -> list[list[float]]:
     return [[round(float(v), 5) for v in point] for point in points]
 
 
-def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes) -> dict[str, Any]:
+def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes, hard: Mapping[str, Mapping[str, Element]]) -> dict[str, Any]:
     done = [item for item in group if item.status == "CLEARED"]
     clashing, taken = {name for item in group for name in item.clashing_ids}, {name for item in done for name in item.removed_ids}
     touched, segments = clashing | taken, found.network.segments
@@ -657,6 +674,8 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
     return {
         "services": sorted(services), "status": "CLEARED" if len(done) == len(group) else "PARTLY_CLEARED" if done else "NOT_CLEARED",
         "reasons": sorted({reason for item in group if item not in done for reason in item.reasons}),
+        "blocked_by": sorted({name for item in group if item not in done for name in item.blocked_by if name in report.elements}),
+        "design_fault": next((fault for item in group if item not in done and (fault := design_fault(item, hard[report.file_of[min(item.clashing_ids)]], report.settings.penetrable))), None),
         "clashing_ids": sorted(clashing), "removed_ids": sorted(taken),
         "original_clashes": [{"part_id": piece, "element_id": name, "class": report.elements[name][0], "position_m": found.clashes[piece, name]} for piece, name in pairs],
         "new_pipes": pipes("new_pipes"), "kept_pipes": pipes("kept_pipes"),
@@ -739,7 +758,8 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         after |= {frozenset((piece, name)) for piece, name in surface_clashes(pieces, hard, axes, joined)
                   if piece in new or name not in elements or not ends_in_equipment(leftovers[piece][0], elements[name])}
 
-    places = [_place(group, pairs, report, found) for group, pairs in group_places(repairs, original)]
+    hard = {file: {name: elements[name] for name in hard_parts(report, file)} for file in {report.file_of[piece] for piece in clashes}}
+    places = [_place(group, pairs, report, found, hard) for group, pairs in group_places(repairs, original)]
     places.sort(key=lambda place: (place["status"], place["clashing_ids"]))
     outside = outside_clashes(report, jobs=jobs, found=found)
     return {
@@ -751,6 +771,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
                    "structure_classes": settings.structure, "clash_files": settings.clash_files},
         "summary": {
             "movable_parts": len(movable), "places": len(places), "places_repaired": sum(place["status"] == "CLEARED" for place in places),
+            "places_with_design_fault": sum(place["design_fault"] is not None for place in places),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
             "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": len(new_clashes), "equipment_connections": len(found.connections),
