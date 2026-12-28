@@ -5,16 +5,36 @@ The input is the original folder and the results file of ``src.building_repair``
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import re
+import uuid
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from math import acos, tan
 from typing import Any, Literal
 
+import ifcopenshell
+import ifcopenshell.guid
+import ifcopenshell.util.element
+import ifcopenshell.util.placement
+import ifcopenshell.util.system
+import ifcopenshell.util.unit
 import numpy as np
 
-from .mesh_routing import Point
+from .building_repair import Finding, Report
+from .mesh_routing import Point, surface_distance
 
 SHORTEST_M = 1e-4  # shorter pieces are rounding
 ON_LINE_M = 1e-3  # results are rounded to 0.01 mm
+JOINED_M = 0.02  # an old part whose surface is this close to a new end was joined to the part that the new one replaces
+# Properties that are still true for a new part.  Lengths, heights and marks are not.
+SYSTEM_PROPERTIES = {"System Name", "System Type", "System Classification", "System Abbreviation", "Phase Created", "Level", "Reference Level"}
+PIPE_PROPERTIES = SYSTEM_PROPERTIES | {"Reference", "Schedule/Type", "Size", "Outer Diameter", "Inner Diameter"}
+# Relations by which one part depends on another one, so that it means nothing alone.
+DEPENDS = ("IfcRelCoversBldgElements", "IfcRelVoidsElement", "IfcRelFillsElement", "IfcRelAggregates", "IfcRelConnectsElements", "IfcRelProjectsElement")
+SHARED = ("IfcRelContainedInSpatialStructure", "IfcRelAssignsToGroup", "IfcRelAssociatesClassification")
+SHARED_BY_PIPES = (*SHARED, "IfcRelDefinesByType", "IfcRelAssociatesMaterial")
+FITTING_KINDS = {"elbow": "BEND", "tee": "JUNCTION", "reducer": "TRANSITION"}
 
 
 @dataclass(frozen=True)
@@ -57,6 +77,7 @@ def pieces(place: Mapping[str, Any]) -> list[Piece]:
     for item in place["fittings"]:
         ends, centre = np.array(item["ends_m"], float), np.array(item["position_m"], float)
         taken += [(ends[0], ends[1])] if item["kind"] == "reducer" else [(centre, end) for end in ends]
+    taken += [(np.array(item["start_m"], float), np.array(item["end_m"], float)) for item in place["moved_parts"]]
     pipe = lambda ends, radius, kept: Piece("pipe", ends, _point(np.mean(ends, axis=0)), radius, radius, kept)
     found = []
     for line in place["new_pipes"]:
@@ -81,3 +102,367 @@ def joints(items: Sequence[Piece], tolerance_m: float = 0.002) -> list[tuple[tup
             used |= {a, b}
             pairs.append((ends[a], ends[b]))
     return sorted(pairs)
+
+
+def part_index(model: Any) -> dict[str, Any]:
+    """Every part by the id that the reader gives it: a GlobalId that comes again gets the entity number as well."""
+    found: dict[str, Any] = {}
+    for part in model.by_type("IfcElement"):
+        found[part.GlobalId if part.GlobalId not in found else f"{part.GlobalId}#{part.id()}"] = part
+    return found
+
+
+def _frame(origin: Sequence[float], along: np.ndarray, side: np.ndarray | None = None) -> np.ndarray:
+    """A placement whose Z axis is ``along`` and whose X axis is ``side``."""
+    along = along / np.linalg.norm(along)
+    if side is None:
+        side = np.eye(3)[np.argmin(np.abs(along))]
+    side = side - (side @ along) * along
+    side /= np.linalg.norm(side)
+    matrix = np.eye(4)
+    matrix[:3, 0], matrix[:3, 1], matrix[:3, 2], matrix[:3, 3] = side, np.cross(along, side), along, origin
+    return matrix
+
+
+@dataclass
+class _Old:
+    """What a new part takes over from the pipe that it replaces."""
+
+    part: Any
+    parent: Any  # placement of the storey
+    context: Any
+    layers: list[Any]
+    shared: list[Any]
+
+
+class _Writer:
+    def __init__(self, model: Any, report: Report, building: str) -> None:
+        self.model, self.report, self.building = model, report, building
+        self.scale = ifcopenshell.util.unit.calculate_unit_scale(model)
+        self.angle = ifcopenshell.util.unit.calculate_unit_scale(model, "PLANEANGLEUNIT")
+        self.index = part_index(model)
+        self.old_schema = model.schema == "IFC2X3"
+        self.fitting_types: dict[tuple[str, float], Any] = {}
+        self.findings: list[Finding] = []
+        self.owner: Any = None
+        self.ids = 0
+        self.place = 0
+
+    # Small helpers
+
+    def new_id(self) -> str:
+        self.ids += 1
+        return ifcopenshell.guid.compress(uuid.uuid5(uuid.NAMESPACE_URL, f"{self.building}/{self.place}/{self.ids}").hex)
+
+    def root(self, kind: str, name: str | None = None, **values: Any) -> Any:
+        return self.model.create_entity(kind, GlobalId=self.new_id(), OwnerHistory=self.owner, Name=name, **values)
+
+    def axes(self, frame: np.ndarray, scale: float = 1.0) -> Any:
+        make = lambda kind, values: self.model.create_entity(kind, [float(value) for value in values])
+        return self.model.createIfcAxis2Placement3D(make("IfcCartesianPoint", frame[:3, 3] * scale), make("IfcDirection", frame[:3, 2]), make("IfcDirection", frame[:3, 0]))
+
+    def world(self, placement: Any) -> np.ndarray:
+        """World matrix of a placement in metres."""
+        matrix = np.array(ifcopenshell.util.placement.get_local_placement(placement), float) if placement else np.eye(4)
+        matrix[:3, 3] *= self.scale
+        return matrix
+
+    def placement(self, frame: np.ndarray, parent: Any) -> Any:
+        return self.model.createIfcLocalPlacement(parent, self.axes(np.linalg.inv(self.world(parent)) @ frame, 1 / self.scale))
+
+    # Shapes
+
+    def circle(self, radius: float) -> Any:
+        middle = self.model.createIfcAxis2Placement2D(self.model.createIfcCartesianPoint((0.0, 0.0)), self.model.createIfcDirection((1.0, 0.0)))
+        return self.model.createIfcCircleProfileDef("AREA", None, middle, radius / self.scale)
+
+    def tube(self, radius: float, start: np.ndarray, end: np.ndarray, frame: np.ndarray) -> Any:
+        """A round solid between two world points, in the coordinates of ``frame``."""
+        to_frame = np.linalg.inv(frame)
+        a, b = ((to_frame @ [*point, 1.0])[:3] for point in (start, end))
+        profile = self.circle(radius)
+        return self.model.createIfcExtrudedAreaSolid(profile, self.axes(_frame(a, b - a), 1 / self.scale), self.model.createIfcDirection((0.0, 0.0, 1.0)), float(np.linalg.norm(b - a) / self.scale))
+
+    def solids(self, item: Piece, branch_radius: float) -> tuple[np.ndarray, list[Any]]:
+        """Placement and solids of a new part."""
+        ends, centre = [np.array(end) for end in item.ends], np.array(item.centre)
+        frame = _frame(ends[0], (centre if item.kind == "elbow" else ends[1]) - ends[0])
+        if item.kind == "tee":
+            body = branch_radius * item.body_radius_m / item.radius_m
+            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame), self.tube(body, centre, ends[2], frame)]
+        if item.kind != "elbow":
+            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame)]
+        first, last = centre - ends[0], ends[1] - centre
+        turn = acos(float(np.clip(first @ last / np.linalg.norm(first) / np.linalg.norm(last), -1, 1)))
+        bend = float(np.linalg.norm(first)) / tan(turn / 2)
+        body = min(item.body_radius_m, 0.98 * bend)
+        if body < item.radius_m:  # too short to turn a circle: two pipes that meet
+            return frame, [self.tube(item.body_radius_m, ends[0], centre, frame), self.tube(item.body_radius_m, centre, ends[1], frame)]
+        frame = _frame(ends[0], first, last)
+        axis = self.model.createIfcAxis1Placement(self.model.createIfcCartesianPoint((bend / self.scale, 0.0, 0.0)), self.model.createIfcDirection((0.0, 1.0, 0.0)))
+        return frame, [self.model.createIfcRevolvedAreaSolid(self.circle(body), self.axes(np.eye(4)), axis, turn / self.angle)]
+
+    # The part that is replaced
+
+    def body(self, part: Any) -> Any:
+        shapes = part.Representation.Representations
+        return next((shape for shape in shapes if shape.RepresentationIdentifier == "Body"), shapes[0])
+
+    def nearest(self, item: Piece, names: Sequence[str]) -> str:
+        """The removed pipe that a new part replaces: the same width counts first, then the distance."""
+        pipes = [name for name in names if self.index[name].is_a("IfcFlowSegment")] or list(names)
+
+        def apart(name: str) -> tuple[bool, float, str]:
+            line = self.report.straights.get(name)
+            if line is None:
+                return True, float(np.linalg.norm(self.report.elements[name][2].mean(axis=(0, 1)) - item.centre)), name
+            a, b, point = np.array(line.start), np.array(line.end), np.array(item.centre)
+            share = np.clip((point - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            return abs(line.width_m / 2 - item.radius_m) > 1e-3, float(np.linalg.norm(a + share * (b - a) - point)), name
+
+        return min(pipes, key=apart)
+
+    def old(self, name: str) -> _Old:
+        part = self.index[name]
+        body = self.body(part)
+        layers = [layer for layer in self.model.get_inverse(body) if layer.is_a("IfcPresentationLayerAssignment")]
+        shared = [relation for relation in self.model.get_inverse(part) if any(relation.is_a(kind) for kind in SHARED_BY_PIPES)]
+        return _Old(part, part.ObjectPlacement.PlacementRelTo, body.ContextOfItems, layers, shared)
+
+    def copied_properties(self, part: Any, names: set[str]) -> list[Any]:
+        sets = []
+        for relation in part.IsDefinedBy:
+            source = relation.RelatingPropertyDefinition if relation.is_a("IfcRelDefinesByProperties") else None
+            if source is None or not source.is_a("IfcPropertySet"):
+                continue
+            chosen = [ifcopenshell.util.element.copy(self.model, item) for item in source.HasProperties if item.is_a("IfcPropertySingleValue") and item.Name in names]
+            if chosen:
+                sets.append(self.root("IfcPropertySet", source.Name, HasProperties=chosen))
+        return sets
+
+    def fitting_type(self, item: Piece) -> Any:
+        key = item.kind, round(item.radius_m, 4)
+        if key not in self.fitting_types:
+            made = self.root("IfcPipeFittingType", f"{item.kind.capitalize()} {2000 * item.radius_m:.0f} mm", PredefinedType=FITTING_KINDS[item.kind])
+            self.fitting_types[key] = self.root("IfcRelDefinesByType", RelatedObjects=[], RelatingType=made)
+        return self.fitting_types[key]
+
+    # One place
+
+    def write(self, place: Mapping[str, Any]) -> None:
+        self.place, self.ids = place["place_id"], 0
+        names = [name for name in place["removed_ids"] if name in self.index]
+        items = pieces(place)
+        if not names or not items:
+            return
+        self.owner = self.index[names[0]].OwnerHistory
+        moved = {name: np.array([*part["matrix"], [0, 0, 0, 1]], float) for part in place["moved_parts"] for name in part["part_ids"]}
+        taken = [name for name in names if name not in moved]
+        source = [self.nearest(item, taken or names) for item in items]
+        old = {name: self.old(name) for name in set(source)}
+        again = self.stay(items, source, taken)
+        boundary = self.boundary(taken, moved)
+
+        for name, matrix in moved.items():
+            self.move(self.index[name], matrix)
+        pairs = joints(items)
+        branch = {n: items[other].radius_m for pair in pairs for (n, k), (other, _) in (pair, pair[::-1]) if k == 2}
+        made, added, defined = [], defaultdict(list), defaultdict(list)
+        for n, (item, name) in enumerate(zip(items, source)):
+            part = self.make(item, old[name], again.get(n), branch.get(n, item.radius_m))
+            made.append(part)
+            for relation in old[name].shared:
+                if n not in again and (item.kind == "pipe" or any(relation.is_a(kind) for kind in SHARED)):
+                    added[relation].append(part)
+            if item.kind != "pipe":
+                added[self.fitting_type(item)].append(part)
+            defined[name, item.kind == "pipe"].append(part)
+        for (name, is_pipe), parts in defined.items():
+            for item in self.copied_properties(old[name].part, PIPE_PROPERTIES if is_pipe else SYSTEM_PROPERTIES):
+                added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=item)] += parts
+        self.own_properties(items, made, taken, added)
+        ports = self.ports(items, made, old, source) if any(ifcopenshell.util.system.get_ports(self.index[name]) for name in names) else {}
+
+        kept = {self.index[source_name] for source_name in taken if self.index[source_name] in again.values()}
+        self.detach(kept, ports.values())
+        for relation, parts in added.items():
+            side = "RelatedElements" if relation.is_a("IfcRelContainedInSpatialStructure") else "RelatedObjects"
+            setattr(relation, side, [*(getattr(relation, side) or ()), *parts])
+        self.take_out([self.index[name] for name in taken if self.index[name] not in kept])
+        if ports:
+            self.connect(items, pairs, ports, boundary, moved)
+        for name in taken:
+            self.index.pop(name)
+
+    def stay(self, items: Sequence[Piece], source: Sequence[str], taken: Sequence[str]) -> dict[int, Any]:
+        """The longest leftover of every cut pipe, which stays the same entity."""
+        length = lambda n: float(np.linalg.norm(np.subtract(*items[n].ends)))
+        best: dict[str, int] = {}
+        for n, item in enumerate(items):
+            if item.kept and source[n] in taken and self.index[source[n]].is_a("IfcFlowSegment") and (source[n] not in best or length(n) > length(best[source[n]])):
+                best[source[n]] = n
+        return {n: self.index[name] for name, n in best.items()}
+
+    def make(self, item: Piece, old: _Old, part: Any | None, branch_radius: float) -> Any:
+        frame, solids = self.solids(item, branch_radius)
+        shape = self.model.createIfcShapeRepresentation(old.context, "Body", "SweptSolid", solids)
+        for layer in old.layers:
+            layer.AssignedItems = [*layer.AssignedItems, shape]
+        values = {"ObjectPlacement": self.placement(frame, old.parent), "Representation": self.model.createIfcProductDefinitionShape(None, None, [shape])}
+        if part is not None:
+            before = part.ObjectPlacement, part.Representation
+            for name, value in values.items():
+                setattr(part, name, value)
+            self.drop_shape(before)
+            if "#" in part.GlobalId or sum(other.GlobalId == part.GlobalId for other in self.index.values()) > 1:
+                part.GlobalId = self.new_id()
+            return part
+        if item.kind != "pipe":
+            kind = "IfcFlowFitting" if self.old_schema else "IfcPipeFitting"
+            return self.root(kind, f"{item.kind.capitalize()} {2000 * item.radius_m:.0f} mm", **values, **({} if self.old_schema else {"PredefinedType": FITTING_KINDS[item.kind]}))
+        like = old.part if old.part.is_a("IfcFlowSegment") else None
+        kind = like.is_a() if like else "IfcFlowSegment" if self.old_schema else "IfcPipeSegment"
+        return self.root(kind, re.sub(r":\d+$", "", like.Name or "") if like else "Pipe", ObjectType=like.ObjectType if like else None, **values)
+
+    def own_properties(self, items: Sequence[Piece], made: Sequence[Any], taken: Sequence[str], added: dict[Any, list[Any]]) -> None:
+        value = lambda name, kind, content: self.model.createIfcPropertySingleValue(name, None, self.model.create_entity(kind, content))
+        for guessed in (False, True):
+            if parts := [part for item, part in zip(items, made) if item.guessed == guessed]:
+                values = [value("Place", "IfcInteger", int(self.place)), value("Replaces", "IfcText", ", ".join(name.split("#")[0] for name in taken)), value("Guessed Size", "IfcBoolean", guessed)]
+                added[self.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.root("IfcPropertySet", "MEP_Repair", HasProperties=values))] += parts
+
+    # Connections
+
+    def boundary(self, taken: Sequence[str], moved: Mapping[str, np.ndarray]) -> list[tuple[Any, str, str]]:
+        """Ports of parts that stay or move with a valve, whose partner is taken out: the port, its part and the partner."""
+        names = {part.id(): name for name, part in self.index.items()}
+        found = []
+        for name in (*taken, *moved):
+            for port in ifcopenshell.util.system.get_ports(self.index[name]):
+                for relation in (*port.ConnectedTo, *port.ConnectedFrom):
+                    other = relation.RelatedPort if relation.RelatingPort == port else relation.RelatingPort
+                    owner = ifcopenshell.util.system.get_port_element(other)
+                    far = names.get(owner.id()) if owner else None
+                    if far is None or far in taken or name in moved and far in moved:
+                        continue
+                    found.append((other, far, name))
+                    if name in moved:
+                        found.append((port, name, far))
+                        self.model.remove(relation)
+        return found
+
+    def ports(self, items: Sequence[Piece], made: Sequence[Any], old: Mapping[str, _Old], source: Sequence[str]) -> dict[tuple[int, int], Any]:
+        found = {}
+        for n, (item, part) in enumerate(zip(items, made)):
+            for k, end in enumerate(item.ends):
+                found[n, k] = self.root("IfcDistributionPort", "Port", ObjectPlacement=self.placement(_frame(end, np.subtract(end, item.centre)), old[source[n]].parent), FlowDirection="SOURCEANDSINK")
+                if self.old_schema:
+                    self.root("IfcRelConnectsPortToElement", RelatingPort=found[n, k], RelatedElement=part)
+            if not self.old_schema:
+                self.root("IfcRelNests", RelatingObject=part, RelatedObjects=[found[n, k] for k in range(len(item.ends))])
+        return found
+
+    def connect(self, items: Sequence[Piece], pairs: Sequence[Any], ports: Mapping[tuple[int, int], Any], boundary: Sequence[tuple[Any, str, str]], moved: Mapping[str, np.ndarray]) -> None:
+        for one, two in pairs:
+            self.root("IfcRelConnectsPorts", RelatingPort=ports[one], RelatedPort=ports[two])
+        free = [end for end in ports if not any(end in pair for pair in pairs)]
+        points = np.array([items[n].ends[k] for n, k in free]).reshape(-1, 3)
+        choices = []
+        for b, (_, far, near) in enumerate(boundary):
+            # A valve has moved since its surface was read; seen from the valve, its old neighbour moved along.
+            to_old = np.linalg.inv(moved.get(far, np.eye(4)))
+            seen = points @ to_old[:3, :3].T + to_old[:3, 3]
+            for f, (one, two) in enumerate(zip(*(surface_distance(seen, self.report.elements[name][2], 1.0) for name in (far, near)))) if len(free) else ():
+                if one < JOINED_M:
+                    choices.append((round(float(one + two), 6), b, f))
+        used_ends, used = set(), set()
+        for _, b, f in sorted(choices):
+            if b not in used and f not in used_ends:
+                used.add(b)
+                used_ends.add(f)
+                self.root("IfcRelConnectsPorts", RelatingPort=boundary[b][0], RelatedPort=ports[free[f]])
+        for b, (_, far, _) in enumerate(boundary):
+            if b not in used:
+                self.findings.append(Finding("warning", "NOT_JOINED", f"No new pipe ends at {far} in place {self.place}, which was joined before."))
+
+    # Moving and taking out
+
+    def move(self, part: Any, matrix: np.ndarray) -> None:
+        for item in (part, *ifcopenshell.util.system.get_ports(part)):
+            if item.ObjectPlacement:
+                before, frame = item.ObjectPlacement, matrix @ self.world(item.ObjectPlacement)
+                parent = part.ObjectPlacement.PlacementRelTo
+                item.ObjectPlacement = self.placement(frame, parent)
+                if not self.model.get_total_inverses(before):
+                    ifcopenshell.util.element.remove_deep2(self.model, before)
+
+    def drop_shape(self, items: Iterable[Any]) -> None:
+        """Remove placements and shapes that nothing uses any more."""
+        for item in items:
+            if item is None:
+                continue
+            for shape in item.Representations if item.is_a("IfcProductDefinitionShape") else ():
+                for layer in [user for user in self.model.get_inverse(shape) if user.is_a("IfcPresentationLayerAssignment")]:
+                    left = [other for other in layer.AssignedItems if other != shape]
+                    if left:
+                        layer.AssignedItems = left
+                    else:
+                        self.model.remove(layer)
+            if not self.model.get_total_inverses(item):
+                ifcopenshell.util.element.remove_deep2(self.model, item)
+
+    def detach(self, parts: Iterable[Any], new_ports: Iterable[Any]) -> None:
+        """Take the old ports and the old properties from pipes that stay with another length."""
+        new = {port.id() for port in new_ports}
+        for part in parts:
+            for relation in self.model.get_inverse(part):
+                self.name_dependents(relation, {part.id()}, f"belongs to {part.GlobalId}, which is shorter now, and was not changed.")
+            self.take_out([port for port in ifcopenshell.util.system.get_ports(part) if port.id() not in new])
+            for relation in [item for item in part.IsDefinedBy if item.is_a("IfcRelDefinesByProperties") and part in item.RelatedObjects]:
+                self.leave(relation, {part.id()})
+
+    def leave(self, relation: Any, gone: set[int]) -> None:
+        """Take parts out of a relation.  A relation that is left without a side is removed with what only it used."""
+        dead = False
+        for n, value in enumerate(relation):
+            if isinstance(value, tuple) and any(isinstance(item, ifcopenshell.entity_instance) and item.id() in gone for item in value):
+                left = [item for item in value if item.id() not in gone]
+                dead = dead or not left
+                if left:
+                    relation[n] = left
+            elif isinstance(value, ifcopenshell.entity_instance) and value.id() in gone:
+                dead = True
+        if dead:
+            definition = relation.RelatingPropertyDefinition if relation.is_a("IfcRelDefinesByProperties") else None
+            self.model.remove(relation)
+            if definition is not None and not self.model.get_total_inverses(definition):
+                ifcopenshell.util.element.remove_deep2(self.model, definition, do_not_delete={self.owner} if self.owner else set())
+
+    def name_dependents(self, relation: Any, gone: set[int], text: str) -> None:
+        if any(relation.is_a(kind) for kind in DEPENDS):
+            for value in relation:
+                for other in value if isinstance(value, tuple) else (value,):
+                    if isinstance(other, ifcopenshell.entity_instance) and other.is_a("IfcElement") and other.id() not in gone:
+                        self.findings.append(Finding("warning", "PART_LEFT_BEHIND", f"{other.is_a()} {other.GlobalId} {text}"))
+
+    def take_out(self, parts: Sequence[Any]) -> None:
+        ports = [port for part in parts if not part.is_a("IfcPort") for port in ifcopenshell.util.system.get_ports(part)]
+        gone = {item.id() for item in (*parts, *ports)}
+        for part in (*parts, *ports):
+            for relation in list(self.model.get_inverse(part)):
+                if not relation.is_a("IfcRelationship"):
+                    continue
+                self.name_dependents(relation, gone, f"belonged to the removed part {part.GlobalId} and is left where it was.")
+                self.leave(relation, gone)
+        for part in (*parts, *ports):
+            shape = part.ObjectPlacement, part.Representation
+            self.model.remove(part)
+            self.drop_shape(shape)
+
+
+def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str) -> list[Finding]:
+    """Put the repairs into one opened file.  The findings name what a person has to look at."""
+    writer = _Writer(model, report, building)
+    for place in places:
+        writer.write(place)
+    return writer.findings
