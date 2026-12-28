@@ -16,6 +16,7 @@ use the search grid.  Fittings, sizing, supports and code compliance are not cov
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 from heapq import heappop, heappush
 from math import ceil, inf
 from typing import Sequence
@@ -35,6 +36,14 @@ class MeshObstacle:
     triangles: np.ndarray
     penetrable: bool = False
     connected: bool = False
+
+    @cached_property
+    def low(self) -> np.ndarray:
+        return self.triangles.min(axis=(0, 1))
+
+    @cached_property
+    def high(self) -> np.ndarray:
+        return self.triangles.max(axis=(0, 1))
 
 
 @dataclass(frozen=True)
@@ -377,15 +386,17 @@ def check_route(
     required = np.where(at_port, 0.0, request.clearance_m)
     cap = request.radius_m + max(request.clearance_m, 0.1) + slack
     smallest = None
+    first, last = positions.min(axis=0) - cap, positions.max(axis=0) + cap
     for obstacle in obstacles:
+        if (obstacle.low > last).any() or (obstacle.high < first).any():
+            continue
         distance = surface_distance(positions, obstacle.triangles, cap)
         if obstacle.connected:
             distance = np.where(at_port, cap, distance)
         gap = distance - request.radius_m
         near = distance < cap
         inside = np.zeros(len(positions), dtype=bool)
-        extent = obstacle.triangles.reshape(-1, 3)
-        within = ((positions > extent.min(axis=0)) & (positions < extent.max(axis=0))).all(axis=1)
+        within = ((positions > obstacle.low) & (positions < obstacle.high)).all(axis=1)
         if obstacle.connected:
             within &= ~at_port
         if within.any():

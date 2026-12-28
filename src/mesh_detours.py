@@ -26,7 +26,7 @@ import numpy as np
 
 from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteReport, RouteRequest, inside_mesh, _samples, check_route, route_request, stub_end, surface_distance
 from .pipe_fittings import STRAIGHT_COSINE, Fitting, FittingSizes, fit
-from .simple_routes import simple_routes
+from .simple_routes import MOST_BENDS, simple_routes
 
 TUBE_SIDES = 12
 STEP_M = 0.05
@@ -267,17 +267,13 @@ def mesh_gap(first: np.ndarray, second: np.ndarray, limit: float) -> float:
 
 
 def _local(obstacles: Sequence[MeshObstacle], points: Sequence[Point], reach: float) -> list[MeshObstacle]:
-    low, high = np.min(points, axis=0) - reach, np.max(points, axis=0) + reach
-    kept = []
-    for item in obstacles:
-        if (item.triangles.min(axis=(0, 1)) <= high).all() and (item.triangles.max(axis=(0, 1)) >= low).all():
-            kept.append(item)
-    return kept
+    low, high = _boxes(obstacles)
+    near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
+    return [obstacles[n] for n in np.flatnonzero(near.all(axis=1))]
 
 
 def _boxes(obstacles: Sequence[MeshObstacle]) -> tuple[np.ndarray, np.ndarray]:
-    return (np.array([item.triangles.min(axis=(0, 1)) for item in obstacles]).reshape(-1, 3),
-            np.array([item.triangles.max(axis=(0, 1)) for item in obstacles]).reshape(-1, 3))
+    return np.array([item.low for item in obstacles]).reshape(-1, 3), np.array([item.high for item in obstacles]).reshape(-1, 3)
 
 
 def _stub_blocked(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> tuple[str, ...]:
@@ -626,7 +622,7 @@ def _facing_away(one: int, two: int, cut_at: Mapping[int, int]) -> bool:
     return cut_at[one] == (1 if two > one else -1) and cut_at[two] == (1 if one > two else -1)
 
 
-def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: float) -> Iterator[tuple[Point, ...]]:
+def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: float, most_bends: int) -> Iterator[tuple[Point, ...]]:
     """Simple routes that pass a quick test of their middle lines, fewest bends first."""
     low, high = _boxes(obstacles)
     limit = request.radius_m + request.clearance_m - 1e-6
@@ -641,7 +637,7 @@ def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: flo
             known[a, b] = all((surface_distance(points, obstacles[n].triangles, 2 * limit) >= limit).all() and not inside_mesh(points[:1], obstacles[n].triangles).any() for n in near)
         return known[a, b]
 
-    for points in simple_routes(request.start, request.goal, tuple(max(request.stub_length_m, stub) for stub in request.minimum_stubs_m), request.minimum_leg_m, reach, SIMPLE_STEP_M):
+    for points in simple_routes(request.start, request.goal, tuple(max(request.stub_length_m, stub) for stub in request.minimum_stubs_m), request.minimum_leg_m, reach, SIMPLE_STEP_M, most_bends):
         key = [tuple(round(value, 6) for value in point) for point in points]
         if all(is_clear(*sorted(pair)) for pair in zip(key, key[1:])):
             yield points
@@ -649,11 +645,11 @@ def _simple(request: RouteRequest, obstacles: Sequence[MeshObstacle], reach: flo
 
 def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObstacle], policy: RepairPolicy, clearance: float, margin: float,
              sizes: FittingSizes | None = None, met: Sequence[tuple[Point, float]] = (), last_stub_m: float | None = None,
-             simple: int = 0) -> tuple[list[tuple[tuple[Point, ...], RouteReport]], tuple[str, tuple[str, ...]]]:
+             simple: int = 0, most_bends: int = MOST_BENDS) -> tuple[list[tuple[tuple[Point, ...], RouteReport]], tuple[str, tuple[str, ...]]]:
     """One checked pipe between two ports, or none with the reason and the obstacles in the way.
 
     ``met`` holds the radius of the pipe at each end, ``last_stub_m`` the straight piece needed at the goal.
-    With ``simple`` up to so many routes of at most three bends are returned instead, fewest bends first.
+    With ``simple`` up to so many routes of at most ``most_bends`` bends are returned instead, fewest bends first.
     """
     reach = radius + clearance
     step = min(policy.grid_step_m, policy.steps_per_reach * reach)
@@ -685,7 +681,7 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
 
     if simple:
         found = []
-        routes = list(islice(_simple(request, [item for item in near if not item.connected and not item.penetrable], margin + SHIFT_BACK_M), LISTED_ROUTES))
+        routes = list(islice(_simple(request, [item for item in near if not item.connected and not item.penetrable], margin + SHIFT_BACK_M, most_bends), LISTED_ROUTES))
         if simple > 1:  # for a tree take routes far from each other, because the branches need different ones
             fewest = [points for points in routes if len(points) == len(routes[0])]
             spread = [fewest[n] for n in dict.fromkeys(np.linspace(0, len(fewest) - 1, 2 * simple).round().astype(int).tolist())] if fewest else []
@@ -879,7 +875,7 @@ def _rebuild(job: Job, *, simple: bool = False, limit: float = inf) -> Repair:
     if len(region.ends) == 1:
         return failed("SINGLE_END")
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
-    around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
+    around = [item if item.connected == (item.obstacle_id in region.fixed) else replace(item, connected=not item.connected) for item in obstacles if item.obstacle_id not in region.removed]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
     # A wall that already holds an end does not block, nor does the equipment in which the pipe ends; the length inside is limited below instead.
     tips = np.array([np.asarray(end.port.position) + np.asarray(end.port.axis) * 2 * (end.radius_m + clearance) for end in region.ends])
@@ -902,7 +898,10 @@ def _rebuild(job: Job, *, simple: bool = False, limit: float = inf) -> Repair:
     best, reason = None, ("NO_SIMPLE_ROUTE", ())
     for one, two in lines:
         first, second, others = ends[one], ends[two], [end for n, end in enumerate(ends) if n not in (one, two)]
-        mains, why = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin, sizes, met, simple=(CHECKED_TREES if others else 1) if simple else 0)
+        fewer = min(limit, inf if best is None else _added(best, region)[0]) + region.bends + LOCAL_BENDS * region.others  # a better repair has fewer elbows than this
+        if simple and fewer <= 0:
+            break
+        mains, why = _connect(first.port, second.port, first.radius_m, around, policy, clearance, margin, sizes, met, simple=(CHECKED_TREES if others else 1) if simple else 0, most_bends=int(min(MOST_BENDS, fewer - 1)))
         reason = why if not mains else reason
         for main in mains:
             if simple and len(main[0]) - 2 - region.bends - LOCAL_BENDS * region.others >= (limit if best is None else min(limit, _added(best, region)[0])):
@@ -925,14 +924,16 @@ def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first:
     for end in others:
         reason, options = ("NO_ROOM_FOR_TEE", ()), []
         for _, index, centre, tee in _tee_ports(tree, end, clearance, policy.tee_positions, sizes):
+            if options and simple and options[-1][0] == 2:
+                break
             parts = [MeshObstacle(f"tree/{n}", tube_mesh(*item), connected=n == index) for n, item in enumerate(tree)]
             stub = sizes.tee(tree[index][1], end.radius_m)[1] + sizes.elbow(end.radius_m).takeoff_m - tree[index][1] if sizes else None
-            found, why = _connect(end.port, tee, end.radius_m, [*around, *parts], policy, clearance, margin, sizes, met, stub, simple=int(simple))
+            found, why = _connect(end.port, tee, end.radius_m, [*around, *parts], policy, clearance, margin, sizes, met, stub, simple=int(simple), most_bends=options[-1][0] - 3 if options else MOST_BENDS)
             if found and sizes and not fit([*tree, ((*found[0][0], centre), end.radius_m)], met, sizes):
                 found, why = [], ("NO_ROOM_FOR_FITTING", ())
             if found:
                 options.append((len(found[0][0]), len(options), ((*found[0][0], centre), end.radius_m), found[0][1]))
-                if not simple or len(found[0][0]) == 2:
+                if not simple:
                     break
             reason = why
         if not options:

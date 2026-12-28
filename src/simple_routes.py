@@ -36,7 +36,8 @@ def _frame(u: np.ndarray, v: np.ndarray) -> np.ndarray | None:
     return np.array((u, second, np.cross(u, second)))
 
 
-def simple_routes(start: Port, goal: Port, stubs_m: tuple[float, float], leg_m: float, reach_m: float, step_m: float = 0.05) -> Iterator[tuple[Point, ...]]:
+def simple_routes(start: Port, goal: Port, stubs_m: tuple[float, float], leg_m: float, reach_m: float, step_m: float = 0.05,
+                  most_bends: int = MOST_BENDS) -> Iterator[tuple[Point, ...]]:
     """Every route on a raster of ``step_m`` whose first and last pieces are at most ``reach_m`` long, or as long as a bend less needs."""
     a, b = np.array(start.position, float), np.array(goal.position, float)
     frame = _frame(np.array(start.axis, float), np.array(goal.axis, float))
@@ -48,45 +49,35 @@ def simple_routes(start: Port, goal: Port, stubs_m: tuple[float, float], leg_m: 
     sign = 1.0 if arrival[k] > 0 else -1.0
     raster = lambda first: [round(first + step_m * n, 9) for n in range(int((reach_m - first) / step_m + 1e-6) + 1)]
     firsts = sorted({*raster(stubs_m[0]), end[0]})
-    found: dict[tuple[tuple[float, ...], ...], tuple[int, float]] = {}
+    found: dict[tuple[tuple[int, float], ...], float] = {}
     for s in firsts:
         for t in sorted({*raster(stubs_m[1]), (0.0 - end[k]) * sign if k else (s - end[0]) * sign}):
             if s < stubs_m[0] - SAME_M or t < stubs_m[1] - SAME_M:
                 continue
-            turn = [s, 0.0, 0.0]
-            last = list(end)
-            last[k] += sign * t
-            moves = [axis for axis in range(3) if abs(last[axis] - turn[axis]) > SAME_M]
+            across = [end[0] - s, end[1], end[2]]
+            across[k] += sign * t
+            moves = [axis for axis in range(3) if abs(across[axis]) > SAME_M]
             for order in permutations(moves):
-                if 1 + len(order) - (order[:1] == (0,)) - (order[-1:] == (k,)) > MOST_BENDS:
-                    continue
-                points = [(0.0, 0.0, 0.0), tuple(turn)]
-                for axis in order:
-                    point = list(points[-1])
-                    point[axis] = last[axis]
-                    points.append(tuple(point))
-                points.append(tuple(end))
-                if (route := _joined(points, leg_m)) and len(route) <= MOST_BENDS + 2:
-                    found.setdefault(route, (len(route) - 2, sum(abs(x - y) for one, two in zip(route, route[1:]) for x, y in zip(one, two))))
-    for route in sorted(found, key=lambda item: (found[item][0], round(found[item][1], 6), item)):
-        yield (start.position, *(tuple(map(float, a + np.array(point) @ frame)) for point in route[1:-1]), goal.position)
+                if 1 + len(order) - (order[:1] == (0,)) - (order[-1:] == (k,)) <= most_bends:
+                    route = _joined([(0, s), *((axis, across[axis]) for axis in order), (k, -sign * t)], leg_m)
+                    if route and len(route) <= most_bends + 1:
+                        found.setdefault(tuple((axis, round(length, 6)) for axis, length in route), sum(abs(length) for _, length in route))
+    for route in sorted(found, key=lambda item: (len(item), round(found[item], 6), item)):
+        points, point = [], np.zeros(3)
+        for axis, length in route[:-1]:
+            point[axis] += length
+            points.append(tuple(map(float, a + point @ frame)))
+        yield (start.position, *points, goal.position)
 
 
-def _joined(points: list[tuple[float, ...]], leg_m: float) -> tuple[tuple[float, ...], ...] | None:
-    """The route without points on a straight line, or None if it turns back or has a piece that is too short."""
-    route: list[tuple[float, ...]] = [points[0]]
-    before = None
-    for point in points[1:]:
-        move = [y - x for x, y in zip(route[-1], point)]
-        axis = max(range(3), key=lambda n: abs(move[n]))
-        if abs(move[axis]) <= SAME_M:
-            continue
-        way = axis, move[axis] > 0
-        if before and way[0] == before[0]:
-            if way != before:
-                return None
-            route.pop()
-        route.append(point)
-        before = way
-    lengths = [max(abs(x - y) for x, y in zip(one, two)) for one, two in zip(route, route[1:])]
-    return None if any(length < leg_m - SAME_M for length in lengths[1:-1]) else tuple(route)
+def _joined(moves: list[tuple[int, float]], leg_m: float) -> list[tuple[int, float]] | None:
+    """The moves (axis and length) with those along one line put together, or None if the route turns back or has a piece that is too short."""
+    route = moves[:1]
+    for axis, length in moves[1:]:
+        if axis != route[-1][0]:
+            route.append((axis, length))
+        elif (length > 0) != (route[-1][1] > 0):
+            return None
+        else:
+            route[-1] = axis, route[-1][1] + length
+    return None if any(abs(length) < leg_m - SAME_M for _, length in route[1:-1]) else route
