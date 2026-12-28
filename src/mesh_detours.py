@@ -35,6 +35,7 @@ TOUCH_M = 0.001
 SHIFT_M = 10.0  # a run is followed this far to its next corner
 SIMPLE_STEP_M = 0.025  # simple routes are tried this far apart
 SHIFT_BACK_M = 0.8  # room for the corner to move along the pipe behind it
+AROUND_M = 1.0 + SHIFT_BACK_M  # besides the margin, obstacles this far from the ends are known to a search
 SAME_LINE_M = 0.005
 SHORT_PIPE_M = 0.3  # a pipe up to this length may go together with the fittings on it
 FEW_BENDS = 2
@@ -396,6 +397,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
     free: dict[str, np.ndarray] = {}
     low, high = _boxes(obstacles)
     ground = graph.network.ground
+    earth = [item for item in obstacles if item.obstacle_id in ground]
 
     def is_free(name: str) -> np.ndarray:
         if name not in free:
@@ -482,6 +484,13 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             inline = tuple((name, part, side if side is None else frozenset(new for old in side for new in places.get(old, [old]))) for name, part, side in region.inline)
             fixed = (region.fixed | {other for name in removed for other in graph.network.connected.get(name, ())}) - removed
             pieces, bends = around(nodes)
+            # The new pipe gets the width of its widest end, so a wider pipe between narrow ones must stay.
+            if pieces[:, 4].max() > max(end.radius_m for end in ends) * 1.02:
+                continue
+            # A buried pipe stays buried: the run may only take in more of it if all of it lies in the ground.
+            new = np.array(sorted(set(map(tuple, pieces)) - set(map(tuple, region.pieces)))).reshape(-1, 5)
+            if any(not inside_mesh(pieces[:, :3], item.triangles).all() and (inside_mesh(region.pieces[:, :3], item.triangles).all() or inside_mesh(new[:, :3], item.triangles).any()) for item in earth):
+                continue
             yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
 
     cut_steps = []
@@ -660,7 +669,7 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
         request = replace(request, minimum_leg_m=2 * takeoff, minimum_stubs_m=(room[0], room[1] if last_stub_m is None else last_stub_m))
     if blocking := _stub_blocked(request, obstacles):
         return [], ("END_BLOCKED", blocking)
-    near = _local(obstacles, [start.position, goal.position], margin + 0.5)
+    near = _local(obstacles, [start.position, goal.position], margin + SHIFT_BACK_M + reach + GAP_LIMIT_M)
     reason: tuple[str, tuple[str, ...]] | None = None
 
     def checked(points: Sequence[Point]) -> RouteReport | None:
@@ -867,6 +876,8 @@ def _solve(job: Job) -> tuple[_Region, Repair]:
         found = found or [(region, Repair("NOT_CLEARED", region.clashing, reasons=("NEEDS_MORE_BENDS",)))]
     elif limit > FEW_BENDS:
         found += [(choice, _rebuild((choice, *rest))) for choice in (region, *region.shifted) if choice is region or len(choice.ends) == 2]
+        if all(repair.status != "CLEARED" for _, repair in found):  # the reason of a shift may belong to the place beside this one
+            return next(item for item in found if item[0] is region)
     return min(found, key=lambda item: (item[1].status != "CLEARED", *_added(item[1], item[0])))
 
 
@@ -945,6 +956,11 @@ def _finish(region: _Region, main: tuple[tuple[Point, ...], RouteReport], first:
         *_, pipe, report = min(options, key=lambda item: item[:2])
         tree.append(pipe)
         reports.append(report)
+    # Further out nobody has looked for obstacles.
+    ends, points = [end.port.position for end in region.ends], np.array([point for item in tree for point in item[0]])
+    known = margin + AROUND_M - (first.radius_m + clearance + GAP_LIMIT_M)
+    if (points < np.min(ends, axis=0) - known).any() or (points > np.max(ends, axis=0) + known).any():
+        return failed("NO_PATH_IN_REGION")
     crossings = []
     for wall in walls:
         length, middle = _length_inside(_pieces(tree), wall)
@@ -995,9 +1011,9 @@ class _Progress:
     def spots(self, region: _Region, seeds: Mapping[str, Sequence[int]]) -> tuple[Point, ...]:
         return tuple(tuple(map(float, self.graph.position[node])) for name in sorted(region.clashing) for node in seeds.get(name, ()) if node in region.nodes)
 
-    def score(self) -> tuple[int, int]:
-        """Points that still clash, then added bends."""
-        return sum(map(len, self.open.values())), sum(sum(item.kind == "elbow" for item in repair.fittings) - region.bends for repair, region, _ in self.repairs.values())
+    def score(self) -> tuple[int, int, int]:
+        """Parts that still clash, then the points where they do, then added bends."""
+        return len(self.open), sum(map(len, self.open.values())), sum(sum(item.kind == "elbow" for item in repair.fittings) - region.bends for repair, region, _ in self.repairs.values())
 
     def add(self, region: _Region, repair: Repair) -> None:
         number, self.count = self.count, self.count + 1
@@ -1030,7 +1046,7 @@ class _Progress:
                     work = []
                     for region in regions:
                         points = [end.port.position for choice in (region, *region.shifted) for end in choice.ends] or [graph.position[min(region.nodes)]]
-                        reach = margin + 1.0
+                        reach = margin + AROUND_M
                         near = (self.low <= np.max(points, axis=0) + reach) & (self.high >= np.min(points, axis=0) - reach)
                         work.append((region, [self.obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, graph.network.ground))
                     results = self.pool.map(_solve, work, chunksize=1) if self.pool else list(map(_solve, work))
@@ -1049,7 +1065,7 @@ class _Progress:
     def solve_with_neighbours(self, searches: Sequence[Search]) -> None:
         """Where a repair took the pipe that another place needs, up to the widest window away, take it back and solve both in another order.
 
-        The new solution stays only if less clashes than before.
+        The new solution stays only if fewer parts clash than before.
         """
         tried: set[frozenset[str]] = set()
         while True:
@@ -1070,9 +1086,9 @@ class _Progress:
                 if first:
                     self.search(searches, region.clashing)
                 self.search(searches, region.clashing | again)
-                if self.score() < best_score and self.score()[0] < sum(map(len, before[1].values())):
+                if self.score() < best_score and len(self.open) < len(before[1]):
                     best, best_score = (self.repairs, self.open, self.reasons), self.score()
-                if best_score[0] <= sum(map(len, before[1].values())) - sum(len(before[1][name]) for name in region.clashing):
+                if best_score[0] <= len(before[1]) - len(region.clashing):
                     break
             self.repairs, self.open, self.reasons = best
 

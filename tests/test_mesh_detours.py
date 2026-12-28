@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _solve, _turned, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
 from src.pipe_fittings import FittingSizes
 
@@ -26,6 +26,16 @@ def straight(name: str = "p", y: float = 0.0) -> PipeNetwork:
 def bodies(network: PipeNetwork) -> list[MeshObstacle]:
     pipes = [MeshObstacle(name, tube_mesh((a, b), r)) for name, (a, b, r) in network.segments.items()]
     return pipes + [MeshObstacle(name, box_mesh(np.subtract(p, 0.06), np.add(p, 0.06))) for name, p in network.fittings.items()]
+
+
+def line(points) -> PipeNetwork:
+    """Pipes p0, p1, ... with an elbow e1, e2, ... at every corner."""
+    points = [np.array(point, float) for point in points]
+    pipes, last = {}, len(points) - 2
+    for n, (one, two) in enumerate(zip(points, points[1:])):
+        along = (two - one) / np.linalg.norm(two - one) * R
+        pipes[f"p{n}"] = (tuple(one + along * (n > 0)), tuple(two - along * (n < last)), R)
+    return PipeNetwork(pipes, {f"e{n}": tuple(points[n]) for n in range(1, last + 1)}, tuple(pair for n in range(1, last + 1) for pair in ((f"p{n - 1}", f"e{n}"), (f"e{n}", f"p{n}"))))
 
 
 def all_tubes(repair) -> np.ndarray:
@@ -109,13 +119,7 @@ class FittingRouteTests(FittingCase):
 
     def test_few_bends_pass_may_use_as_many_bends_as_the_pipe_already_has(self) -> None:
         """The pipe goes up and down again through a wall.  Going round the wall takes four bends too, more than a simple route has."""
-        points = [(0, 0, 0), (4.4, 0, 0), (4.4, 0, 1), (5.6, 0, 1), (5.6, 0, 0), (10, 0, 0)]
-        ends = [(np.array(one, float), np.array(two, float)) for one, two in zip(points, points[1:])]
-        pipes = {}
-        for n, (one, two) in enumerate(ends):
-            along = (two - one) / np.linalg.norm(two - one) * 0.05
-            pipes[f"p{n}"] = (tuple(one + along * (n > 0)), tuple(two - along * (n < 4)), R)
-        network = PipeNetwork(pipes, {f"e{n}": points[n] for n in range(1, 5)}, tuple(pair for n in range(1, 5) for pair in ((f"p{n - 1}", f"e{n}"), (f"e{n}", f"p{n}"))))
+        network = line([(0, 0, 0), (4.4, 0, 0), (4.4, 0, 1), (5.6, 0, 1), (5.6, 0, 0), (10, 0, 0)])
         wall, said = MeshObstacle("wall", box_mesh((4.9, -0.4, -3), (5.1, 3, 3))), []
         repair, = self.solve(network, [wall], {"p2": ["wall"]}, said.append)
         self.check(repair, [wall])
@@ -250,6 +254,62 @@ class ShiftedRunTests(FittingCase):
         self.assertGreaterEqual(gap, 0.01 - 1e-9)
 
 
+class SafeShiftTests(FittingCase):
+    """A shift may save bends, but never at the price of a pipe size, the cover of a buried pipe or an unseen clash."""
+
+    def test_wide_pipe_is_not_replaced_by_a_narrow_one(self) -> None:
+        thin = 0.03
+        risers = {"a": ((0, 0, R), (0, 0, 3), thin), "b": ((6, 0, R), (6, 0, 3), thin)}
+        more = {"c": ((0, 0, -R), (0, 0, -3), thin), "d": ((6, 0, -R), (6, 0, -3), thin)}
+        links = (("h", "e1"), ("e1", "a"), ("h", "e2"), ("e2", "b"))
+        block = MeshObstacle("beam", box_mesh((2.9, -0.1, -0.4), (3.1, 0.1, 0.4)))
+        for name, pipes, joined in (("corners", risers, links), ("tees", risers | more, (*links, ("e1", "c"), ("e2", "d")))):
+            with self.subTest(ends=name):
+                network = PipeNetwork({"h": ((R, 0, 0), (6 - R, 0, 0), R), **pipes}, {"e1": (0, 0, 0), "e2": (6, 0, 0)}, joined)
+                repair, = self.solve(network, [block], {"h": ["beam"]})
+                self.check(repair, [block])
+                self.assertEqual({radius for _, radius in repair.new_pipes}, {R})
+
+    def test_buried_pipe_stays_buried(self) -> None:
+        ground = MeshObstacle("ground", box_mesh((-20, -20, -10), (20, 20, 0)))
+        for depth, hits in ((0.45, ("p1",)), (0.45, ("p0", "p1", "p2")), (0.3, ("p0", "p1", "p2"))):
+            with self.subTest(depth=depth, hits=hits):
+                network = replace(line([(0, 0, 2 - depth), (0, 0, -depth), (6, 0, -depth), (6, 0, 2 - depth)]), ground=frozenset({"ground"}))
+                block = MeshObstacle("beam", box_mesh((2.9, -0.1, -depth - 0.3), (3.1, 0.1, -depth + 0.3)))
+                repairs = self.solve(network, [ground, block], {name: ["beam"] if name == "p1" else ["ground"] for name in hits})
+                self.assertIn("CLEARED", [repair.status for repair in repairs if "p1" in repair.clashing_ids] if len(hits) == 1 else ["CLEARED"])
+                for repair in repairs:
+                    if repair.status == "CLEARED" and "p1" in repair.clashing_ids:
+                        self.check(repair, [block])
+                        for points, _ in repair.new_pipes:
+                            along = np.concatenate([np.linspace(one, two, 50) for one, two in zip(points, points[1:])])
+                            self.assertLess(along[(along[:, 0] > 1) & (along[:, 0] < 5), 2].max(), -R)
+
+    def test_obstacle_beyond_the_usual_margin_is_seen(self) -> None:
+        network = line([(-3, 0, 0), (3, 0, 0), (3, 4, 0), (-3, 4, 0)])
+        block = MeshObstacle("block", box_mesh((2.0, 1, -3), (3.3, 3, 3)))
+        for low, high in ((3.36, 3.5), (3.43, 3.6), (3.475, 3.6)):
+            with self.subTest(post=low):
+                post = MeshObstacle("post", box_mesh((low, 1.9, -3), (high, 2.1, 3)))
+                repair, = self.solve(network, [block, post], {"p1": ["block"]})
+                self.check(repair, [block, post])
+                gap = min(mesh_gap(tube_mesh(*pipe), post.triangles, 0.5) for pipe in repair.new_pipes)
+                self.assertGreaterEqual(gap, repair.clearance_m - 0.003)
+                self.assertLessEqual(repair.minimum_gap_m, gap + 0.003)
+
+    def test_failed_shift_is_not_blamed_on_the_place_beside_it(self) -> None:
+        network = line([(-3, 0, 0), (0, 0, 0), (0, 8, 0), (-3, 8, 0)])
+        start, end, radius = network.segments["p1"]
+        pipes = {**{name: pipe for name, pipe in network.segments.items() if name != "p1"}, "q1": (start, (0, 3.95, 0), radius), "q2": ((0, 4.05, 0), end, radius)}
+        network = PipeNetwork(pipes, {**network.fittings, "c": (0, 4, 0)}, (("p0", "e1"), ("e1", "q1"), ("q1", "c"), ("c", "q2"), ("q2", "e2"), ("e2", "p2")))
+        network = replace(network, sizes={name: self.sizes for name in (*network.segments, *network.fittings)})
+        walls = [MeshObstacle(name, box_mesh((-9, y - 0.1, -9), (9, y + 0.1, 9))) for name, y in (("near", 2.0), ("far", 6.0))]
+        graph, others = _Graph(network), [*bodies(network), *walls]
+        seeds = {"q1": _nodes_near(graph, "q1", walls[:1]), "q2": _nodes_near(graph, "q2", walls[1:])}
+        for region in _regions(graph, seeds, others, 0.4, 0.025, set()):
+            self.assertEqual(_solve((region, others, RepairPolicy(), 0.025, 0.6, frozenset()))[1].clashing_ids, region.clashing)
+
+
 class NeighbourTests(FittingCase):
     """A repair that shifted along a riser holds the place where a second repair has to cut it."""
 
@@ -285,6 +345,19 @@ class NeighbourTests(FittingCase):
         progress = _Progress(graph, self.others, seeds, self.policy, None, None)
         progress.add(region, repair)
         self.assertEqual((progress.open, progress.repairs[0][0].clashing_ids, len(progress.repairs[0][0].spots)), ({}, {"low", "riser"}, sum(map(len, seeds.values()))))
+
+    def test_order_that_leaves_more_parts_open_is_undone(self) -> None:
+        """Three parts with one point each are worse than one part with many."""
+        progress = self.progress
+        progress.open = {"high": list(range(*progress.graph.span["high"]))[:12]}
+        before = dict(progress.repairs), dict(progress.open)
+
+        def swap(self, *_) -> None:
+            self.open = {"high": [1], "e2": [2], "low": [3]}
+
+        with patch.object(_Progress, "search", swap):
+            progress.solve_with_neighbours(self.searches)
+        self.assertEqual((progress.repairs, progress.open), before)
 
     def test_worse_order_is_undone(self) -> None:
         before = dict(self.progress.repairs), dict(self.progress.open)
