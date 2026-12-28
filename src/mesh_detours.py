@@ -42,7 +42,7 @@ LOCAL_BENDS = 4  # what a repair costs that goes round something and comes back
 MOST_ENDS = 4
 # Simple routes that pass the quick test, that are measured exactly, and that are tried as the main line of a tree.
 LISTED_ROUTES, CHECKED_ROUTES, CHECKED_TREES = 60, 12, 6
-HOPELESS = ("BESIDE_ANOTHER_REPAIR", "END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
+HOPELESS = ("END_BLOCKED", "FIXED_PART_AT_CLASH", "SINGLE_END", "VALVE_IN_LOOP", "VALVE_SIZE")  # another grid does not help
 PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
 
@@ -860,6 +860,10 @@ def _solve(job: Job) -> tuple[_Region, Repair]:
             found.append((choice, repair))
             limit = min(limit, _added(repair, choice)[0])
     if few_only:
+        if not found and region.bends + FEW_BENDS > MOST_BENDS:  # with so many bends of its own even a longer route adds few
+            repair = _rebuild(job)
+            if repair.status == "CLEARED" and _added(repair, region)[0] < limit:
+                found.append((region, repair))
         found = found or [(region, Repair("NOT_CLEARED", region.clashing, reasons=("NEEDS_MORE_BENDS",)))]
     elif limit > FEW_BENDS:
         found += [(choice, _rebuild((choice, *rest))) for choice in (region, *region.shifted) if choice is region or len(choice.ends) == 2]
@@ -1087,10 +1091,10 @@ def repair_network(
     sizes = list(zip(policy.windows_m, policy.margins_m))
     few = [(*sizes[0], replace(policy, few_bends_only=True))] if network.sizes else []  # a smaller clearance is better than two more bends
     searches = [(hold, *size, policy.clearances_m) for hold in dict.fromkeys((network.last, frozenset())) for size in (*few, *((*size, policy) for size in sizes))]
-    again = [(*search[:-1], policy.clearances_m if search[3].few_bends_only else policy.clearances_m[-1:]) for search in searches if not search[0] or search[1] == sizes[0][0]]
     for window, margin, step, nodes in policy.last_searches:
         last = replace(policy, grid_step_m=step, maximum_nodes=nodes, steps_per_reach=max(1.5, step / 0.01) if step > policy.grid_step_m else 1.5)
         searches.append((frozenset(), window, margin, last, policy.clearances_m[-1:]))
+    again = [(*search[:-1], policy.clearances_m if search[1] == sizes[0][0] else policy.clearances_m[-1:]) for search in searches if not search[0] or search[1] == sizes[0][0]]
     pool = Pool(jobs) if jobs > 1 else None
     try:
         progress = _Progress(graph, obstacles, seeds, policy, pool, report)

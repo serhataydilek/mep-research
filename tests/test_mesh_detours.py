@@ -73,11 +73,11 @@ class FittingCase(unittest.TestCase):
 
     sizes = FittingSizes(elbows={R: (0.12, 0.065), 0.03: (0.08, 0.04)}, tees={(R, R): (0.15, 0.15), (R, 0.03): (0.13, 0.12)}, reducers={(0.03, R): 0.1})
 
-    def solve(self, network: PipeNetwork, others: list[MeshObstacle], hits: dict, sizes: FittingSizes | None = None, **options):
+    def solve(self, network: PipeNetwork, others: list[MeshObstacle], hits: dict, report=None, sizes: FittingSizes | None = None, **options):
         parts = [*network.segments, *network.fittings, *network.inline, *(name for item in network.inline.values() for name in item.members)]
         network = replace(network, sizes={name: sizes or self.sizes for name in parts})
         valves = [MeshObstacle(name, item.triangles) for name, item in network.inline.items()]
-        return repair_network(network, [*bodies(network), *valves, *others], hits, RepairPolicy(**options), jobs=1)
+        return repair_network(network, [*bodies(network), *valves, *others], hits, RepairPolicy(**options), jobs=1, report=report)
 
     def check(self, repair, others) -> None:
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
@@ -107,6 +107,21 @@ class FittingRouteTests(FittingCase):
         for elbow in (item for item in repair.fittings if item.kind == "elbow" and item.radius_m == R):
             self.assertGreaterEqual(np.linalg.norm(np.subtract(elbow.centre, tee.centre)), 0.25 - 1e-6)
 
+    def test_few_bends_pass_may_use_as_many_bends_as_the_pipe_already_has(self) -> None:
+        """The pipe goes up and down again through a wall.  Going round the wall takes four bends too, more than a simple route has."""
+        points = [(0, 0, 0), (4.4, 0, 0), (4.4, 0, 1), (5.6, 0, 1), (5.6, 0, 0), (10, 0, 0)]
+        ends = [(np.array(one, float), np.array(two, float)) for one, two in zip(points, points[1:])]
+        pipes = {}
+        for n, (one, two) in enumerate(ends):
+            along = (two - one) / np.linalg.norm(two - one) * 0.05
+            pipes[f"p{n}"] = (tuple(one + along * (n > 0)), tuple(two - along * (n < 4)), R)
+        network = PipeNetwork(pipes, {f"e{n}": points[n] for n in range(1, 5)}, tuple(pair for n in range(1, 5) for pair in ((f"p{n - 1}", f"e{n}"), (f"e{n}", f"p{n}"))))
+        wall, said = MeshObstacle("wall", box_mesh((4.9, -0.4, -3), (5.1, 3, 3))), []
+        repair, = self.solve(network, [wall], {"p2": ["wall"]}, said.append)
+        self.check(repair, [wall])
+        self.assertEqual(sum(item.kind == "elbow" for item in repair.fittings), 4)
+        self.assertIn("few bends", said[-1])
+
     def test_thinner_end_gets_a_reducer(self) -> None:
         network = PipeNetwork({"a": ((0, 0, 0), (4.95, 0, 0), R), "b": ((5.05, 0, 0), (10, 0, 0), 0.03)}, {"r": (5, 0, 0)}, (("a", "r"), ("r", "b")))
         repair, = self.solve(network, [beam()], {"r": ["beam"], "a": ["beam"], "b": ["beam"]})
@@ -115,7 +130,7 @@ class FittingRouteTests(FittingCase):
 
     def test_route_moves_away_when_only_the_elbow_is_too_close(self) -> None:
         wide = replace(self.sizes, elbows={R: (0.12, 0.11)})
-        repair, = self.solve(straight(), [beam()], {"p": ["beam"]}, wide)
+        repair, = self.solve(straight(), [beam()], {"p": ["beam"]}, sizes=wide)
         self.check(repair, [beam()])
         self.assertLessEqual(repair.minimum_gap_m, min(mesh_gap(item.triangles, beam().triangles, 0.5) for item in repair.fittings) + 1e-9)
 
@@ -620,6 +635,15 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
         self.assertGreaterEqual(repair.minimum_gap_m, 0.007)
         self.assertEqual(len(mesh_contacts(all_tubes(repair), slab.triangles)), 0)
+
+    def test_coarse_search_also_helps_beside_another_repair(self) -> None:
+        """With the wide window the pipe is cut by the repair at the far beam; that says nothing about the narrow one."""
+        network = PipeNetwork({"p": ((0, 0, 0), (12, 0, 0), 0.006)}, {}, ())
+        slab, far = MeshObstacle("slab", box_mesh((4.4, -1.2, -1.2), (5.6, 1.2, 1.2))), beam("far", 7.6)
+        with patch.object(_Progress, "solve_with_neighbours"):  # it would find the way as well, with much more work
+            repairs = self.solve(network, [slab, far], {"p": ["slab", "far"]}, windows_m=(0.4, 2.5), margins_m=(1.4, 1.4), clearances_m=(0.01,), maximum_nodes=60_000,
+                                 last_searches=((1.0, 1.5, 0.1, 60_000),))
+        self.assertEqual([(item.status, item.reasons) for item in repairs], [("CLEARED", ())] * 2)
 
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:
         near, far = beam("near", 2.5), beam("far", 7.5)
