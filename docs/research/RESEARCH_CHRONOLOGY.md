@@ -187,7 +187,8 @@ evidence demonstrates that the earlier interpretation must not be used.
 
 - **Identifier:** MDC13-REPAIR.
 - **Result (recounted 2026-12-28, first 91 of 126 and 233 to 72):** 89 of 140 places repaired;
-  clashes in scope fall from 281 to 99; no new pipe
+  clashes in scope fall from 281 to 99. With movable valves (stage 2, 2026-12-28): 103 of 112 places,
+  287 to 28 clashes, 8 valves moved, 3 places with a design fault. No new pipe
   cuts into a part it is not joined to.
 - **Limits:** waste, storm and duct clashes are out of scope; vents are not checked for fall.
 - **Evidence:** [`../PHASE_13_CLINIC_CLASH_REPAIR.md`](../PHASE_13_CLINIC_CLASH_REPAIR.md),

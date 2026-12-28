@@ -425,6 +425,10 @@ class ReviewTests(BuildingTestCase):
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after", "equipment_connections")], [1, 0, 0, 1])
 
+    def test_published_pipes_have_no_piece_without_length(self) -> None:
+        points = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.000003, 0.0), (1.0, 2.0, 0.0), (1.0, 2.000003, 0.0)]
+        self.assertEqual(building_repair._rounded(points), [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 2.0, 0.0]])
+
     def test_place_with_a_new_clash_is_not_called_repaired(self) -> None:
         """If the search were wrong, the final measurement must not let it pass."""
         self.building()
@@ -729,7 +733,7 @@ class PublishedResultTests(unittest.TestCase):
 
     def test_clinic_result_is_the_documented_one(self) -> None:
         summary = self.payloads["medical_dental"]["summary"]
-        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [281, 99, 89, 140])
+        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 28, 103, 112])
 
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")

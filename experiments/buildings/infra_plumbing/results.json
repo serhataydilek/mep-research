@@ -86,6 +86,7 @@
   "places_partly_repaired": 0,
   "places_repaired": 0,
   "places_with_design_fault": 0,
+  "repairs_withdrawn": 0,
   "valves_moved": 0
  }
 }

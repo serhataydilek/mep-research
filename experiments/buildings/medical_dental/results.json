@@ -1766,11 +1766,6 @@
       ],
       [
        -4.86593,
-       15.13265,
-       4.159
-      ],
-      [
-       -4.86593,
        14.97788,
        4.159
       ]
@@ -14338,42 +14333,19 @@
   },
   {
    "blocked_by": [
-    "3eI1mbah1DKxvkhQWIGlDu",
     "3yX498NoH6cAogvPd4Mk$Y"
    ],
    "clashing_ids": [
-    "1go9Gb0ZH1owrkoDHLvYqD",
-    "1go9Gb0ZH1owrkoDHLvYqu",
     "1go9Gb0ZH1owrkoDHLvYqv"
    ],
    "clearance_m": null,
-   "design_fault": "FIXED_END_IN_ENERGYCONVERSIONDEVICE",
-   "explanation": "The pipe is fixed inside heating or cooling equipment, so no route can clear it. The design has to change.",
+   "design_fault": null,
+   "explanation": "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab.",
    "kept_pipes": [],
    "minimum_gap_m": null,
    "moved_parts": [],
    "new_pipes": [],
    "original_clashes": [
-    {
-     "class": "IfcEnergyConversionDevice",
-     "element_id": "3eI1mbah1DKxvkhQWIGlDu",
-     "part_id": "1go9Gb0ZH1owrkoDHLvYqD",
-     "position_m": [
-      -42.792,
-      31.388,
-      4.57
-     ]
-    },
-    {
-     "class": "IfcEnergyConversionDevice",
-     "element_id": "3eI1mbah1DKxvkhQWIGlDu",
-     "part_id": "1go9Gb0ZH1owrkoDHLvYqu",
-     "position_m": [
-      -42.792,
-      31.243,
-      4.616
-     ]
-    },
     {
      "class": "IfcEnergyConversionDevice",
      "element_id": "3eI1mbah1DKxvkhQWIGlDu",
@@ -14409,7 +14381,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "The clash lies next to another repair or to a part that stays.",
+   "explanation": "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.",
    "kept_pipes": [],
    "minimum_gap_m": null,
    "moved_parts": [],
@@ -14489,7 +14461,7 @@
    "penetrations": [],
    "place_id": 108,
    "reasons": [
-    "FIXED_PART_AT_CLASH"
+    "BESIDE_ANOTHER_REPAIR"
    ],
    "removed_ids": [],
    "services": [
@@ -14621,7 +14593,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "The clash lies next to another repair or to a part that stays.",
+   "explanation": "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.",
    "kept_pipes": [],
    "minimum_gap_m": null,
    "moved_parts": [],
@@ -14661,7 +14633,7 @@
    "penetrations": [],
    "place_id": 111,
    "reasons": [
-    "FIXED_PART_AT_CLASH"
+    "BESIDE_ANOTHER_REPAIR"
    ],
    "removed_ids": [],
    "services": [
@@ -14706,22 +14678,23 @@
  },
  "schema_version": 2,
  "summary": {
-  "clashes_after": 30,
-  "clashes_before": 289,
+  "clashes_after": 28,
+  "clashes_before": 287,
   "clashes_of_unknown_service": 4,
   "clashes_out_of_scope": 923,
   "clashes_out_of_scope_by_service": {
    "air": 728,
    "drain": 195
   },
-  "equipment_connections": 8,
+  "equipment_connections": 10,
   "movable_parts": 4406,
   "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 112,
   "places_partly_repaired": 0,
   "places_repaired": 103,
-  "places_with_design_fault": 4,
+  "places_with_design_fault": 3,
+  "repairs_withdrawn": 0,
   "valves_moved": 8
  }
 }

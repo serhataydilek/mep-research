@@ -748,7 +748,9 @@ def group_places(repairs: Sequence[Repair], clashes: Mapping[Pair, Sequence[floa
 
 
 def _rounded(points: Any) -> list[list[float]]:
-    return [[round(float(v), 5) for v in point] for point in points]
+    """Points to 0.01 mm.  Neighbours that then fall together are listed once."""
+    rounded = [[round(float(v), 5) for v in point] for point in points]
+    return [point for n, point in enumerate(rounded) if n == 0 or point != rounded[n - 1]]
 
 
 def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found: Clashes, hard: Mapping[str, Mapping[str, Element]]) -> dict[str, Any]:

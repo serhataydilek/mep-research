@@ -391,7 +391,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "The clash lies next to another repair or to a part that stays.",
+   "explanation": "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.",
    "kept_pipes": [],
    "minimum_gap_m": null,
    "moved_parts": [],
@@ -431,7 +431,76 @@
    "penetrations": [],
    "place_id": 3,
    "reasons": [
-    "FIXED_PART_AT_CLASH"
+    "BESIDE_ANOTHER_REPAIR"
+   ],
+   "removed_ids": [],
+   "services": [
+    "Mechanical Pipe"
+   ],
+   "status": "NOT_CLEARED"
+  },
+  {
+   "blocked_by": [
+    "1jQu9wkdr0iwNuem13Fl5i"
+   ],
+   "clashing_ids": [
+    "0Rt1BXEtP6E8c0r6LHZfiy",
+    "0WKnW3$Uz7jwk4ZUy10L6u",
+    "0uq3rG9sb5iPszypOTBXZb"
+   ],
+   "clearance_m": null,
+   "design_fault": null,
+   "explanation": "The only repair found made a new clash beside heating or cooling equipment, so it was withdrawn.",
+   "kept_pipes": [],
+   "minimum_gap_m": null,
+   "moved_parts": [],
+   "new_pipes": [],
+   "original_clashes": [
+    {
+     "class": "IfcEnergyConversionDevice",
+     "element_id": "1jQu9wkdr0iwNuem13Fl5i",
+     "part_id": "0Rt1BXEtP6E8c0r6LHZfiy",
+     "position_m": [
+      3.733,
+      -10.258,
+      3.332
+     ]
+    },
+    {
+     "class": "IfcEnergyConversionDevice",
+     "element_id": "1jQu9wkdr0iwNuem13Fl5i",
+     "part_id": "0WKnW3$Uz7jwk4ZUy10L6u",
+     "position_m": [
+      3.751,
+      -10.248,
+      3.322
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "2h405XijT83A$BX7w5kiAr",
+     "part_id": "0uq3rG9sb5iPszypOTBXZb",
+     "position_m": [
+      4.048,
+      -10.261,
+      0.6
+     ]
+    },
+    {
+     "class": "IfcFlowSegment",
+     "element_id": "3vbdROJTj6exgKEqnbQlxl",
+     "part_id": "0uq3rG9sb5iPszypOTBXZb",
+     "position_m": [
+      4.048,
+      -10.254,
+      -0.583
+     ]
+    }
+   ],
+   "penetrations": [],
+   "place_id": 4,
+   "reasons": [
+    "NEW_CLASH"
    ],
    "removed_ids": [],
    "services": [
@@ -497,7 +566,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 4,
+   "place_id": 5,
    "reasons": [
     "BRANCH_END_BLOCKED"
    ],
@@ -543,7 +612,7 @@
     }
    ],
    "penetrations": [],
-   "place_id": 5,
+   "place_id": 6,
    "reasons": [
     "BRANCH_SEARCH_LIMIT"
    ],
@@ -552,166 +621,6 @@
     "Mechanical Pipe"
    ],
    "status": "NOT_CLEARED"
-  },
-  {
-   "blocked_by": [
-    "1jQu9wkdr0iwNuem13Fl5i"
-   ],
-   "clashing_ids": [
-    "0Rt1BXEtP6E8c0r6LHZfiy",
-    "0WKnW3$Uz7jwk4ZUy10L6u",
-    "0uq3rG9sb5iPszypOTBXZb"
-   ],
-   "clearance_m": 0.01,
-   "design_fault": null,
-   "explanation": "The final check found a new clash beside heating or cooling equipment.",
-   "kept_pipes": [
-    {
-     "points_m": [
-      [
-       -0.07246,
-       -10.24827,
-       -0.6575
-      ],
-      [
-       3.02705,
-       -10.24827,
-       -0.6575
-      ]
-     ],
-     "radius_m": 0.0167
-    }
-   ],
-   "minimum_gap_m": 0.00801,
-   "moved_parts": [],
-   "new_pipes": [
-    {
-     "points_m": [
-      [
-       3.71254,
-       -10.30172,
-       3.3222
-      ],
-      [
-       3.71254,
-       -10.24832,
-       3.3222
-      ],
-      [
-       3.26105,
-       -10.24832,
-       3.3222
-      ],
-      [
-       3.26105,
-       -10.53958,
-       3.3222
-      ],
-      [
-       3.26105,
-       -10.53958,
-       -0.6575
-      ],
-      [
-       3.26105,
-       -10.24827,
-       -0.6575
-      ],
-      [
-       3.02705,
-       -10.24827,
-       -0.6575
-      ]
-     ],
-     "radius_m": 0.0167
-    }
-   ],
-   "original_clashes": [
-    {
-     "class": "IfcEnergyConversionDevice",
-     "element_id": "1jQu9wkdr0iwNuem13Fl5i",
-     "part_id": "0Rt1BXEtP6E8c0r6LHZfiy",
-     "position_m": [
-      3.733,
-      -10.258,
-      3.332
-     ]
-    },
-    {
-     "class": "IfcEnergyConversionDevice",
-     "element_id": "1jQu9wkdr0iwNuem13Fl5i",
-     "part_id": "0WKnW3$Uz7jwk4ZUy10L6u",
-     "position_m": [
-      3.751,
-      -10.248,
-      3.322
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "2h405XijT83A$BX7w5kiAr",
-     "part_id": "0uq3rG9sb5iPszypOTBXZb",
-     "position_m": [
-      4.048,
-      -10.261,
-      0.6
-     ]
-    },
-    {
-     "class": "IfcFlowSegment",
-     "element_id": "3vbdROJTj6exgKEqnbQlxl",
-     "part_id": "0uq3rG9sb5iPszypOTBXZb",
-     "position_m": [
-      4.048,
-      -10.254,
-      -0.583
-     ]
-    }
-   ],
-   "penetrations": [
-    {
-     "class": "IfcSlab",
-     "element_id": "2O2Fr$t4X7Zf8NOew3FKcz",
-     "length_m": 0.12
-    },
-    {
-     "class": "IfcSlab",
-     "element_id": "1hOSvn6df7F8_7GcBWlRqU",
-     "length_m": 0.3
-    },
-    {
-     "class": "IfcSlab",
-     "element_id": "2OBrcmyk58NupXoVOHUt2f",
-     "length_m": 0.01
-    },
-    {
-     "class": "IfcSlab",
-     "element_id": "2OBrcmyk58NupXoVOHUtoa",
-     "length_m": 0.01
-    },
-    {
-     "class": "IfcCovering",
-     "element_id": "3bXiCStxP6Fgxdej$yc50n",
-     "length_m": 0.05
-    }
-   ],
-   "place_id": 6,
-   "reasons": [
-    "NEW_CLASH"
-   ],
-   "removed_ids": [
-    "0Rt1BXEtP6E8c0r6LHZfej",
-    "0Rt1BXEtP6E8c0r6LHZfiy",
-    "0Rt1BXEtP6E8c0r6LHZfjo",
-    "0WKnW3$Uz7jwk4ZUy10L6u",
-    "0uq3rG9sb5iPszypOTBXZb",
-    "1nXoYPr3b2CPbRTACmN7Zo",
-    "2qfLXG3Hb148syasj_6_yc"
-   ],
-   "services": [
-    "Mechanical Pipe"
-   ],
-   "status": "PARTLY_CLEARED"
   }
  ],
  "policy": {
@@ -746,7 +655,7 @@
  },
  "schema_version": 2,
  "summary": {
-  "clashes_after": 13,
+  "clashes_after": 17,
   "clashes_before": 19,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 9,
@@ -755,12 +664,13 @@
   },
   "equipment_connections": 7,
   "movable_parts": 613,
-  "new_pipe_clashes": 1,
+  "new_pipe_clashes": 0,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 7,
-  "places_partly_repaired": 1,
+  "places_partly_repaired": 0,
   "places_repaired": 2,
   "places_with_design_fault": 0,
+  "repairs_withdrawn": 1,
   "valves_moved": 0
  }
 }
