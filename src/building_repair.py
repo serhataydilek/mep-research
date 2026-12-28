@@ -34,9 +34,9 @@ import numpy as np
 
 from .ifc_network import (
     Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, port_links, read_straight, service_words, settle_directions,
-    uncertain_joints,
+    is_valve, uncertain_joints,
 )
-from .mesh_detours import PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
+from .mesh_detours import InlinePart, PipeNetwork, Repair, RepairPolicy, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, inside_mesh, surface_distance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,6 +151,8 @@ def _meshes(model: Any, digest: str, cache: Path | None) -> dict[str, Element]:
 
 def _service_class(element: Any) -> str:
     """IFC4 has many classes for pipes, valves and so on; the class they share with IFC2X3 is used."""
+    if element.is_a("IfcValve") and getattr(element, "PredefinedType", None) in ("FAUCET", "FLUSHING", "DRAWOFFCOCK"):
+        return "IfcFlowTerminal"  # it belongs to a fixture and stays there
     return next(name for name in SERVICE_CLASSES if element.is_a(name))
 
 
@@ -414,31 +416,80 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
 # Checking
 
 
-def movable_network(
-    kinds: Mapping[str, tuple[str, str]], links: Sequence[Pair], axes: Mapping[str, Any], centres: Mapping[str, Any], services: Sequence[str],
-) -> tuple[PipeNetwork, set[str]]:
-    """Pipes of the chosen services and the fittings between them.
-
-    ``kinds`` gives the IFC class and service of each part.  Also returns the parts of these
-    services that must stay: fittings that sit directly on a fixture or valve, end caps, and
-    pipes without an exact axis.
-    """
+def _neighbours(links: Iterable[Pair]) -> dict[str, set[str]]:
     joined: dict[str, set[str]] = defaultdict(set)
     for one, two in links:
         joined[one].add(two)
         joined[two].add(one)
+    return joined
+
+
+def inline_parts(
+    kinds: Mapping[str, tuple[str, str]], names: Mapping[str, str], links: Iterable[Pair], axes: Mapping[str, Any], meshes: Mapping[str, np.ndarray],
+) -> dict[str, InlinePart]:
+    """Valves that can move along with their pipe, each with the reducers on its two sides.
+
+    Both pipes must have the same radius and lie on one line with the valve.
+    """
+    joined, result = _neighbours(links), {}
+    for valve, (kind, _) in kinds.items():
+        if kind != "IfcFlowController" or valve not in meshes or len(joined[valve]) != 2 or not is_valve(names.get(valve, "")):
+            continue
+        members, tips = [valve], []
+        for part in sorted(joined[valve]):
+            if kinds[part][0] == "IfcFlowFitting" and part in meshes and len(joined[part]) == 2:
+                members.append(part)
+                part, = joined[part] - {valve}
+            if part in axes:
+                middle = (meshes[valve].min(axis=(0, 1)) + meshes[valve].max(axis=(0, 1))) / 2
+                near, far = sorted((np.asarray(point, float) for point in axes[part][:2]), key=lambda point: float(np.linalg.norm(point - middle)))
+                tips.append((near, (far - near) / np.linalg.norm(far - near), axes[part][2]))
+        if len(tips) != 2:
+            continue
+        (start, back, radius), (end, onward, other) = tips
+        length = float((end - start) @ onward)
+        straight = back @ onward < -0.9999 and length > 0.01 and np.linalg.norm(end - start - length * onward) < 0.002
+        if straight and abs(radius - other) < 0.001:
+            result[valve] = InlinePart(tuple(map(float, start)), tuple(map(float, end)), radius, np.concatenate([meshes[name] for name in members]), tuple(members))
+    return result
+
+
+def movable_network(
+    kinds: Mapping[str, tuple[str, str]], links: Sequence[Pair], axes: Mapping[str, Any], centres: Mapping[str, Any], services: Sequence[str],
+    inline: Mapping[str, InlinePart] = {},
+) -> tuple[PipeNetwork, set[str]]:
+    """Pipes of the chosen services, the fittings between them and the valves in ``inline``.
+
+    ``kinds`` gives the IFC class and service of each part.  Also returns the parts of these
+    services that must stay: fittings that sit directly on a fixture, end caps, and pipes
+    without an exact axis.
+    """
+    joined = _neighbours(links)
     in_service = {name for name, (kind, service) in kinds.items() if kind == "IfcFlowSegment" and service in services}
     segments = {name for name in in_service if name in axes}
-    movable = segments | {name for name, (kind, _) in kinds.items() if kind == "IfcFlowFitting" and len(joined[name]) > 1 and name in centres}
-    while loose := {name for name in movable - segments if joined[name] - movable}:
-        movable -= loose
+    fittings = {name for name, (kind, _) in kinds.items() if kind == "IfcFlowFitting" and len(joined[name]) > 1 and name in centres}
+
+    def settle(chosen: set[str]) -> set[str]:
+        while loose := {name for name in chosen - segments if joined[name] - chosen}:
+            chosen = chosen - loose
+        return chosen
+
+    inline = {name: item for name, item in inline.items() if len({other for part in item.members for other in joined[part]} & segments) == 2}
+    bodies = {part for item in inline.values() for part in item.members}
+    movable = settle(segments | fittings | bodies)
+    inline = {name: item for name, item in inline.items() if set(item.members) <= movable}
+    bodies = {part for item in inline.values() for part in item.members}
     network = PipeNetwork(
-        {name: axes[name] for name in sorted(segments)}, {name: tuple(centres[name]) for name in sorted(movable - segments)},
-        tuple(pair for pair in links if pair[0] in movable or pair[1] in movable),
+        {name: axes[name] for name in sorted(segments)}, {name: tuple(centres[name]) for name in sorted(movable - segments - bodies)},
+        tuple(pair for pair in links if pair[0] in movable or pair[1] in movable), inline, frozenset(movable - settle(segments | fittings)),
     )
     near = {name for name, (kind, _) in kinds.items() if kind == "IfcFlowFitting" and joined[name] & in_service
             and not any(kinds[other][0] == "IfcFlowSegment" and other not in in_service for other in joined[name])}
     return network, (in_service | near) - movable
+
+
+def _movable(network: PipeNetwork) -> set[str]:
+    return {*network.segments, *network.fittings, *(part for item in network.inline.values() for part in item.members)}
 
 
 def _within(points: np.ndarray, mesh: np.ndarray, piece: Straight | None) -> np.ndarray:
@@ -524,8 +575,10 @@ def find_clashes(report: Report) -> Clashes:
     kinds = {name: (item[0], item[1]) for name, item in report.services.items()}
     unsure = {end for link in report.uncertain for end in (link.first, link.second)}
     certain = lambda parts: {name: item for name, item in parts.items() if name not in unsure}
-    network, stuck = movable_network(kinds, [(link.first, link.second) for link in report.links], certain(axes), certain(centres), report.settings.movable_kinds)
-    movable = set(network.segments) | set(network.fittings)
+    links = [(link.first, link.second) for link in report.links]
+    valves = inline_parts(kinds, {name: item[1] for name, item in report.elements.items()}, links, certain(axes), certain({name: report.elements[name][2] for name in centres}))
+    network, stuck = movable_network(kinds, links, certain(axes), certain(centres), report.settings.movable_kinds, valves)
+    movable = _movable(network)
     unknown = {name for name, (kind, service) in kinds.items() if kind == "IfcFlowSegment" and service == "unknown"}
     by_file: dict[str, list[str]] = defaultdict(list)
     for name in sorted(movable | stuck | unknown):
@@ -625,7 +678,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         raise ValueError("; ".join(item.text for item in report.findings if item.level == "stop"))
     settings, elements, found = report.settings, report.elements, find_clashes(report)
     original, links = found.clashes, [(link.first, link.second) for link in report.links]
-    movable = set(found.network.segments) | set(found.network.fittings)
+    movable = _movable(found.network)
     clashes: dict[str, list[str]] = defaultdict(list)
     for piece, name in original:
         clashes[piece].append(name)

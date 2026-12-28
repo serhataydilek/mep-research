@@ -31,6 +31,8 @@ SERVICE_WORDS = Path(__file__).resolve().parents[1] / "config" / "service_words.
 FLAT_M = 0.001  # an end face may be uneven by this much
 PORT_M = 0.005  # a port may lie this far from the end it belongs to
 SAME_SIZE = 0.02
+VALVE_WORDS = ("valve", "ventil", "kugelhahn", "absperrhahn", "schlagklappe", "absperrklappe", "vanne", "vana")
+NOT_A_VALVE = ("faucet", "wasserhahn", "damper", "ventilat")
 NOT_STRAIGHT, NO_SHAPE, OTHER_OUTLINE = "NOT_STRAIGHT", "NO_SHAPE", "OUTLINE_NOT_ROUND_OR_RECTANGULAR"
 
 
@@ -384,6 +386,12 @@ def settle_directions(straights: Mapping[str, Straight], meshes: Mapping[str, np
 
 def service_words(path: Path = SERVICE_WORDS) -> dict[str, list[str]]:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def is_valve(name: str) -> bool:
+    """Whether a flow controller sits in the pipe like a valve.  Faucets, dampers and meters do not count."""
+    lowered = name.lower()
+    return any(word in lowered for word in VALVE_WORDS) and not any(word in lowered for word in NOT_A_VALVE)
 
 
 def _tokens(text: str) -> tuple[str, ...]:

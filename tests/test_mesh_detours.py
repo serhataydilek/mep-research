@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from src.mesh_detours import PipeNetwork, RepairPolicy, box_mesh, mesh_contacts, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, box_mesh, mesh_contacts, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, surface_distance
 
 R = 0.05
@@ -38,6 +38,34 @@ class GeometryTests(unittest.TestCase):
     def test_tube_contains_the_round_pipe_it_stands_for(self) -> None:
         tube = tube_mesh([(0, 0, 0), (1, 0, 0), (1, 1, 0)], R)
         self.assertGreaterEqual(surface_distance(np.array([(0.5, 0, 0), (1, 0.5, 0)]), tube, 1.0).min(), R - 1e-9)
+
+
+def valve_line(low: float = 4.0, high: float = 4.2, *, last: bool = False) -> PipeNetwork:
+    """A pipe along X with a valve between ``low`` and ``high``."""
+    body = InlinePart((low, 0, 0), (high, 0, 0), R, box_mesh((low, -0.1, -0.1), (high, 0.1, 0.1)), ("valve", "reducer"))
+    return PipeNetwork({"a": ((0, 0, 0), (low, 0, 0), R), "b": ((high, 0, 0), (10, 0, 0), R)}, {}, (("a", "reducer"), ("reducer", "valve"), ("valve", "b")),
+                       inline={"valve": body}, last=frozenset({"valve", "reducer"}) if last else frozenset())
+
+
+class RegionTests(unittest.TestCase):
+    def region(self, hold: frozenset[str]):
+        graph = _Graph(valve_line())
+        node = min(range(*graph.span["b"]), key=lambda n: abs(graph.position[n][0] - 4.5))
+        region, = _regions(graph, {"b": [node]}, [], 0.4, 0.01, set(), hold)
+        return region
+
+    def test_region_walks_through_a_valve_but_does_not_cut_it(self) -> None:
+        region = self.region(frozenset())
+        self.assertEqual(region.removed, {"a", "b", "valve", "reducer"})
+        self.assertEqual(region.fixed, frozenset())
+        first, second = sorted(end.port.position[0] for end in region.ends)
+        self.assertLess(first, 4.0)
+        self.assertGreater(second, 4.9)
+
+    def test_region_ends_at_a_valve_that_is_held(self) -> None:
+        region = self.region(frozenset({"valve", "reducer"}))
+        self.assertEqual((region.removed, region.fixed), ({"b"}, {"valve", "reducer"}))
+        self.assertAlmostEqual(min(end.port.position[0] for end in region.ends), 4.2)
 
 
 class RepairTests(unittest.TestCase):

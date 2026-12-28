@@ -1,8 +1,9 @@
 """Repair clashing parts of a pipe network, tees included.
 
 The network is walked outward from every clash until each branch reaches a place where the
-pipe can be cut: far enough away, on a straight piece, with free space around it.  Valves and
-equipment are never moved; the walk stops there.  Everything between the cuts is removed and
+pipe can be cut: far enough away, on a straight piece, with free space around it.  Equipment is
+never moved; the walk stops there.  Valves move with their pipe, but only where leaving them in
+place did not help.  Everything between the cuts is removed and
 rebuilt as a small tree: the two largest ends are joined first, the others branch off it.
 
 Repairs are searched in parallel and accepted one after another, so a repair that conflicts
@@ -11,7 +12,7 @@ with an accepted one is searched again around it.  What cannot be repaired stays
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from heapq import heapify, heappop, heappush
 from math import sqrt
 from multiprocessing import Pool
@@ -27,12 +28,25 @@ PipeLine = tuple[tuple[Point, ...], float]  # centreline and radius
 
 
 @dataclass(frozen=True)
+class InlinePart:
+    """A valve with the reducers on both sides: one rigid body between the ends of two pipes."""
+
+    start: Point
+    end: Point
+    radius_m: float  # of the pipes, not of the body
+    triangles: np.ndarray
+    members: tuple[str, ...]  # the valve and its reducers
+
+
+@dataclass(frozen=True)
 class PipeNetwork:
     """Movable parts only.  A link to any other id ends at something that must stay in place."""
 
     segments: Mapping[str, tuple[Point, Point, float]]
     fittings: Mapping[str, Point]
     links: tuple[tuple[str, str], ...]
+    inline: Mapping[str, InlinePart] = field(default_factory=dict)
+    last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
 
 
 @dataclass(frozen=True)
@@ -77,6 +91,7 @@ class _Region:
     fixed: frozenset[str]
     ends: tuple[_End, ...]
     nodes: frozenset[int]
+    inline: tuple[str, ...] = ()
 
 
 def box_mesh(low: Sequence[float], high: Sequence[float]) -> np.ndarray:
@@ -180,6 +195,13 @@ class _Graph:
         for name, point in network.fittings.items():
             self.span[name] = len(self.owner), len(self.owner)
             self._node(name, np.asarray(point, float), 0.0)
+        self.members = {name: item.members for name, item in network.inline.items()}
+        for name, item in network.inline.items():
+            first = len(self.owner)
+            for point in (item.start, item.end):
+                self._node(name, np.asarray(point, float), 0.0)
+            self._edge(first, first + 1, float(np.linalg.norm(np.subtract(item.end, item.start))))
+            self.span |= {member: (first, first + 1) for member in item.members}
         fixed_links = []
         for one, two in network.links:
             if one not in self.span:
@@ -187,6 +209,8 @@ class _Graph:
             if one not in self.span:
                 continue
             if two in self.span:
+                if self.owner[self.span[one][0]] == self.owner[self.span[two][0]]:
+                    continue  # inside a valve body
                 pairs = [(float(np.linalg.norm(self.position[i] - self.position[j])), i, j) for i in set(self.span[one]) for j in set(self.span[two])]
                 distance, i, j = min(pairs)
                 self._edge(i, j, distance)
@@ -218,7 +242,7 @@ def _nodes_near(graph: _Graph, name: str, targets: Sequence[MeshObstacle]) -> li
     first, last = graph.span[name]
     nodes = np.arange(first, last + 1)
     if name not in graph.network.segments:
-        return [first]
+        return sorted({first, last})
     points, limit = np.array([graph.position[n] for n in nodes]), graph.network.segments[name][2] / np.cos(np.pi / TUBE_SIDES) + 0.03
     found, closest = np.zeros(len(nodes), dtype=bool), (np.inf, 0)
     for item in targets:
@@ -228,8 +252,12 @@ def _nodes_near(graph: _Graph, name: str, targets: Sequence[MeshObstacle]) -> li
     return nodes[found].tolist() if found.any() else [int(nodes[closest[1]])]
 
 
-def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Sequence[MeshObstacle], window: float, clearance: float, taken: set[int]) -> list[_Region]:
-    """Walk outward from the clashes and return the separate parts to rebuild."""
+def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Sequence[MeshObstacle], window: float, clearance: float, taken: set[int],
+             hold: frozenset[str] = frozenset()) -> list[_Region]:
+    """Walk outward from the clashes and return the separate parts to rebuild.
+
+    Parts in ``hold`` are treated as fixed.
+    """
     segments = graph.network.segments
     free: dict[str, np.ndarray] = {}
     low, high = _boxes(obstacles)
@@ -251,6 +279,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
     queue = [(0.0, node) for node in distance]
     heapify(queue)
     cuts, done = [], set()
+    fixed_at = {node: set(names) for node, names in graph.fixed.items()}
     while queue:
         walked, node = heappop(queue)
         if node in done:
@@ -270,6 +299,9 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             cuts.append((node, 0))
             continue
         for following, length in graph.neighbours[node]:
+            if graph.owner[following] in hold:
+                fixed_at.setdefault(node, set()).update(graph.members.get(graph.owner[following], (graph.owner[following],)))
+                continue
             if following not in done and walked + length < distance.get(following, np.inf):
                 distance[following], came[following] = walked + length, node
                 heappush(queue, (walked + length, following))
@@ -296,8 +328,8 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis))), segments[name][2], kept))
             elif node in cut_at:
                 possible = False
-            elif node in graph.fixed:
-                fixed |= graph.fixed[node]
+            elif node in fixed_at:
+                fixed |= fixed_at[node]
                 inner = [other for other, _ in graph.neighbours[node] if graph.owner[other] == name]
                 if name not in segments or not inner:
                     possible = False
@@ -306,8 +338,10 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 ends.append(_End(Port(tuple(map(float, graph.position[node])), tuple(map(float, axis / np.linalg.norm(axis)))), segments[name][2], ()))
         clashing = frozenset(name for name, nodes in seeds.items() if group & set(nodes))
         if clashing:
-            removed = frozenset(graph.owner[node] for node in group)
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group)))
+            owners = {graph.owner[node] for node in group}
+            removed = frozenset(member for name in owners for member in graph.members.get(name, (name,)))
+            inline = tuple(sorted(owners & set(graph.members)))
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), inline))
     return result
 
 
@@ -371,6 +405,8 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
         return failed("FIXED_PART_AT_CLASH")
     if len(region.ends) == 1:
         return failed("SINGLE_END")
+    if region.inline:
+        return failed("NO_ROOM_FOR_VALVE")
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
     around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
@@ -419,14 +455,15 @@ def repair_network(
     spots = lambda region, seeds: tuple(tuple(map(float, graph.position[node])) for name in sorted(region.clashing) for node in seeds[name] if node in region.nodes)
     pool = Pool(jobs) if jobs > 1 else None
     try:
-        for window, margin in zip(policy.windows_m, policy.margins_m):
+        searches = [(hold, *size) for hold in dict.fromkeys((network.last, frozenset())) for size in zip(policy.windows_m, policy.margins_m)]
+        for hold, window, margin in searches:
             for clearance in policy.clearances_m:
                 skip: set[str] = set()
                 for _ in range(policy.rounds):
-                    seeds = {name: nodes for name, nodes in open_seeds.items() if name not in skip}
+                    seeds = {name: nodes for name, nodes in open_seeds.items() if name not in skip and name not in hold}
                     if not seeds:
                         break
-                    regions = _regions(graph, seeds, obstacles, window, clearance, taken)
+                    regions = _regions(graph, seeds, obstacles, window, clearance, taken, hold)
                     work = []
                     for region in regions:
                         points = [end.port.position for end in region.ends] or [graph.position[min(region.nodes)]]
@@ -454,7 +491,7 @@ def repair_network(
                             open_seeds[name] = rest
                     open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
                     if report:
-                        report(f"window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+                        report(f"{'valves held, ' if hold else ''}window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
     finally:
         if pool:
             pool.close()

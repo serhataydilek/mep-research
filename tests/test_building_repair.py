@@ -12,7 +12,7 @@ import ifcopenshell.guid
 import numpy as np
 
 from src.building_repair import (
-    RESULTS, Settings, default_output, ends_in_equipment, find_clashes, group_places, inspect_building, load_building, load_settings, movable_network,
+    RESULTS, Settings, default_output, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes,
 )
 from src.compatibility_table import DOCUMENT, table
@@ -367,6 +367,52 @@ class MovableNetworkTests(unittest.TestCase):
         network, stuck = movable_network(self.kinds, self.links, self.axes, self.centres, ("Hot Water",))
         self.assertNotIn("hot2", network.segments)
         self.assertIn("hot2", stuck)
+
+
+class InlinePartTests(unittest.TestCase):
+    """hot - f1 - valve - f2 - hot2, all on the X axis."""
+
+    def setUp(self) -> None:
+        self.axes = {"hot": ((0, 0, 0), (1, 0, 0), 0.02), "hot2": ((1.4, 0, 0), (3, 0, 0), 0.02)}
+        self.kinds = {"hot": ("IfcFlowSegment", "pressure"), "hot2": ("IfcFlowSegment", "pressure"), "f1": ("IfcFlowFitting", "pressure"),
+                      "f2": ("IfcFlowFitting", "pressure"), "valve": ("IfcFlowController", "pressure")}
+        self.names = {"hot": "Pipe", "hot2": "Pipe", "f1": "Reducer", "f2": "Reducer", "valve": "M_Ball Valve - 50 mm:1"}
+        self.meshes = {name: box_mesh((x, -0.05, -0.05), (x + d, 0.05, 0.05)) for name, x, d in (("f1", 1, 0.1), ("valve", 1.1, 0.2), ("f2", 1.3, 0.1))}
+        self.links = [("hot", "f1"), ("f1", "valve"), ("valve", "f2"), ("f2", "hot2")]
+
+    def parts(self):
+        return inline_parts(self.kinds, self.names, self.links, self.axes, self.meshes)
+
+    def network(self):
+        centres = {name: (1.2, 0, 0) for name in self.meshes}
+        return movable_network(self.kinds, self.links, self.axes, centres, ("pressure",), self.parts())
+
+    def test_valve_and_its_reducers_become_one_part(self) -> None:
+        body = self.parts()["valve"]
+        self.assertEqual((set(body.members), body.radius_m), ({"valve", "f1", "f2"}, 0.02))
+        self.assertEqual({body.start[0], body.end[0]}, {1, 1.4})
+        self.assertEqual(len(body.triangles), 36)
+        network, stuck = self.network()
+        self.assertEqual((set(network.inline), stuck, network.last), ({"valve"}, set(), {"valve", "f1", "f2"}))
+
+    def test_faucet_is_not_a_valve(self) -> None:
+        for name in ("Lavatory Faucet:1", "Wasserhahn", "Faucet valve", "Brandschutzklappe", ""):
+            self.names["valve"] = name
+            self.assertEqual(self.parts(), {}, name)
+        self.assertEqual(self.network()[1], {"f1", "f2"})
+        for name in ("Kugelhahn DN 10 - 50 - Gewinde", "Absperrventil allgemein", "Rückschlagklappe - Flansch"):
+            self.names["valve"] = name
+            self.assertEqual(set(self.parts()), {"valve"}, name)
+
+    def test_valve_with_a_bend_on_it_stays(self) -> None:
+        for start, end, radius in (((1.4, 0, 0), (1.4, 2, 0), 0.02), ((1.4, 0.05, 0), (3, 0.05, 0), 0.02), ((1.4, 0, 0), (3, 0, 0), 0.03)):
+            self.axes["hot2"] = (start, end, radius)
+            self.assertEqual(self.parts(), {})
+
+    def test_valve_beside_a_pipe_that_stays_is_not_moved(self) -> None:
+        self.kinds["hot2"] = ("IfcFlowSegment", "drain")
+        network, stuck = self.network()
+        self.assertEqual((network.inline, stuck), ({}, {"f1"}))
 
 
 class SurfaceClashTests(unittest.TestCase):
