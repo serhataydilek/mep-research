@@ -16,6 +16,7 @@ from typing import Literal
 import numpy as np
 
 from .building_repair import Pair, Report, _neighbours, surface_clashes
+from .height_search import improve, lowest, retry
 from .ifc_network import Straight
 from .mesh_routing import inside_mesh
 
@@ -510,9 +511,9 @@ class Heights:
 
     def choose(self, before: np.ndarray | None = None) -> np.ndarray:
         """Index of the height of every node: the fewest clashes, then the fewest offsets, then the least movement."""
-        whole = _improve(*_merged(self.alone, self.pairs, self.run_of), np.full(len(self.runs), self.steps))
-        starts = (whole[self.run_of], self.still) if before is None else (before,)
-        return min((_improve(self.alone, self.pairs, start) for start in starts), key=lambda chosen: _total(self.alone, self.pairs, chosen))
+        if before is not None:
+            return improve(self.alone, self.pairs, before)
+        return lowest(self.alone, self.pairs, self.run_of, self.still, impossible=IMPOSSIBLE)
 
     def forbid(self, part: str, chosen: np.ndarray, *, everything: bool = False) -> None:
         """Do not use the present heights of a part again, nor those next to them; or no height but the old one."""
@@ -598,96 +599,6 @@ def between(mesh: np.ndarray, line: Straight, start: float, end: float) -> np.nd
     return mesh + (np.clip(at, start, end) - at)[..., None] * along
 
 
-def _merged(alone: np.ndarray, pairs: Mapping[tuple[int, int], np.ndarray], group: Sequence[int]) -> tuple[np.ndarray, dict[tuple[int, int], np.ndarray]]:
-    """The same costs when all nodes of a group have one height."""
-    total, between_groups = np.zeros((max(group, default=-1) + 1, alone.shape[1])), {}
-    np.add.at(total, np.array(group, dtype=int), alone)
-    for (one, two), cost in pairs.items():
-        first, second = group[one], group[two]
-        if first == second:
-            total[first] += cost.diagonal()
-        else:
-            key, cost = ((first, second), cost) if first < second else ((second, first), cost.T)
-            between_groups[key] = between_groups.get(key, 0) + cost
-    return total, between_groups
-
-
-def _total(alone: np.ndarray, pairs: Mapping[tuple[int, int], np.ndarray], chosen: np.ndarray) -> float:
-    return float(alone[np.arange(len(chosen)), chosen].sum() + sum(cost[chosen[one], chosen[two]] for (one, two), cost in pairs.items()))
-
-
-def _improve(alone: np.ndarray, pairs: Mapping[tuple[int, int], np.ndarray], start: np.ndarray, rounds: int = 60, patience: int = 15) -> np.ndarray:
-    """Choose many nodes at once, again and again, until nothing gets better.
-
-    Every round takes a set of nodes without a loop between them.  Their best heights together can be
-    found exactly while all other nodes stay, so a round never makes the result worse.
-    """
-    near: dict[int, list[tuple[int, np.ndarray]]] = defaultdict(list)
-    for (one, two), cost in pairs.items():
-        near[one].append((two, cost))
-        near[two].append((one, cost.T))
-    chosen, random, quiet = start.copy(), np.random.default_rng(0), 0
-    best = _total(alone, pairs, chosen)
-    for _ in range(rounds):
-        order, parent, taken, group = [], {}, set(), {}
-
-        def find(node: int) -> int:
-            while group[node] != node:
-                node = group[node]
-            return node
-
-        for root in random.permutation(len(alone)).tolist():
-            todo = [root]
-            while todo:  # grow a tree along the pairs
-                node = todo.pop(int(random.integers(len(todo))))
-                if node in taken:
-                    continue
-                beside = [other for other, _ in near[node] if other in taken]
-                roots = {find(other) for other in beside}
-                if len(roots) < len(beside):  # it would close a loop
-                    continue
-                taken.add(node)
-                group[node] = node
-                for other in roots:
-                    group[other] = node
-                todo += [other for other, _ in near[node] if other not in taken]
-        seen: set[int] = set()
-        for root in sorted(taken):
-            if root in seen:
-                continue
-            seen.add(root)
-            parent[root], todo = -1, [root]
-            while todo:
-                node = todo.pop()
-                order.append(node)
-                for other, _ in near[node]:
-                    if other in taken and other not in seen:
-                        seen.add(other)
-                        parent[other] = node
-                        todo.append(other)
-        cost = {node: alone[node].copy() for node in order}
-        back: dict[int, np.ndarray] = {}
-        for node in reversed(order):
-            up = None
-            for other, table in near[node]:
-                if other not in taken:
-                    cost[node] += table[:, chosen[other]]
-                elif other == parent[node]:
-                    up = table
-            if up is not None:
-                together = cost[node][:, None] + up
-                back[node] = together.argmin(axis=0)
-                cost[parent[node]] += together.min(axis=0)
-        for node in order:
-            chosen[node] = back[node][chosen[parent[node]]] if node in back else int(cost[node].argmin())
-        now = _total(alone, pairs, chosen)
-        quiet = 0 if now < best - 1e-9 else quiet + 1
-        best = min(best, now)
-        if quiet >= patience:
-            break
-    return chosen
-
-
 def run_groups(count: int, near: Collection[tuple[int, int]]) -> list[int]:
     """The number of the group of every run.  Runs of different groups do not influence each other."""
     group = list(range(count))
@@ -721,7 +632,7 @@ def search(report: Report, runs: Sequence[Run], clashes: Collection[Pair], polic
             tried = pool.starmap(_try, tasks, chunksize=1)
     groups = run_groups(len(runs), {pair for _, near in tried for pair in near})
     heights = Heights(report, runs, clashes, policy, best_divisions([cost for cost, _ in tried], groups, DIVISIONS) if tried else None)
-    return heights, heights.choose()
+    return heights, retry(heights.alone, heights.pairs, heights.choose())
 
 
 def choose_heights(report: Report, runs: Sequence[Run], clashes: Collection[Pair], policy: RunPolicy = RunPolicy()) -> Moves:
