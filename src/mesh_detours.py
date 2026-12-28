@@ -50,6 +50,18 @@ class PipeNetwork:
 
 
 @dataclass(frozen=True)
+class PlacedPart:
+    """A valve body at its new place.  The new pipe runs through it from ``start`` to ``end``."""
+
+    part_id: str
+    members: tuple[str, ...]
+    start: Point
+    end: Point
+    matrix: tuple[tuple[float, ...], ...]  # three rows of rotation and shift from the old place to the new one
+    triangles: np.ndarray
+
+
+@dataclass(frozen=True)
 class RepairPolicy:
     clearances_m: tuple[float, ...] = (0.025, 0.01)
     windows_m: tuple[float, ...] = (0.4, 1.0, 2.5)
@@ -73,6 +85,7 @@ class Repair:
     penetrations: tuple[Penetration, ...] = ()
     reasons: tuple[str, ...] = ()
     spots: tuple[Point, ...] = ()  # points of the network that clashed here
+    placed_parts: tuple[PlacedPart, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,7 +104,8 @@ class _Region:
     fixed: frozenset[str]
     ends: tuple[_End, ...]
     nodes: frozenset[int]
-    inline: tuple[str, ...] = ()
+    # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
+    inline: tuple[tuple[str, InlinePart, frozenset[Point] | None], ...] = ()
 
 
 def box_mesh(low: Sequence[float], high: Sequence[float]) -> np.ndarray:
@@ -307,14 +321,20 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 heappush(queue, (walked + length, following))
     cut_at = {node: step for node, step in cuts}
     result, left = [], set(done)
-    while left:
-        group, stack = set(), [min(left)]
+
+    def reached(start: int, without: tuple[int, int] = (-1, -1)) -> set[int]:
+        group, stack = set(), [start]
         while stack:
             node = stack.pop()
             if node in group:
                 continue
             group.add(node)
-            stack += [other for other, _ in graph.neighbours[node] if other in done and other not in group and not (node in cut_at and other in cut_at and graph.owner[node] == graph.owner[other] and _facing_away(node, other, cut_at))]
+            stack += [other for other, _ in graph.neighbours[node] if other in done and other not in group and {node, other} != set(without)
+                      and not (node in cut_at and other in cut_at and graph.owner[node] == graph.owner[other] and _facing_away(node, other, cut_at))]
+        return group
+
+    while left:
+        group = reached(min(left))
         left -= group
         ends, fixed = [], set()
         possible = True
@@ -340,8 +360,13 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
         if clashing:
             owners = {graph.owner[node] for node in group}
             removed = frozenset(member for name in owners for member in graph.members.get(name, (name,)))
-            inline = tuple(sorted(owners & set(graph.members)))
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), inline))
+            inline = []
+            for name in sorted(owners & set(graph.members)):
+                first, last = graph.span[name]
+                side = reached(first, (first, last))
+                positions = frozenset(tuple(map(float, graph.position[node])) for node in side) & {end.port.position for end in ends}
+                inline.append((name, graph.network.inline[name], None if last in side else positions))
+            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline)))
     return result
 
 
@@ -398,6 +423,94 @@ def _tee_ports(tree: Sequence[PipeLine], end: _End, clearance: float, limit: int
     return chosen
 
 
+def _turned(body: InlinePart, centre: np.ndarray, along: np.ndarray, roll: float) -> np.ndarray:
+    """The move that puts the valve's axis on ``along``, turned as little as possible so that a handle stays up."""
+    start, end = np.asarray(body.start), np.asarray(body.end)
+    old = (end - start) / np.linalg.norm(end - start)
+    around = lambda axis, sine, cosine: cosine * np.eye(3) + sine * np.cross(np.eye(3), axis) + (1 - cosine) * np.outer(axis, axis)
+    axis = np.cross(old, along)
+    if np.linalg.norm(axis) < 1e-9:
+        side = np.cross(old, np.eye(3)[np.argmin(np.abs(old))])
+        axis = np.array((0.0, 0.0, 1.0)) if abs(old[2]) < 1e-9 else side / np.linalg.norm(side)
+        turn = np.eye(3) if old @ along > 0 else around(axis, 0.0, -1.0)
+    else:
+        turn = around(axis / np.linalg.norm(axis), np.linalg.norm(axis), old @ along)
+    turn = around(along, np.sin(roll), np.cos(roll)) @ turn
+    return np.column_stack([turn, centre - turn @ (start + end) / 2])
+
+
+def moved(triangles: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    return triangles @ matrix[:, :3].T + matrix[:, 3]
+
+
+def _clear_of(mesh: np.ndarray, obstacles: Sequence[MeshObstacle], clearance: float) -> bool:
+    points = np.unique(mesh.reshape(-1, 3), axis=0)
+    for item in _local(obstacles, points, clearance):
+        others = np.unique(item.triangles.reshape(-1, 3), axis=0)
+        others = others[((others >= points.min(axis=0) - clearance) & (others <= points.max(axis=0) + clearance)).all(axis=1)]
+        if len(mesh_contacts(mesh, item.triangles)) or inside_mesh(points[:1], item.triangles).any() or inside_mesh(others[:1], mesh).any():
+            return False
+        if surface_distance(points, item.triangles, 2 * clearance).min() < clearance or (len(others) and surface_distance(others, mesh, 2 * clearance).min() < clearance):
+            return False
+    return True
+
+
+def _place_valves(region: _Region, tree: Sequence[PipeLine], obstacles: Sequence[MeshObstacle], clearance: float) -> tuple[tuple[PlacedPart, ...], str]:
+    """Put every valve on the new pipe that separates the same ends as before, as near its old place as possible.
+
+    Returns the placed valves, or the reason why one of them has no place.
+    """
+    lines = [np.asarray(points, float) for points, _ in tree]
+    chains = [np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]) for line in lines]
+    tees: list[list[tuple[float, int]]] = [[] for _ in tree]  # where on each pipe a later one branches off
+    for child in range(1, len(tree)):
+        spots = [(float(np.linalg.norm(a + (b - a) * (t := np.clip((lines[child][-1] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)) - lines[child][-1])), parent, start + t * np.linalg.norm(b - a))
+                 for parent in range(child) for a, b, start in zip(lines[parent], lines[parent][1:], chains[parent])]
+        _, parent, at = min(spots)
+        tees[parent].append((at, child))
+
+    def behind(pipe: int, until: float = np.inf) -> set[Point]:
+        """The ends that hang on a pipe between its first point and ``until``."""
+        return {tree[pipe][0][0]}.union(*(behind(child) for at, child in tees[pipe] if at < until))
+
+    every = {end.port.position for end in region.ends}
+    placed: list[PlacedPart] = []
+    for name, body, side in region.inline:
+        if side is None:
+            return (), "VALVE_IN_LOOP"
+        length, old = float(np.linalg.norm(np.subtract(body.end, body.start))), np.add(body.start, body.end) / 2
+        options, wrong_size = [], False
+        for pipe, (points, radius) in enumerate(tree):
+            for a, b, start in zip(lines[pipe], lines[pipe][1:], chains[pipe]):
+                piece, room = float(np.linalg.norm(b - a)), length / 2 + 2 * radius
+                for s in np.linspace(room, piece - room, max(1, int((piece - 2 * room) / STEP_M) + 1)) if piece >= 2 * room else ():
+                    if any(abs(at - start - s) < length / 2 + tree[child][1] + clearance for at, child in tees[pipe]):
+                        continue
+                    hanging = behind(pipe, start + s)
+                    if hanging not in (side, every - side):
+                        continue
+                    if abs(radius - body.radius_m) > 0.001:
+                        wrong_size = True
+                        continue
+                    centre, along = a + (b - a) * s / piece, (b - a) / piece * (1 if hanging == side else -1)
+                    options.append((float(np.linalg.norm(centre - old)), pipe, tuple(centre), tuple(along)))
+        pipes = [MeshObstacle(f"tree/{n}", tube_mesh(*item)) for n, item in enumerate(tree)]
+        others = [*obstacles, *(MeshObstacle(part.part_id, part.triangles) for part in placed)]
+        for _, pipe, centre, along in sorted(options):
+            centre, along = np.array(centre), np.array(along)
+            blocking = [*others, *pipes[:pipe], *pipes[pipe + 1:]]
+            moves = (_turned(body, centre, along, roll) for roll in (0.0, np.pi, np.pi / 2, -np.pi / 2))
+            free = ((matrix, mesh) for matrix in moves if _clear_of(mesh := moved(body.triangles, matrix), blocking, clearance))
+            if found := next(free, None):
+                matrix, mesh = found
+                start, end = centre - along * length / 2, centre + along * length / 2
+                placed.append(PlacedPart(name, body.members, tuple(map(float, start)), tuple(map(float, end)), tuple(tuple(map(float, row)) for row in matrix), mesh))
+                break
+        else:
+            return (), "VALVE_SIZE" if wrong_size and not options else "NO_ROOM_FOR_VALVE"
+    return tuple(placed), ""
+
+
 def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]) -> Repair:
     region, obstacles, policy, clearance, margin = job
     failed = lambda reason: Repair("NOT_CLEARED", region.clashing, reasons=(reason,))
@@ -405,8 +518,6 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
         return failed("FIXED_PART_AT_CLASH")
     if len(region.ends) == 1:
         return failed("SINGLE_END")
-    if region.inline:
-        return failed("NO_ROOM_FOR_VALVE")
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
     around = [replace(item, connected=item.obstacle_id in region.fixed) for item in obstacles if item.obstacle_id not in region.removed]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
@@ -430,9 +541,12 @@ def _rebuild(job: tuple[_Region, list[MeshObstacle], RepairPolicy, float, float]
             reason = why
         else:
             return failed("BRANCH_" + reason)
+    placed, reason = _place_valves(region, tree, around, clearance)
+    if reason:
+        return failed(reason)
     gaps = [report.minimum_gap_m for report in reports if report.minimum_gap_m is not None]
     return Repair("CLEARED", region.clashing, region.removed, tuple(tree), kept, clearance, min(gaps, default=None),
-                  tuple(item for report in reports for item in report.penetrations))
+                  tuple(item for report in reports for item in report.penetrations), placed_parts=placed)
 
 
 def repair_network(
@@ -471,18 +585,19 @@ def repair_network(
                         near = (low <= np.max(points, axis=0) + reach) & (high >= np.min(points, axis=0) - reach)
                         work.append((region, [obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), policy, clearance, margin))
                     results = pool.map(_rebuild, work, chunksize=1) if pool else list(map(_rebuild, work))
-                    fresh: list[PipeLine] = []
+                    fresh: list[Repair] = []
                     for region, result in zip(regions, results):
                         if result.status != "CLEARED":
                             skip |= result.clashing_ids
                             for name in result.clashing_ids:
                                 reasons[name] += result.reasons
                             continue
-                        if _conflicts(result.new_pipes, fresh, policy.clearances_m[-1]):
+                        if any(_conflict(result, other, policy.clearances_m[-1]) for other in fresh):
                             continue
-                        fresh += result.new_pipes
+                        fresh.append(result)
                         taken |= region.nodes
                         added += [MeshObstacle(f"new/{len(repairs)}/{n}", tube_mesh(*item)) for n, item in enumerate(result.new_pipes)]
+                        added += [MeshObstacle(f"new/{len(repairs)}/{part.part_id}", part.triangles) for part in result.placed_parts]
                         repairs.append(replace(result, spots=spots(region, seeds)))
                         solved.append(region.nodes)
                         for name in result.clashing_ids:
@@ -518,11 +633,13 @@ def _leftovers(graph: _Graph, solved: Sequence[frozenset[int]]) -> list[tuple[Pi
     return [tuple(pieces) for pieces in result]
 
 
-def _conflicts(pipes: Sequence[PipeLine], others: Sequence[PipeLine], clearance: float) -> bool:
-    for points, radius in pipes:
-        samples = _samples(points, 0.01)[0]
-        for item in others:
-            limit = radius + clearance
-            if surface_distance(samples, tube_mesh(*item), limit).min() < limit - 1e-9:
+def _conflict(one: Repair, two: Repair, clearance: float) -> bool:
+    """Whether two repairs found at the same time come too close to each other."""
+    for first, second in ((one, two), (two, one)):
+        bodies = [tube_mesh(*item) for item in second.new_pipes] + [part.triangles for part in second.placed_parts]
+        for points, radius in first.new_pipes:
+            samples, limit = _samples(points, 0.01)[0], radius + clearance
+            if any(surface_distance(samples, mesh, limit).min() < limit - 1e-9 for mesh in bodies):
                 return True
-    return False
+    valves = [MeshObstacle(part.part_id, part.triangles) for part in two.placed_parts]
+    return not all(_clear_of(part.triangles, valves, clearance) for part in one.placed_parts)

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import unittest
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, box_mesh, mesh_contacts, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, _turned, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, surface_distance
 
 R = 0.05
@@ -45,6 +46,22 @@ def valve_line(low: float = 4.0, high: float = 4.2, *, last: bool = False) -> Pi
     body = InlinePart((low, 0, 0), (high, 0, 0), R, box_mesh((low, -0.1, -0.1), (high, 0.1, 0.1)), ("valve", "reducer"))
     return PipeNetwork({"a": ((0, 0, 0), (low, 0, 0), R), "b": ((high, 0, 0), (10, 0, 0), R)}, {}, (("a", "reducer"), ("reducer", "valve"), ("valve", "b")),
                        inline={"valve": body}, last=frozenset({"valve", "reducer"}) if last else frozenset())
+
+
+class TurnedValveTests(unittest.TestCase):
+    def test_valve_follows_the_pipe_and_keeps_its_handle_up(self) -> None:
+        # A body along X with a mark at its start and a handle on top.
+        mark, handle = box_mesh((3.9, -0.01, -0.01), (4.0, 0.01, 0.01)), box_mesh((4.09, -0.01, 0.1), (4.11, 0.01, 0.2))
+        body = InlinePart((3.9, 0, 0), (4.3, 0, 0), R, np.concatenate([mark, handle]), ("valve",))
+        for along in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0.6, 0.8, 0)):
+            with self.subTest(along=along):
+                along, centre = np.array(along, float), np.array((1.0, 2.0, 3.0))
+                turned = moved(body.triangles, _turned(body, centre, along, 0.0))
+                np.testing.assert_allclose(turned[:12].mean(axis=(0, 1)), centre - 0.15 * along, atol=1e-9)
+                if along[2] == 0:
+                    np.testing.assert_allclose(turned[12:].mean(axis=(0, 1)), centre + (0, 0, 0.15), atol=1e-9)
+        rolled = moved(body.triangles, _turned(body, np.zeros(3), np.array((1.0, 0, 0)), np.pi / 2))
+        np.testing.assert_allclose(np.abs(rolled[12:].mean(axis=(0, 1))), (0, 0.15, 0), atol=1e-9)
 
 
 class RegionTests(unittest.TestCase):
@@ -115,6 +132,103 @@ class RepairTests(unittest.TestCase):
         repair, = self.solve(network, [beam(), valve], {"b": ["beam"]}, windows_m=(2.0,), margins_m=(1.0,))
         self.assertEqual(repair.status, "CLEARED")
         self.assertEqual(repair.removed_ids, frozenset({"b"}))
+
+    def assert_on_a_pipe(self, part, pipe) -> None:
+        points = [np.asarray(point) for point in pipe[0]]
+        for tip in (part.start, part.end):
+            self.assertLess(min(np.linalg.norm(np.cross(b - a, tip - a)) / np.linalg.norm(b - a) + max(0, -(tip - a) @ (b - a), (tip - b) @ (b - a))
+                                for a, b in zip(points, points[1:])), 0.001)
+
+    def test_valve_moves_with_its_pipe(self) -> None:
+        network, footing = valve_line(last=True), MeshObstacle("footing", box_mesh((3.5, -0.8, -0.15), (4.7, 0.8, 0.15)))
+        valve = MeshObstacle("valve", network.inline["valve"].triangles)
+        repair, = self.solve(network, [footing, valve], {"a": ["footing"], "b": ["footing"], "valve": ["footing"]})
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        self.assertEqual(repair.removed_ids, {"a", "b", "valve", "reducer"})
+        part, = repair.placed_parts
+        self.assertEqual((part.part_id, part.members), ("valve", ("valve", "reducer")))
+        np.testing.assert_allclose(moved(network.inline["valve"].triangles, np.array(part.matrix)), part.triangles, atol=1e-6)
+        self.assertAlmostEqual(np.linalg.norm(np.subtract(part.end, part.start)), 0.2, places=6)
+        self.assert_on_a_pipe(part, repair.new_pipes[0])
+        self.assertEqual(len(mesh_contacts(part.triangles, footing.triangles)), 0)
+        self.assertGreaterEqual(surface_distance(part.triangles.reshape(-1, 3), footing.triangles, 1.0).min(), 0.01)
+        self.assertLess(np.linalg.norm(part.triangles.mean(axis=(0, 1)) - np.add(part.start, part.end) / 2), 0.001)
+        # The side of the valve that faced the start of the line still does.
+        along = lambda point: min(np.linalg.norm(np.subtract(point, other)) for other in repair.new_pipes[0][0][:1])
+        first = (0, 0, 0) if repair.new_pipes[0][0][0][0] < 4 else (10, 0, 0)
+        near = part.start if along(part.start) < along(part.end) else part.end
+        self.assertEqual(near == part.start, first == (0, 0, 0))
+
+    def test_valve_stays_when_the_pipe_can_be_repaired_without_it(self) -> None:
+        network = valve_line(last=True)
+        repair, = self.solve(network, [beam(), MeshObstacle("valve", network.inline["valve"].triangles)], {"b": ["beam"]})
+        self.assertEqual((repair.status, repair.removed_ids, repair.placed_parts), ("CLEARED", {"b"}, ()))
+
+    def branch_with_valve(self) -> PipeNetwork:
+        body = InlinePart((5, 0.5, 0), (5, 0.7, 0), 0.03, box_mesh((4.93, 0.5, -0.07), (5.07, 0.7, 0.07)), ("valve",))
+        return PipeNetwork(
+            {"a": ((0, 0, 0), (4.95, 0, 0), R), "b": ((5.05, 0, 0), (10, 0, 0), R), "c": ((5, 0.05, 0), (5, 0.5, 0), 0.03), "d": ((5, 0.7, 0), (5, 6, 0), 0.03)},
+            {"tee": (5, 0, 0)}, (("a", "tee"), ("tee", "b"), ("tee", "c"), ("c", "valve"), ("valve", "d")), inline={"valve": body}, last=frozenset({"valve"}))
+
+    def test_valve_returns_to_its_branch(self) -> None:
+        network, footing = self.branch_with_valve(), MeshObstacle("footing", box_mesh((4.2, -0.8, -0.15), (5.8, 0.9, 0.15)))
+        valve = MeshObstacle("valve", network.inline["valve"].triangles)
+        repair, = self.solve(network, [footing, valve], {name: ["footing"] for name in ("a", "b", "c", "d", "tee", "valve")})
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        part, = repair.placed_parts
+        self.assert_on_a_pipe(part, repair.new_pipes[1])
+        self.assertEqual(len(mesh_contacts(part.triangles, tube_mesh(*repair.new_pipes[0]))), 0)
+
+    def test_valve_of_the_main_line_does_not_go_on_a_piece_behind_the_tee(self) -> None:
+        """All three pipes have one radius: only the split of the ends tells where the valve belongs."""
+        body = InlinePart((5.4, 0, 0), (5.6, 0, 0), R, box_mesh((5.4, -0.1, -0.1), (5.6, 0.1, 0.1)), ("valve",))
+        network = PipeNetwork(
+            {"a": ((0, 0, 0), (4.95, 0, 0), R), "b": ((5.05, 0, 0), (5.4, 0, 0), R), "c": ((5, 0.05, 0), (5, 6, 0), R), "d": ((5.6, 0, 0), (10, 0, 0), R)},
+            {"tee": (5, 0, 0)}, (("a", "tee"), ("tee", "b"), ("tee", "c"), ("b", "valve"), ("valve", "d")), inline={"valve": body}, last=frozenset({"valve"}))
+        footing = MeshObstacle("footing", box_mesh((4.2, -0.8, -0.15), (5.8, 0.8, 0.15)))
+        repair, = self.solve(network, [footing, MeshObstacle("valve", body.triangles)], {name: ["footing"] for name in ("a", "b", "c", "d", "tee", "valve")})
+        self.assertEqual(repair.status, "CLEARED", repair.reasons)
+        part, = repair.placed_parts
+        tee = np.asarray(repair.new_pipes[1][0][-1])
+        others = [np.asarray(point) for points, _ in repair.new_pipes for point in (points[0], points[-1]) if point != tuple(tee)]
+        far = max(others, key=lambda point: point[0])  # the end towards x = 10
+        middle = np.add(part.start, part.end) / 2
+        line = next(points for points, _ in repair.new_pipes if tuple(far) in (points[0], points[-1]))
+        self.assert_on_a_pipe(part, (line, R))
+        chain = np.asarray(line if tuple(far) == line[-1] else line[::-1])
+        def along(point):
+            total, best = 0.0, (np.inf, 0.0)
+            for a, b in zip(chain, chain[1:]):
+                length = np.linalg.norm(b - a)
+                s = np.clip((point - a) @ (b - a) / length, 0, length)
+                best = min(best, (np.linalg.norm(a + (b - a) * s / length - point), total + s))
+                total += length
+            return best
+        if along(tee)[0] < 0.001:
+            self.assertGreater(along(middle)[1], along(tee)[1] + 0.1)
+
+    def test_no_straight_piece_for_the_valve(self) -> None:
+        network = valve_line(3.5, 6.5, last=True)
+        cage = [MeshObstacle(f"wall{n}", box_mesh(*box)) for n, box in enumerate((((2.6, -2, -2), (2.7, 2, -0.3)), ((2.6, -2, 0.3), (2.7, 2, 2)), ((7.3, -2, -2), (7.4, 2, -0.3)), ((7.3, -2, 0.3), (7.4, 2, 2))))]
+        block = MeshObstacle("block", box_mesh((4.8, -0.4, -0.4), (5.2, 0.4, 0.4)))
+        repair, = self.solve(network, [block, *cage], {"valve": ["block"]}, windows_m=(0.4,), margins_m=(0.6,))
+        self.assertEqual((repair.status, repair.reasons, repair.placed_parts), ("NOT_CLEARED", ("NO_ROOM_FOR_VALVE",), ()))
+
+    def test_valve_between_pipes_of_another_size_is_rejected(self) -> None:
+        network = valve_line(last=True)
+        thick = replace(network, segments={**network.segments, "a": ((0, 0, 0), (4, 0, 0), 0.08)})
+        repair, = self.solve(thick, [beam(x=4.1), MeshObstacle("valve", network.inline["valve"].triangles)], {"valve": ["beam"]})
+        self.assertEqual((repair.status, repair.reasons), ("NOT_CLEARED", ("VALVE_SIZE",)))
+
+    def test_second_repair_keeps_clear_of_a_placed_valve(self) -> None:
+        one = valve_line(last=True)
+        second = PipeNetwork({**one.segments, "q": ((0, 0.25, 0), (10, 0.25, 0), R)}, {}, one.links, one.inline, one.last)
+        footing = MeshObstacle("footing", box_mesh((3.5, -0.8, -0.15), (4.7, 0.8, 0.15)))
+        repairs = self.solve(second, [footing, MeshObstacle("valve", one.inline["valve"].triangles)], {name: ["footing"] for name in ("a", "b", "valve", "q")})
+        self.assertEqual([item.status for item in repairs], ["CLEARED"] * 2)
+        part, = [part for item in repairs for part in item.placed_parts]
+        other, = [item for item in repairs if not item.placed_parts]
+        self.assertEqual(len(mesh_contacts(part.triangles, all_tubes(other))), 0)
 
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:
         near, far = beam("near", 2.5), beam("far", 7.5)

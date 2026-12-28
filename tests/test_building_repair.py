@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import ifcopenshell
 import ifcopenshell.guid
 import numpy as np
 
+from src import building_repair
 from src.building_repair import (
     RESULTS, Settings, default_output, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes,
@@ -94,6 +97,42 @@ class InspectBuildingTests(BuildingTestCase):
         summary = payload["summary"]
         self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["places_repaired"]), (1, 0, 1))
         self.assertEqual(sorted(payload["building"]["files"]), ["pipes.ifc", "structure.ifc"])
+
+    def valve_in_a_footing(self) -> None:
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        pipes.bar("IfcValve", "Ball Valve:1", (4, 0, 0), (1.0, 0.0, 0.0), 0.2, 0.16)
+        pipes.pipe("Pipe Types:Cold Water:2", (4.2, 0, 0), 4.0)
+        structure.bar("IfcFooting", "Footing", (4.1, 0, -0.3), (0.0, 0.0, 1.0), 0.5, 1.2)
+        self.write("pipes.ifc", pipes)
+        self.write("structure.ifc", structure)
+
+    def test_valve_in_a_footing_is_moved_with_its_pipe(self) -> None:
+        self.valve_in_a_footing()
+        report = self.inspect()
+        found = find_clashes(report)
+        self.assertEqual(sorted(report.elements[piece][0] for piece, _ in found.clashes), ["IfcFlowController", "IfcFlowSegment", "IfcFlowSegment"])
+        result = repair_building(report, jobs=1)
+        self.assertEqual([result["summary"][key] for key in ("clashes_before", "clashes_after", "places_repaired", "valves_moved", "new_pipe_clashes")], [3, 0, 1, 1, 0])
+        part, = result["places"][0]["moved_parts"]
+        self.assertEqual(report.elements[part["part_id"]][1], "Ball Valve:1")
+        self.assertEqual(part["part_ids"], [part["part_id"]])
+        self.assertEqual(np.shape(part["matrix"]), (3, 4))
+        self.assertAlmostEqual(np.linalg.norm(np.subtract(*(part[key] for key in ("start_m", "end_m")))), 0.2, places=4)
+        matrix = np.array(part["matrix"])
+        new = report.elements[part["part_id"]][2] @ matrix[:, :3].T + matrix[:, 3]
+        footing, = [item[2] for item in report.elements.values() if item[0] == "IfcFooting"]
+        self.assertEqual(surface_clashes({"valve": new}, {"footing": footing}), {})
+
+    def test_moved_valve_that_hits_something_would_be_counted(self) -> None:
+        """The final measurement looks at the valve itself, not only at the pipe through it."""
+        self.valve_in_a_footing()
+        report = self.inspect()
+        place = lambda *items: replace(items[0], placed_parts=tuple(replace(part, triangles=box_mesh((3.9, -0.1, -0.1), (4.3, 0.1, 0.1))) for part in items[0].placed_parts))
+        original = building_repair.repair_network
+        with mock.patch.object(building_repair, "repair_network", lambda *args, **options: [place(item) for item in original(*args, **options)]):
+            summary = repair_building(report, jobs=1)["summary"]
+        self.assertEqual((summary["new_pipe_clashes"], summary["clashes_after"]), (1, 1))
 
     def test_stopped_building_is_not_repaired(self) -> None:
         self.building(beam_x=5000.0)

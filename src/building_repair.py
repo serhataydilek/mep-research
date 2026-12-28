@@ -638,6 +638,8 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
         "clashing_ids": sorted(clashing), "removed_ids": sorted(taken),
         "original_clashes": [{"part_id": piece, "element_id": name, "class": report.elements[name][0], "position_m": found.clashes[piece, name]} for piece, name in pairs],
         "new_pipes": pipes("new_pipes"), "kept_pipes": pipes("kept_pipes"),
+        "moved_parts": [{"part_id": part.part_id, "part_ids": sorted(part.members), "start_m": _rounded([part.start])[0], "end_m": _rounded([part.end])[0],
+                         "matrix": [[round(value, 7) for value in row] for row in part.matrix]} for item in done for part in item.placed_parts],
         "clearance_m": min((item.clearance_m for item in done), default=None), "minimum_gap_m": round(min(gaps), 5) if gaps else None,
         "penetrations": [{"element_id": p.obstacle_id, "class": report.elements[p.obstacle_id][0], "length_m": round(p.length_m, 4)} for item in done for p in item.penetrations],
     }
@@ -693,6 +695,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
 
     # Everything is measured again as closed tubes with the same surface test as the original parts.
     new = {f"{n}/new/{k}": tube_mesh(*pipe) for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
+    new |= {f"{n}/new/{part.part_id}": part.triangles for n, item in enumerate(repairs) for part in item.placed_parts}
     leftovers = {f"{n}/kept/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.kept_pipes)}
     removed = {name for item in repairs for name in item.removed_ids}
     neighbours = {name for pair in links if set(pair) & removed for name in pair}
@@ -701,8 +704,8 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     ids = sorted(new)
     crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)
-    for name, pipe in {**new, **leftovers}.items():
-        by_file[report.file_of[min(repairs[int(name.split("/")[0])].removed_ids)]][name] = new[name] if name in new else tube_mesh(*pipe)
+    for name, mesh in {**new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}.items():
+        by_file[report.file_of[min(repairs[int(name.split("/")[0])].removed_ids)]][name] = mesh
     axes = {**report.straights, **{name: Straight(*points, "round", 2 * radius, 2 * radius, "solid") for name, (points, radius) in leftovers.items()}}
     joined = _joined(report)
     joined |= {frozenset((piece, name)) for pieces in by_file.values() for piece in pieces for own in repairs[int(piece.split("/")[0])].removed_ids
@@ -726,6 +729,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
                    "structure_classes": settings.structure, "clash_files": settings.clash_files},
         "summary": {
             "movable_parts": len(movable), "places": len(places), "places_repaired": sum(place["status"] == "CLEARED" for place in places),
+            "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
             "clashes_before": len(original), "clashes_after": len(after), "new_pipe_clashes": len(new_clashes), "equipment_connections": len(found.connections),
             "new_pipe_to_new_pipe_clashes": len(crossing), "clashes_of_unknown_service": len(found.unknown_service),
