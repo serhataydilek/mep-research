@@ -13,7 +13,7 @@ import shutil
 import tempfile
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from math import acos, tan
 from pathlib import Path
@@ -28,6 +28,7 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from .building_repair import Finding, Report, default_output, ifc_files, ifc_id, load_building, named_parts
+from .duct_export import DuctWriter
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
 
@@ -191,6 +192,8 @@ class _Old:
 
 
 class _Writer:
+    system_properties = SYSTEM_PROPERTIES
+
     def __init__(self, model: Any, report: Report, building: str, file: str) -> None:
         self.model, self.report, self.building, self.file = model, report, building, file
         self.scale = ifcopenshell.util.unit.calculate_unit_scale(model)
@@ -537,11 +540,11 @@ class _Writer:
             for relation in [item for item in part.IsDefinedBy if item.is_a("IfcRelDefinesByProperties")]:
                 self.trim(part, relation)
 
-    def trim(self, part: Any, relation: Any) -> None:
-        """Take the properties that depend on the length out of one property set of a part that was cut."""
+    def trim(self, part: Any, relation: Any, changes: Callable[[Any], bool] = _changes_with_length) -> None:
+        """Take the properties that are no longer true out of one property set of a part that was cut or moved."""
         source = relation.RelatingPropertyDefinition
         properties = source.HasProperties if source.is_a("IfcPropertySet") and source.Name != OWN_SET else ()
-        stale = [item for item in properties if _changes_with_length(item)]
+        stale = [item for item in properties if changes(item)]
         true = [item for item in properties if item not in stale]
         if true and not stale:
             return
@@ -594,11 +597,13 @@ class _Writer:
             self.model.remove(part)
 
 
-def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "") -> list[Finding]:
+def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None) -> list[Finding]:
     """Put the repairs into one opened file.  The findings name what a person has to look at."""
     writer = _Writer(model, report, building, file)
     for group in together(places):
         writer.write(group)
+    if ducts:
+        DuctWriter(writer, ducts, report).write()
     writer.finish()
     return sorted(set(writer.findings), key=lambda item: (item.code, item.text))
 
@@ -640,15 +645,17 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
         if report.file_of.get(name) not in files:
             raise ExportError(f"{name}, which place {group[0]['place_id']} changes, is in none of the files.")
         places[report.file_of[name]] += group
+    ducts = results.get("ducts")
+    with_ducts = {report.file_of[item["part_id"]] for item in (*ducts["moved"], *ducts["adjusted"])} if ducts else set()
     findings = []
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{output.name}-") as unfinished:  # the output holds all files or none
         for name, path in files.items():
-            if name not in places:
+            if name not in places and name not in with_ducts:
                 shutil.copyfile(path, Path(unfinished) / name)
                 continue
             model = ifcopenshell.open(str(path))
-            findings += write_file(model, places[name], report, results["dataset"], name)
+            findings += write_file(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None)
             model.write(str(Path(unfinished) / name))
         output.mkdir(exist_ok=True)
         for name in files:
@@ -691,7 +698,7 @@ def main() -> int:
     target = output.parent / f"{output.name}_readback.json"
     target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
-          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
     print(output if ok else f"The check failed, see {target}")
     return 0 if ok else 1
 
