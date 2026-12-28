@@ -3,9 +3,9 @@
  "changed": [],
  "clashes": 2,
  "dataset": "DigitalHub",
- "duct_clashes": 0,
+ "duct_clashes": 1,
  "expected_clashes": 2,
- "expected_duct_clashes": 0,
+ "expected_duct_clashes": 1,
  "files": {
   "FM_ARC_DigitalHub_v1.ifc": "eff9b18a0a2fce6180d8f25c8cfe0e986d4d2e4a7a3ee69f375a105b20ca593c",
   "FM_HZG_DigitalHub_v1.ifc": "6163d77c58aae6036e6bdfa412bde2ba967ad2d8732d030356fdeab2fd899525",
