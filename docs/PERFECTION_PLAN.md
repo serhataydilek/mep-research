@@ -51,6 +51,7 @@ A stage counts as done only when it works on **every** test building, not on one
    Detailed plan: [remaining places](superpowers/plans/2026-12-28-remaining-places.md).
 3. **Real fittings and fewer bends.** Give elbows, tees and reducers their real length and body, and remove
    bends that are not needed. *Done when* every fitting passes the clash check and bends are halved.
+   Detailed plan: [fittings and bends](superpowers/plans/2026-12-28-fittings-and-bends.md).
 4. **IFC output.** Write the repaired model in its own schema. *Done when* a separate check reads it back with
    the same clash count and no broken connection, and it opens in a second IFC program.
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.
