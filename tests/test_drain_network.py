@@ -232,6 +232,54 @@ class LowPointTests(unittest.TestCase):
             drains.link(f"elbow {number}", f"pipe {number}", f"elbow {(number + 1) % 4}")
         self.assertEqual([point.part for point in low_points(drains.report)], ["pipe 0"])
 
+class ReviewedCases(unittest.TestCase):
+    """Cases that an independent review of the branch found."""
+
+    def collector(self, kind="IfcFlowController", service="drain", drop=0.0):
+        drains = Drains()
+        drains.pipe("stub", (-0.36, 0, 0), (-0.06, 0, 0))
+        drains.fitting("tee", (0, 0, 0))
+        drains.pipe("riser", (0, 0, 0.06), (0, 0, 3))
+        drains.pipe("collector", (0.06, 0, 0), (7.9, 0, drop))
+        drains.part("beyond", kind, (7.9, -0.1, drop - 0.1), (8.3, 0.1, drop + 0.1), service)
+        drains.link("stub", "tee", "collector", "beyond")
+        drains.link("tee", "riser")
+        return read_branches(drains.report)[0]
+
+    def test_branch_that_goes_on_in_a_part_that_is_no_plain_pipe_has_no_known_way_out(self) -> None:
+        for kind, service in (("IfcFlowController", "drain"), ("IfcFlowMovingDevice", "drain"), ("IfcFlowStorageDevice", "unknown"), ("IfcFlowSegment", "unknown"), ("IfcFlowSegment", "drain")):
+            with self.subTest(kind=kind, service=service):
+                branch = self.collector(kind, service)
+                self.assertEqual((branch.outlet, branch.outlet_kind, branch.flows["collector"]), (None, "unknown", None))
+
+    def test_fixture_at_the_end_is_not_a_way_out(self) -> None:
+        self.assertEqual(self.collector("IfcFlowTerminal").outlet, "stub")
+
+    def test_drawn_fall_shows_the_way_out_beside_a_valve(self) -> None:
+        self.assertEqual(self.collector(drop=0.3).outlet, "stub")
+        self.assertIsNone(self.collector(drop=-0.3).outlet)
+
+    def sag(self, depth, loop):
+        drains = Drains()
+        drains.fitting("tee", (0, 0, 1))
+        drains.pipe("a", (0.06, 0, 1), (2.94, 0, 1 - depth), 0.05, "vent")
+        drains.fitting("mid", (3, 0, 1 - depth), 0.1, "vent")
+        drains.pipe("b", (3.06, 0, 1 - depth), (5.94, 0, 1), 0.05, "vent")
+        drains.fitting("end", (6, 0, 1), 0.1, "drain" if loop else "vent")
+        drains.link("tee", "a", "mid", "b", "end")
+        if not loop:
+            drains.pipe("stack", (6, 0, 1.06), (6, 0, 4), 0.05, "vent")
+            drains.link("end", "stack")
+        return low_points(drains.report)
+
+    def test_vent_that_sags_between_two_sloped_pipes_has_its_low_point_in_the_middle(self) -> None:
+        for loop in (False, True):
+            with self.subTest(loop=loop):
+                point, = self.sag(0.3, loop)
+                self.assertAlmostEqual(point.position_m[2], 0.7, places=2)
+                self.assertAlmostEqual(point.position_m[0], 3.0, delta=0.1)
+                self.assertEqual(self.sag(0.0, loop), [])
+
 
 if __name__ == "__main__":
     unittest.main()

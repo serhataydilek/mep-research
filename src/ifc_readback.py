@@ -21,6 +21,8 @@ import numpy as np
 
 from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, ifc_id, inspect_building, named_parts, outside_pairs
 from .duct_joints import loose_contacts
+from .drain_moves import moved_line
+from .drain_network import fall_of
 from .drain_repair import DRAINS, changed_drains
 from .duct_moves import changed_ducts
 from .mesh_detours import mesh_gap
@@ -29,6 +31,7 @@ from .mesh_routing import surface_distance
 MOVED_M = 0.001
 JOINED_M = 0.02  # joined parts are at most this far apart
 SAME_SHAPE_M = 0.002  # results are rounded to 0.01 mm, and circles are drawn with corners
+SAME_FALL = 0.0005  # 0.05 %
 SAME_BOX_M = 0.005  # two programs draw a circle with another number of corners
 SECOND_READER = Path(__file__).resolve().parents[1] / "scripts" / "second_reader.mjs"
 
@@ -282,6 +285,24 @@ def _compare_moved(original: Report, results: Mapping[str, Any], written: Report
     return set(expected), {part: name for name, parts in pieces.items() for part in parts[1:]}, wrong, lost
 
 
+def _compare_falls(original: Report, drains: Mapping[str, Any], written: Report) -> list[str]:
+    """Hold the slope of every written drain against the reported one.  A short pipe can lose it within the tolerance for surfaces."""
+    ends, wrong = {item["part_id"]: (item["start_m"], item["end_m"]) for item in drains["moved"]}, []
+    for item in drains["falls"]:
+        name, old = item["part_id"], original.straights.get(item["part_id"])
+        if item["after"] is None or old is None:
+            continue
+        if (line := written.straights.get(name)) is None:
+            wrong.append(f"The fall of {name} cannot be read.")
+            continue
+        same_way = float(np.subtract(line.end, line.start) @ np.subtract(old.end, old.start)) > 0
+        expected = fall_of(moved_line(old, ends.get(name, (0.0, 0.0))))
+        expected = float(np.copysign(item["after"], expected if expected else 1.0))
+        if abs(fall_of(line, same_way) - expected) > SAME_FALL:
+            wrong.append(f"{name} has a fall of {abs(fall_of(line)):.2%} instead of {abs(expected):.2%}.")
+    return wrong
+
+
 def read_back(original: Report, results: Mapping[str, Any], written: Report, source: Path, folder: Path) -> Readback:
     """Compare the written files in ``folder`` with the original ones in ``source`` and with the results."""
     replaced = {name for place in results["places"] for name in place["removed_ids"]}
@@ -295,6 +316,8 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     opened = {name for name, end in _open_ends(written, new, after) if not (np.linalg.norm(were_open - end, axis=1) < JOINED_M).any()}
     changed = {name for name, item in original.elements.items() if name not in replaced and name not in moved_parts and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
     wrong, place_of = _compare_parts(results, written, new - moved)
+    if results.get("drains"):
+        wrong += _compare_falls(original, results["drains"], written)
     wrong += _compare_relations(original, written, place_of, source, folder)
     for place in results["places"]:
         for part in place["moved_parts"]:

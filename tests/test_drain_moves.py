@@ -5,6 +5,7 @@ import numpy as np
 from src.building_repair import surface_clashes
 from src.drain_moves import DrainPolicy, move_drains, moved_line, moved_mesh
 from src.drain_network import check_fall, fall_of, read_branches
+from src.mesh_routing import surface_distance
 from tests.test_drain_network import Drains
 
 
@@ -261,6 +262,62 @@ class MoveDrainsTests(unittest.TestCase):
         moves = solve(drains, ("level", "beam"))
         self.assertEqual(moves.left, {})
         self.assert_fits(drains, moves)
+
+class ReviewedContactTests(unittest.TestCase):
+    """Contacts that no link tells of must not be pulled apart."""
+
+    def gap(self, drains, moves, one, two) -> float:
+        shape = lambda name: np.concatenate(moves.meshes.get(name, [drains.report.elements[name][2]]))
+        return float(surface_distance(shape(one).reshape(-1, 3), shape(two), 5.0).min())
+
+    def test_open_end_in_a_sink_of_the_architect_stays(self) -> None:
+        for kind in ("IfcFurnishingElement", "IfcBuildingElementProxy", "IfcFlowTerminal"):
+            with self.subTest(kind):
+                drains = Drains()
+                drains.pipe("arm", (0, 0, 0), (2.94, 0, 0), 0.05)
+                drains.fitting("elbow", (3, 0, 0))
+                drains.pipe("down", (3, 0, -0.06), (3, 0, -3))
+                drains.link("arm", "elbow", "down")
+                drains.part("sink", kind, (-0.5, -0.3, -0.1), (0.02, 0.3, 0.3), file="arch.ifc")
+                drains.part("beam", "IfcBeam", (1.5, -1, -0.02), (1.7, 1, 0.5), file="structure.ifc")
+                moves = solve(drains, ("arm", "beam"))
+                self.assertEqual(moves.heights.get("arm", (0, 0))[0], 0)
+
+    def side_branch(self, drains, start) -> None:
+        drains.pipe("side", start, (3, 3, 0), 0.05)
+        drains.fitting("trap", (3, 3.06, 0))
+        drains.pipe("up", (3, 3.06, 0.06), (3, 3.06, 1))
+        drains.link("side", "trap", "up")
+        for name in ("side", "trap", "up"):
+            drains.report.file_of[name] = "other.ifc"
+        drains.part("footing", "IfcFooting", (1, -1, -0.1), (2, 1, 0.3), file="structure.ifc")
+
+    def test_collector_is_not_pulled_from_a_branch_of_another_file(self) -> None:
+        drains = Drains().stack()
+        self.side_branch(drains, (3, 0.05, 0))
+        self.assertLess(self.gap(drains, solve(drains, ("level", "footing")), "side", "level"), 0.01)
+
+    def test_roof_drain_above_the_end_of_a_pipe_holds_only_that_end(self) -> None:
+        drains = Drains()
+        drains.part("Roof Drain", "IfcFlowFitting", (-0.02, -0.02, 0.06), (0.02, 0.02, 0.9), "drain")
+        drains.pipe("level", (0, 0, 0), (5.94, 0, 0))
+        drains.fitting("elbow", (6, 0, 0))
+        drains.pipe("outlet", (6, 0, -0.06), (6, 0, -3))
+        drains.link("level", "elbow", "outlet")
+        drains.part("beam", "IfcBeam", (5, -1, 0), (5.2, 1, 0.5), file="structure.ifc")
+        moves = solve(drains, ("level", "beam"))
+        self.assertFalse(moves.left)
+        self.assertEqual(moves.heights["level"][0], 0)
+
+    def test_tee_is_not_pulled_from_a_branch_of_another_file(self) -> None:
+        drains = Drains().stack()
+        drains.report.links = []
+        drains.pipe("level", (0.06, 0, 0), (2.94, 0, 0))
+        drains.fitting("tee", (3, 0, 0))
+        drains.pipe("level 2", (3.06, 0, 0), (5.94, 0, 0))
+        drains.link("inlet", "elbow 1", "level", "tee", "level 2", "elbow 2", "outlet")
+        self.side_branch(drains, (3, 0.06, 0))
+        self.assertLess(self.gap(drains, solve(drains, ("level", "footing")), "side", "tee"), 0.01)
 
 
 if __name__ == "__main__":

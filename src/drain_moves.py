@@ -18,7 +18,7 @@ import numpy as np
 
 from .building_repair import Pair, Report, surface_clashes
 from .drain_network import LEVEL, STUB_M, Branch, Joints, fall_of, inlets, least_fall, plan_length, read_branches
-from .duct_joints import between
+from .duct_joints import END_M, between
 from .duct_moves import Meshes, _still_there, new_clashes, offset_mesh
 from .duct_runs import IMPOSSIBLE, NEVER_STOPS, NEW_CLASH, NOT_BEYOND, Offset, _hull, beyond, blocked_shifts, closed_beyond, is_upright, room_beyond
 from .height_search import improve, lowest, retry
@@ -27,6 +27,7 @@ from .mesh_routing import surface_distance
 
 CELL_M = 0.25  # a sloped pipe is measured in pieces this long
 TOUCH_M = 0.02
+FIXTURES = ("IfcFlow", "IfcEnergyConversion", "IfcDistribution", "IfcFurnishing", "IfcFurniture", "IfcSystemFurniture", "IfcBuildingElementProxy")  # a drain can end in them
 STEEP = 0.2  # a pipe with more fall keeps its angle and moves with its fittings
 FLAT_PRICE = 0.9  # a branch without its fall is a little better than one clash
 MOVE_PRICE = 0.1
@@ -241,7 +242,13 @@ class _Search:
                     stays |= set(own)
             if name in held:
                 stays |= set(ends(name))
-        stays |= {end for name in moving for end in self._touching(name)}
+        for name in moving:
+            for end, other in self._touching(name):
+                stays.add(end)
+                if other in moving:  # a pipe that is touched near one end can still turn about it
+                    own = joints.point(end)[None, None].repeat(3, axis=1) if name in joints.pipes else report.elements[name][2]
+                    near = [side for side in (0, 1) if other in joints.pipes and surface_distance(joints.point((other, side))[None], own, 1.0)[0] <= END_M + report.straights[other].width_m / 2]
+                    stays |= {(other, near[0])} if near else set(ends(other))
         for name in self.uprights:  # its open end goes on where the file ends
             stays |= {end for end in ends(name) if end in self._free}
         roots = sorted({find(end) for name in moving for end in ends(name)})
@@ -263,20 +270,28 @@ class _Search:
             self._free_ends = set(self.joints.free_ends())
         return self._free_ends
 
-    def _touching(self, name: str) -> list[tuple[str, int]]:
-        """Ends of a part that touch a part of the building services without being joined to it."""
+    def _touching(self, name: str) -> list[tuple[tuple[str, int], str]]:
+        """Ends of a part that touch a fixture or another part of the building services without being joined to it, and that part.
+
+        Within one file such pairs are among the uncertain joints, so that a fitting in a row is only compared with other files.
+        """
         report, joints = self.report, self.joints
         if name in joints.pipes:
             open_ends = [(end, joints.point(end)[None]) for end in ((name, 0), (name, 1)) if end in self._free]
         else:
-            open_ends = [((name, 0), np.unique(report.elements[name][2].reshape(-1, 3), axis=0))] if len(joints.of(name)) <= 1 else []
+            open_ends = [((name, 0), np.unique(report.elements[name][2].reshape(-1, 3), axis=0))]
+        in_row = name not in joints.pipes and len(joints.of(name)) > 1
         found = []
         for end, points in open_ends:
             reach = TOUCH_M + (report.straights[name].width_m / 2 if name in joints.pipes else 0)
             near = self.names[((self.low < points.max(axis=0) + reach) & (self.high > points.min(axis=0) - reach)).all(axis=1)]
             for other in map(str, near):
-                if other != name and other in report.services and other not in joints.of(name) and surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
-                    found.append(end)
+                if other == name or other in joints.of(name) or not (other in report.services or report.elements[other][0].startswith(FIXTURES)):
+                    continue
+                if in_row and (report.file_of.get(other) == report.file_of.get(name) or other not in self.moving):
+                    continue
+                if surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
+                    found.append((end, other))
                     self.touching.add(frozenset((name, other)))
         return found
 

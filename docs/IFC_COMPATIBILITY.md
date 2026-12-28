@@ -39,7 +39,8 @@ and is still treated as an obstacle.
   and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
 - **Least fall:** a setting, `least_fall` with its source in `least_fall_source`, 1 % if nothing is set. The clinic uses
   table 704.1 of the International Plumbing Code. The results list the fall of every piece before and after.
-- **Vent low points:** places where water can stay in a vent are listed. A repair does not add any.
+- **Vent low points:** places where water can stay in a vent are listed, before and after the repair. A vent that the pipe repair
+  leads below a beam can get one; it then needs a drain or another route.
 - **Duct and drain clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
 - **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
 - **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or

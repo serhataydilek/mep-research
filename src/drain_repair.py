@@ -17,8 +17,12 @@ from .drain_moves import Drop, DrainMoves, DrainPolicy, Sidestep, follow_drains,
 from .drain_network import Joints, check_fall, inlets, low_points, plan_length, read_branches
 from .drain_sidesteps import add_sidesteps, stepped_mesh
 from .duct_moves import Meshes, changed_ducts, with_new_pipes
+from .ifc_network import Link, Straight
+from .mesh_detours import tube_mesh
+from .mesh_routing import surface_distance
 
 DRAINS = ("drain", "vent")
+MET_M = 0.02  # pieces of a repaired pipe that end this close to each other are joined
 REASONS = {
     "HELD": "The drain is joined to parts that stay, and has no pipe between that could get steeper",
     "INLET": "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design",
@@ -41,6 +45,36 @@ def after_pipes_and_ducts(report: Report, places: Sequence[Mapping[str, Any]], d
         elements = building.elements | {name: (*building.elements[name][:2], np.concatenate(meshes)) for name, meshes in shapes.items()}
         building = replace(building, elements=elements, straights={name: line for name, line in building.straights.items() if name not in shapes})
     return building, held
+
+
+def with_repaired_vents(building: Report, report: Report, places: Sequence[Mapping[str, Any]]) -> Report:
+    """The building with every vent that the pipe repair laid anew as single straight pieces, so that its low points can be found."""
+    vents = {name for name, (_, service, _) in report.services.items() if service == "vent"}
+    joined = _neighbours((link.first, link.second) for link in report.links)
+    elements, services, straights, file_of, links = dict(building.elements), dict(building.services), dict(building.straights), dict(building.file_of), list(building.links)
+    for place in places:
+        if not set(place["removed_ids"]) & vents:
+            continue
+        lines = [(np.array(one, float), np.array(two, float), pipe["radius_m"]) for pipe in (*place["new_pipes"], *place["kept_pipes"]) for one, two in zip(pipe["points_m"], pipe["points_m"][1:])]
+        ends = [end for start, stop, _ in lines for end in (start, stop)]
+        pieces: list[tuple[str, np.ndarray, np.ndarray]] = []
+        for start, stop, radius in lines:
+            along = stop - start
+            length = float(np.linalg.norm(along))
+            if length < MET_M:
+                continue
+            on = [float((end - start) @ along / length) for end in ends if np.linalg.norm(np.cross(end - start, along)) / length < MET_M]
+            cuts = [0.0, *(at for at in sorted(set(np.round(on, 3))) if MET_M < at < length - MET_M), length]  # every joint is at the end of a piece
+            for low, high in zip(cuts, cuts[1:]):
+                name, a, b = f"vent of place {place['place_id']}, piece {len(pieces)}", start + low / length * along, start + high / length * along
+                pieces.append((name, a, b))
+                elements[name], services[name] = ("IfcFlowSegment", "new vent", tube_mesh([tuple(a), tuple(b)], radius)), ("IfcFlowSegment", "vent", "")
+                straights[name], file_of[name] = Straight(tuple(a.tolist()), tuple(b.tolist()), "round", 2 * radius, 2 * radius, "solid"), report.file_of[place["removed_ids"][0]]
+        for number, (name, *own) in enumerate(pieces):
+            links += [Link(name, other, "geometry") for other, *theirs in pieces[number + 1:] if any(np.linalg.norm(a - b) < MET_M for a in own for b in theirs)]
+            beside = {other for gone in place["removed_ids"] for other in joined.get(gone, ()) if other in building.elements}
+            links += [Link(name, other, "geometry") for other in sorted(beside) if surface_distance(np.array(own), building.elements[other][2], 0.1).min() < MET_M]
+    return replace(building, elements=elements, services=services, straights=straights, file_of=file_of, links=links)
 
 
 def after_drains(building: Report, moves: DrainMoves) -> Report:
@@ -82,7 +116,7 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     falls = [replace(piece, fall=moves.drops[piece.part].fall, verdict="ok") if piece.part in moves.drops else piece for piece in check_fall(after, branches)]
     lengths = {name: plan_length(building.straights[name]) for name in before}
     good = lambda pieces: round(sum(lengths[piece.part] for piece in pieces if piece.verdict == "ok"), 2)
-    dips = low_points(building, joints), low_points(after)
+    dips = low_points(report), low_points(with_repaired_vents(after, report, places))
     outlets = [(branch.outlet, end) for branch in branches if branch.outlet_kind == "open" and branch.outlet in moves.heights for end in (0, 1) if (branch.outlet, end) in joints.free_ends() and moves.heights[branch.outlet][end]]
     result = {
         "summary": {

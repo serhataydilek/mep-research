@@ -7,20 +7,22 @@ Water may run down through such bends.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from dataclasses import replace
+from itertools import chain, islice
 
 import numpy as np
 
 from .building_repair import Report, surface_clashes
 from .drain_moves import DROP_END_M, DrainMoves, DrainPolicy, Sidestep, drop_size, moved_line, moved_mesh
 from .duct_joints import between
-from .duct_moves import offset_line, offset_mesh
+from .duct_moves import new_clashes, offset_line, offset_mesh
 from .duct_runs import NEVER_STOPS, Offset, _grown, _heights_over, is_upright
 from .ifc_network import Straight
 from .mesh_detours import tube_mesh
 
 DIRECTIONS = 16
+TRIES = 12  # sidesteps that are drawn exactly before a pipe is given up
 
 
 def offsets_of(step: Sidestep) -> tuple[Offset, Offset]:
@@ -54,8 +56,8 @@ class _Room:
         self.bodies[name], self.low[index], self.high[index] = mesh, mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))
 
 
-def _find(line: Straight, others: Collection[str], room: _Room, name: str, policy: DrainPolicy, clear: float) -> Sidestep | None:
-    """The smallest free sidestep past the given parts.  Nothing may touch the pipe where it is aside."""
+def _ways_around(line: Straight, others: Collection[str], room: _Room, name: str, policy: DrainPolicy, clear: float) -> Iterator[Sidestep]:
+    """Free sidesteps past the given parts, the smallest first.  Nothing may touch the pipe where it is aside."""
     start, along = np.array(line.start), np.subtract(line.end, line.start)
     length = float(np.linalg.norm(along))
     along = along / length
@@ -70,11 +72,11 @@ def _find(line: Straight, others: Collection[str], room: _Room, name: str, polic
         heights = [_heights_over(start[:2] + _grown(ring * (radius + shift), clear), room.bodies[other]) for other in others]
         heights = [item for item in heights if len(item)]
         if not heights:
-            return None
+            return
         places = (np.array([min(item[:, 0].min() for item in heights) - radius - clear, max(item[:, 1].max() for item in heights) + radius + clear]) - start[2]) * np.sign(along[2])
         first, second = float(min(places)) - size, float(max(places))
         if first < DROP_END_M or second + size + DROP_END_M > length:
-            return None
+            return
         bend = line.width_m * np.tan(angle / 2)
         stops = np.array([first, first + bend, first + size - bend, second + bend, second + size - bend, second + size])
         for aside in ring:
@@ -83,8 +85,16 @@ def _find(line: Straight, others: Collection[str], room: _Room, name: str, polic
             mesh = tube_mesh([tuple(point) for point in path], radius + clear)
             around = {other: item for other, item in beside.items() if (item.min(axis=(0, 1)) < mesh.max(axis=(0, 1))).all() and (item.max(axis=(0, 1)) > mesh.min(axis=(0, 1))).all()}
             if not surface_clashes({"pipe": mesh}, around):
-                return Sidestep((round(float(aside[0]), 5), round(float(aside[1]), 5)), round(float(shift), 5), round(first, 5), round(second, 5), round(size, 5), angle)
-    return None
+                yield Sidestep((round(float(aside[0]), 5), round(float(aside[1]), 5)), round(float(shift), 5), round(first, 5), round(second, 5), round(size, 5), angle)
+
+
+def _fits(report: Report, room: _Room, part: str, pieces: list[np.ndarray], known: Collection[str]) -> bool:
+    """Whether the pieces as they will be drawn clear what was in the way and cut nothing else.  Bends are a little wider than the tube of the search."""
+    if any(surface_clashes({str(n): piece for n, piece in enumerate(pieces)}, {other: room.bodies[other]}) for other in known):
+        return False
+    whole = np.concatenate(pieces)
+    near = room.near(whole.min(axis=(0, 1)), whole.max(axis=(0, 1))).keys() | {part}
+    return not new_clashes(replace(report, elements={name: (*report.elements[name][:2], room.bodies[name]) for name in near}), {part: pieces}, jobs=1)
 
 
 def add_sidesteps(report: Report, moves: DrainMoves, policy: DrainPolicy = DrainPolicy()) -> DrainMoves:
@@ -99,12 +109,12 @@ def add_sidesteps(report: Report, moves: DrainMoves, policy: DrainPolicy = Drain
     for part, others in against.items():
         ends = heights.get(part, (0.0, 0.0))
         line, known = moved_line(report.straights[part], ends), [other for other in others if other in room.bodies]
-        step = _find(line, known, room, part, policy, policy.clearance_m) or _find(line, known, room, part, policy, policy.least_clearance_m)
+        drawn = lambda step: stepped_mesh(report.elements[part][2], report.straights[part], ends, step)
+        ways = chain.from_iterable(islice(_ways_around(line, known, room, part, policy, clear), TRIES) for clear in (policy.clearance_m, policy.least_clearance_m))
+        step = next((way for way in ways if _fits(report, room, part, drawn(way), known)), None)
         if step is None:
             continue
-        pieces = stepped_mesh(report.elements[part][2], report.straights[part], ends, step)
-        if any(surface_clashes({str(n): piece for n, piece in enumerate(pieces)}, {other: room.bodies[other]}) for other in known):
-            continue
+        pieces = drawn(step)
         steps[part], heights[part], meshes[part] = step, ends, pieces
         room.put(part, np.concatenate(pieces))
         for other in others:

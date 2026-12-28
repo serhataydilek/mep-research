@@ -148,6 +148,20 @@ class DrainPageTests(unittest.TestCase):
         payload["drains"]["clashes"][0]["reason"] = "UPRIGHT"
         self.assertEqual(ducts_after_drains(payload)["clashes"][0]["reason"], "NO_FREE_HEIGHT")
 
+class RepairedVentTests(unittest.TestCase):
+    def test_vent_that_the_pipe_repair_leads_below_a_beam_has_a_low_point(self) -> None:
+        drains = Drains()
+        drains.fitting("tee", (0, 0, 1))
+        drains.pipe("vent", (0.06, 0, 1), (5.94, 0, 1.06), 0.05, "vent")
+        drains.fitting("elbow", (6, 0, 1.06), 0.12, "vent")
+        drains.pipe("stack", (6, 0, 1.12), (6, 0, 4), 0.05, "vent")
+        drains.link("tee", "vent", "elbow", "stack")
+        path = [[0.06, 0, 1], [2, 0, 1], [2, 0, 0.6], [4, 0, 0.6], [4, 0, 1.05], [5.94, 0, 1.06]]
+        place = {"place_id": 0, "removed_ids": ["vent"], "new_pipes": [{"points_m": path, "radius_m": 0.025}], "kept_pipes": [], "fittings": [], "moved_parts": []}
+        result = repair_drains(drains.report, [place], jobs=1)
+        self.assertEqual((result["summary"]["low_points_before"], result["summary"]["low_points_after"]), (0, 1))
+        self.assertAlmostEqual(result["low_points"][0]["position_m"][2], 0.6, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

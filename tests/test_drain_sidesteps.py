@@ -4,6 +4,7 @@ import numpy as np
 
 from src.building_repair import surface_clashes
 from src.drain_moves import DrainPolicy, move_drains
+from src.duct_moves import new_clashes
 from src.drain_sidesteps import add_sidesteps
 from tests.test_drain_network import Drains
 
@@ -80,6 +81,25 @@ class SidestepTests(unittest.TestCase):
         self.assertEqual(moves.left, {})
         low = min(mesh[..., 2].min() for mesh in moves.meshes["inlet"])
         self.assertAlmostEqual(low, 0.06 + moves.heights["elbow 1"][0], places=3)
+
+class ExactCheckTests(unittest.TestCase):
+    def test_sidestep_makes_no_new_clash_where_there_is_hardly_room(self) -> None:
+        """The bends are a little wider than the tube that is used for the search, and only its least clearance fits here."""
+        for beside in (0.011, 0.013, 0.05):
+            with self.subTest(beside=beside):
+                drains, radius = Drains(), 0.15
+                drains.pipe("inlet", (0, 0, 0.2), (0, 0, 4), 2 * radius)
+                drains.fitting("elbow", (0, 0, 0), 0.6)
+                drains.pipe("level", (0.3, 0, 0), (6, 0, -0.072), 2 * radius)
+                drains.link("inlet", "elbow", "level")
+                drains.part("beam", "IfcBeam", (-1, radius - 0.03, 2), (1, radius + 0.3, 2.3))
+                drains.part("wall a", "IfcColumn", (radius + 0.03, -1, 0.5), (radius + 0.1, 1, 3.8))
+                drains.part("wall b", "IfcColumn", (-radius - 0.1, -1, 0.5), (-radius - 0.03, 1, 3.8))
+                drains.part("block", "IfcFlowSegment", (-0.05, -radius - beside - 0.04, 1.7502), (0.05, -radius - beside, 1.7902), "air")
+                moves = add_sidesteps(drains.report, move_drains(drains.report, {("inlet", "beam")}, DrainPolicy(), jobs=1))
+                self.assertFalse(new_clashes(drains.report, moves.meshes, jobs=1))
+                self.assertEqual("inlet" in moves.sidesteps, ("inlet", "beam") not in moves.left)
+        self.assertIn("inlet", moves.sidesteps)
 
 
 if __name__ == "__main__":

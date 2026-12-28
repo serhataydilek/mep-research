@@ -36,7 +36,7 @@ const good=D.places.filter(p=>p.status==='CLEARED').length;const A=D.ducts&&D.du
 const rest=(X,n)=>X?`${X.clashes_before-X.clashes_after} of ${X.clashes_before} ${n} clashes solved`:'',solved=[rest(A,'duct'),rest(W,'drain')].filter(Boolean).join(', ');$('title').textContent=[D.places.length?`${good} of ${D.places.length} pipe clash places repaired`:solved?'':'No clashes of pipes or ducts that may move',solved].filter(Boolean).join(', ');document.title=`${D.name}: pipe, duct and drain clashes`;
 $('intro').textContent=`${D.name}: ${D.parts.toLocaleString('en')} modelled parts in ${D.files} files.`+(D.places.length||A||W?` In the original design, ${[D.places.length?'pipes':'',A?'ducts':'',W?'drains':''].filter(Boolean).join(', ').replace(/, (\w+)$/,' and $1')} cut into other parts at these places.`:'')+(D.also?' '+D.also:'');
 for(const n of [...D.findings,D.credit].filter(Boolean)){const e=document.createElement('p');e.className='dim';e.textContent=n;$('notes').append(e)}
-$('before').textContent=S.clashes_before+(A?A.clashes_before:0)+(W?W.clashes_before-W.clashes_with_ducts:0);$('after').textContent=S.clashes_after+(A?A.clashes_after:0)+(W?W.clashes_after-W.clashes_with_ducts:0);$('limits').textContent=D.limits;
+$('before').textContent=S.clashes_before+(A?A.clashes_before:0)+(W?W.clashes_before-(A?W.clashes_with_ducts:0):0);$('after').textContent=S.clashes_after+(A?A.clashes_after:0)+(W?W.clashes_after-(A?W.clashes_with_ducts:0):0);$('limits').textContent=D.limits;
 const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 (async()=>{
 const T=await import(URL.createObjectURL(new Blob([$('three').textContent],{type:'text/javascript'})));

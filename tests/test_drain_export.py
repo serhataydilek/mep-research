@@ -10,6 +10,7 @@ import ifcopenshell.util.system
 import numpy as np
 
 from src.building_repair import Settings, inspect_building, repair_building
+from src.drain_export import SLOPE_WORDS, fall_note
 from src.ifc_export import export_building
 from src.ifc_readback import read_back, read_written
 from tests.test_ifc_export import Model, errors
@@ -18,16 +19,16 @@ from tests.test_ifc_export import Model, errors
 class DrainModel(Model):
     """Water comes down on the left, runs to the right and goes down there."""
 
-    def __init__(self, schema, ports=True, *, run=None, turned=False):
+    def __init__(self, schema, ports=True, *, turned=False, length=6.0):
         super().__init__(schema, ports)
         old = schema == "IFC2X3"
         self.segment, self.elbow = ("IfcFlowSegment", "IfcFlowFitting") if old else ("IfcPipeSegment", "IfcPipeFitting")
-        ends = (0.06, 0, 0), (5.94, 0, 0)
+        ends = (0.06, 0, 0), (length - 0.06, 0, 0)
         inlet = self.drain((0, 0, 3), (0, 0, 0.06))
         first = self.corner((0, 0, 0))
         level = self.drain(*(ends[::-1] if turned else ends))
-        second = self.corner((6, 0, 0))
-        outlet = self.drain((6, 0, -0.06), (6, 0, -3))
+        second = self.corner((length, 0, 0))
+        outlet = self.drain((length, 0, -0.06), (length, 0, -3))
         for one, two in ((inlet, first), (first, level), (level, second), (second, outlet)):
             self.join(one, two)
 
@@ -176,6 +177,41 @@ class DrainExportTests(unittest.TestCase):
         answer = self.round_trip(DrainModel("IFC4"), lift)
         self.assertFalse(answer.ok)
         self.assertTrue(answer.wrong)
+
+    def test_check_finds_a_short_pipe_that_lost_its_fall(self) -> None:
+        def flatten(model) -> None:
+            part = next(part for part in model.by_type("IfcPipeSegment") if part.Name.endswith(":2"))
+            solid = part.Representation.Representations[0].Items[0]
+            line = self.results["drains"]["moved"]
+            item = next(item for item in line if item["part_id"] == part.GlobalId)
+            frame = ifcopenshell.util.placement.get_local_placement(part.ObjectPlacement)
+            place = np.linalg.inv(frame)[:3, :3] @ np.array([0, 0, (item["start_m"] + item["end_m"]) * 500])
+            solid.Position = model.createIfcAxis2Placement3D(model.createIfcCartesianPoint([float(value) for value in place]), model.createIfcDirection((0.0, 0.0, 1.0)), model.createIfcDirection((1.0, 0.0, 0.0)))
+
+        model = DrainModel("IFC4", length=0.9)
+        self.assertTrue(self.round_trip(model).ok)
+        answer = self.round_trip(model, flatten, again=True)
+        self.assertFalse(answer.ok)
+        self.assertIn("fall", " ".join(answer.wrong))
+
+    def test_clash_of_a_vent_is_counted_once(self) -> None:
+        """Vents that the pipe repair may not move are repaired with the drains."""
+        model = Model("IFC4", ports=False)
+        model.add("IfcPipeSegment", "Pipe Types:Vent", (0, 0, 0), (6, 0, 0), 0.05)
+        model.add("IfcBeam", "Beam", (3, -2, 0), (3, 2, 0), 0.1)
+        model.close()
+        with tempfile.TemporaryDirectory() as folder:
+            model.file.write(str(Path(folder, "vent.ifc")))
+            results = repair_building(inspect_building([Path(folder, "vent.ifc")], Settings(name="test", movable_kinds=("pressure", "heating")), cache=None, jobs=1), jobs=1)
+        self.assertEqual((results["drains"]["summary"]["clashes_before"], results["summary"]["clashes_out_of_scope"]), (1, 0))
+
+    def test_written_fall_goes_with_the_flow(self) -> None:
+        falls = [{"part_id": name, "after": after, "verdict": verdict} for name, after, verdict in (("good", 0.01, "ok"), ("climbs", -0.01, "against the flow"), ("unknown", 0.01, "flow unknown"))]
+        self.assertEqual([fall_note({"falls": falls}, name) for name in ("good", "climbs", "unknown", "vent")], [(("Fall", "number", 0.01),), (("Fall", "number", -0.01),), (), ()])
+
+    def test_only_words_for_slope_are_taken_out(self) -> None:
+        for word, stale in (("Slope", True), ("Fall", True), ("Rohrgefälle", True), ("Neigung", True), ("Rainfall", False), ("Fallleitung", False), ("Abfallart", False)):
+            self.assertEqual(bool(SLOPE_WORDS.search(word)), stale, word)
 
 
 if __name__ == "__main__":

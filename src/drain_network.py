@@ -140,6 +140,18 @@ def _going_down(joints: Joints, parts: Collection[str]) -> dict[str, tuple[float
     return down
 
 
+def _beyond(joints: Joints, parts: Collection[str]) -> list[float]:
+    """Heights at which a branch goes on in a valve, a pump, a bent pipe or another part whose own ways are not known.  Water may leave there."""
+    report, found = joints.report, []
+    for name in sorted(parts):
+        for other in sorted(joints.of(name) - set(parts)):
+            kind, service, _ = report.services.get(other, ("", "", ""))
+            if other in report.elements and kind.startswith("IfcFlow") and kind != "IfcFlowTerminal" and service != "vent" and not (other in joints.pipes and is_upright(report, other)):
+                side = joints.end_at(name, other) if name in joints.pipes else None
+                found.append(float(joints.point((name, side))[2] if side is not None else report.elements[name][2][..., 2].mean()))
+    return found
+
+
 def _outlet(joints: Joints, parts: Collection[str], down: Mapping[str, tuple[float, float, End]]) -> tuple[str | None, Literal["down", "open", "unknown"], list[End]]:
     """The way out: the pipe that goes down, or else the long open end that leaves the building, and where it joins the branch."""
     lines = joints.report.straights
@@ -156,6 +168,9 @@ def _outlet(joints: Joints, parts: Collection[str], down: Mapping[str, tuple[flo
     largest = max(lines[name].width_m for name in pipes)
     length = lambda name: float(np.linalg.norm(np.subtract(lines[name].end, lines[name].start)))
     free = [(length(end[0]), end) for end in joints.free_ends() if end[0] in parts]
+    beyond = min(_beyond(joints, parts), default=np.inf)
+    if beyond < np.inf:  # only a drawn fall can tell that the water does not leave there
+        free = [(long, end) for long, end in free if joints.point(end)[2] < beyond - SAME_HEIGHT_M]
     ends = sorted(((long, end) for long, end in free if lines[end[0]].width_m >= SAME_SIZE * largest), reverse=True)
     if len(free) == 1 and ends or ends and ends[0][0] >= max(OUTLET_M, 2 * ends[1][0] if len(ends) > 1 else 0):
         return ends[0][1][0], "open", [ends[0][1]]
@@ -281,8 +296,8 @@ def low_points(report: Report, joints: Joints | None = None) -> list[LowPoint]:
                     todo += steps[end]
             if reached & (leaves | free - {(name, side)}) or (name, side) in free and joints.point((name, side))[2] <= joints.point((name, 1 - side))[2]:
                 continue
-            level = [part for part in {part for part, _ in reached} & joints.pipes if (part, 0) in reached and (part, 1) in reached]
-            if level:
-                lowest = min(level, key=lambda part: (round((joints.point((part, 0)) + joints.point((part, 1)))[2] / 2 / SAME_HEIGHT_M), part))
-                found.setdefault(lowest, LowPoint(lowest, tuple(((joints.point((lowest, 0)) + joints.point((lowest, 1))) / 2).round(3).tolist())))
+            lowest = min((end for end in reached if end[0] in joints.pipes), key=lambda end: (round(joints.point(end)[2] / SAME_HEIGHT_M), end))
+            ends = [joints.point((lowest[0], side)) for side in (0, 1)]
+            place = sum(ends) / 2 if abs(ends[1][2] - ends[0][2]) <= SAME_HEIGHT_M else joints.point(lowest)  # a level pipe holds water over its whole length
+            found.setdefault(lowest[0], LowPoint(lowest[0], tuple(place.round(3).tolist())))
     return [found[name] for name in sorted(found)]

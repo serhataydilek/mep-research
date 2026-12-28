@@ -104,7 +104,7 @@ def page_drains(drains: Mapping[str, Any], report: Report, ducts: Mapping[str, A
     if lower := [item for item in drains["outlets"] if item["moved_m"] < -0.005]:
         notes.append(f"{len(lower)} drains that end at the edge of the model now leave the building lower, by up to {-100 * min(item['moved_m'] for item in lower):.0f} cm. The pipe outside has to fit.")
     if drains["low_points"]:
-        notes.append(f"Vents have {many(len(drains['low_points']), 'low point')} where water can stay.")
+        notes.append(f"Vents have {many(len(drains['low_points']), 'low point')} where water can stay, {summary['low_points_before']} in the original design. Each needs a drain or another route.")
     return {"gone": set(meshes), "new": [mesh for pieces in meshes.values() for mesh in pieces], "runs": _listed(groups, heights, report), "notes": notes,
             "spots": [[*clash["position_m"], bool(clash["reason"])] for clash in drains["clashes"] if (clash["part_id"], clash["element_id"]) not in of_ducts]}
 

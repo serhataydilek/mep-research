@@ -1027,7 +1027,10 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         from .drain_repair import changed_drains, repair_drains
 
         drains = repair_drains(report, places, ducts, pairs, jobs=jobs)
-        outside.pop("drain", None)
+        for item in drains["clashes"]:  # these are counted with the drains now
+            pair = item["part_id"], item["element_id"]
+            outside[pairs[pair if pair in pairs else pair[::-1]][0]] -= 1
+        outside = +outside
         solved["drain"] = _solved_by_moving(after, changed_drains(report, drains), bodies)
         after -= solved["drain"]
     for place in places:

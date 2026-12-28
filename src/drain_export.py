@@ -14,10 +14,15 @@ from .drain_moves import moved_line, plan_length
 from .drain_repair import changed_drains, stored_moves
 from .drain_sidesteps import offsets_of
 from .duct_moves import offset_line
-from .duct_runs import Offset, is_upright
+from .duct_runs import Offset
 from .part_export import UP, Cut, CutPiece, Note, PartWriter
 
-SLOPE_WORDS = re.compile("slope|gefälle|neigung|fall", re.IGNORECASE)
+SLOPE_WORDS = re.compile(r"slope|gefälle|neigung|\bfall\b", re.IGNORECASE)
+
+
+def fall_note(drains: Mapping[str, Any], name: str) -> tuple[Note, ...]:
+    """The fall along the flow; less than nothing where water would have to climb.  Vents, and pipes whose flow is not known, have none."""
+    return tuple(("Fall", "number", item["after"]) for item in drains["falls"] if item["part_id"] == name and item["verdict"] != "flow unknown")
 
 
 class DrainWriter(PartWriter):
@@ -25,7 +30,7 @@ class DrainWriter(PartWriter):
     sizes = frozenset({"Reference", "Size", "Overall Size", "Diameter", "Outside Diameter", "Outer Diameter", "Inside Diameter", "Inner Diameter", "Schedule/Type", "Roughness"})
 
     def __init__(self, writer: Any, drains: Mapping[str, Any], report: Report) -> None:
-        self.moves = stored_moves(drains)
+        self.moves, self.drains = stored_moves(drains), drains
         super().__init__(writer, report, changed_drains(report, drains), (drains["moved"], drains["drops"], drains["sidesteps"]))
 
     def write(self) -> None:
@@ -58,8 +63,7 @@ class DrainWriter(PartWriter):
         self.shape(name, part, old, self.meshes[name][0], (np.array(new.start), np.array(new.end)))
         self.untrue(part, None)
         self.no_slope(part)
-        fall: tuple[Note, ...] = () if is_upright(self.report, name) else (("Fall", "number", round(abs(new.end[2] - new.start[2]) / plan_length(new), 5)),)
-        self.note(part, ("Start Moved Up", "length", first), ("End Moved Up", "length", second), *fall)
+        self.note(part, ("Start Moved Up", "length", first), ("End Moved Up", "length", second), *fall_note(self.drains, name))
 
     def no_slope(self, part: Any) -> None:
         self.untrue(part, lambda item: item.is_a("IfcPropertySingleValue") and bool(SLOPE_WORDS.search(item.Name)))

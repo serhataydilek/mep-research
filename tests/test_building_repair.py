@@ -858,7 +858,7 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual((summary["clashes_before"], summary["clashes_after"]), (len(drains["clashes"]), len(left)))
                 self.assertTrue(all(item["explanation"].endswith(".") for item in left))
                 self.assertGreaterEqual(summary["length_with_fall_after_m"], summary["length_with_fall_before_m"])
-                self.assertLessEqual(summary["low_points_after"], summary["low_points_before"])
+                self.assertEqual(summary["low_points_after"], len(drains["low_points"]))
                 known = {item["part_id"]: item for item in drains["falls"]}
                 for item in known.values():
                     self.assertTrue(item["verdict"] != "ok" or item["after"] >= item["needed"] - 1e-4, item)
