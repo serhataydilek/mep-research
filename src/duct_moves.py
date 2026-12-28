@@ -9,18 +9,29 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from multiprocessing import Pool
+from typing import Any
 
 import numpy as np
 
-from .building_repair import Pair, Report, _neighbours, surface_clashes
-from .duct_runs import NEVER_STOPS, Heights, Moves, Offset, Run, RunPolicy, between, hose_ends, joint_on, read_runs
+from .building_repair import Pair, Report, _neighbours, describe, outside_pairs, surface_clashes
+from .duct_runs import NEVER_STOPS, Heights, Moves, Offset, Run, RunPolicy, Stretch, between, hose_ends, joint_on, read_runs, search
 from .ifc_network import Straight
+from .mesh_detours import moved, tube_mesh
 
 Meshes = Mapping[str, Sequence[np.ndarray]]
 BEND_STEPS = 6
 ROUND_SIDES = 24
+REASONS = {
+    "HELD": "The duct is joined to {by} and has no straight piece between, where it could change its height",
+    "NO_FREE_HEIGHT": "There is no free height within {reach} m{beside}. A smaller duct or another route is needed",
+    "NEEDS_LOWER_CEILING": "The duct would only be clear below the ceiling, so it needs a lower ceiling or a smaller duct",
+    "NO_ROOM_FOR_BENDS": "There is a free height, but the straight ducts beside it are too short for the bends that lead there",
+    "OTHER_DUCTS": "There is a free height, but the ducts around it leave no room to get there",
+    "UPRIGHT": "The duct runs upright here, so it would have to move sideways",
+    "FLEXIBLE": "A flexible duct touches it and has to be pulled aside",
+}
 
 
 @dataclass(frozen=True)
@@ -28,7 +39,7 @@ class DuctMoves:
     runs: tuple[Run, ...]
     moves: Moves
     meshes: dict[str, list[np.ndarray]]  # the new pieces of every changed part
-    left: set[Pair]  # clashes that stay
+    left: dict[Pair, tuple[str, tuple[str, ...]]]  # clashes that stay, why, and the parts that are in the way
 
 
 def offset_line(line: Straight, offset: Offset) -> np.ndarray:
@@ -106,6 +117,22 @@ def follow(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, list[
         ends = [*(offset.start_m for offset in own), stretches[-1].end_m]
         new[part] = [between(mesh, line, low, high) + item.height_m * up for item, low, high in zip(stretches, starts, ends)]
         new[part] += [offset_mesh(line, offset) for offset in own]
+    for part, (kind, bottom, top) in followers(report, runs, moves).items():
+        mesh = report.elements[part][2]
+        if kind == "upright":
+            z = mesh[..., 2]
+            new[part] = [mesh + np.where(z > (z.min() + z.max()) / 2, top, bottom)[..., None] * up]
+        else:
+            first, second = hose_ends(report, part, min(end.at for run in runs for end in run.ends if end.part == part))
+            along = second - first
+            share = np.clip((mesh - first) @ along / max(float(along @ along), 1e-9), 0, 1)
+            share = share * share * (3 - 2 * share)  # level where it starts and ends
+            new[part] = [mesh + (bottom * (1 - share) + top * share)[..., None] * up]
+    return new
+
+
+def followers(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, tuple[str, float, float]]:
+    """Upright ducts with the movement of their lower and upper end, flexible ones with that of their first and other end."""
     ends_of: dict[str, list[tuple[str, float]]] = defaultdict(list)
     kinds = {}
     for run in runs:
@@ -113,24 +140,18 @@ def follow(report: Report, runs: Sequence[Run], moves: Moves) -> dict[str, list[
             if end.kind != "fixed" and end.part in report.elements:
                 kinds[end.part] = end.kind
                 ends_of[end.part].append((end.at, _height_at(report, moves, end.at, end.part)))
+    found = {}
     for part, ends in ends_of.items():
-        if not any(height for _, height in ends):
-            continue
-        mesh = report.elements[part][2]
-        z = mesh[..., 2]
+        ends.sort()
         if kinds[part] == "upright":
-            middle = (z.min() + z.max()) / 2
+            middle = _middle(report, part)
             top = next((height for at, height in ends if _middle(report, at) > middle), 0.0)
             bottom = next((height for at, height in ends if _middle(report, at) <= middle), 0.0)
-            new[part] = [mesh + np.where(z > middle, top, bottom)[..., None] * up]
         else:
-            first, second = hose_ends(report, part, ends[0][0])
-            other = next((height for at, height in ends[1:] if at != ends[0][0]), 0.0)
-            along = second - first
-            share = np.clip((mesh - first) @ along / max(float(along @ along), 1e-9), 0, 1)
-            share = share * share * (3 - 2 * share)  # level where it starts and ends
-            new[part] = [mesh + (ends[0][1] * (1 - share) + other * share)[..., None] * up]
-    return new
+            bottom, top = ends[0][1], next((height for at, height in ends if at != ends[0][0]), 0.0)
+        if bottom or top:
+            found[part] = kinds[part], bottom, top
+    return found
 
 
 def _middle(report: Report, part: str) -> float:
@@ -182,9 +203,9 @@ def move_ducts(report: Report, clashes: Collection[Pair], policy: RunPolicy = Ru
     """Move ducts so that the given clashes go and no new one comes."""
     runs = read_runs(report)
     if not runs or not clashes:
-        return DuctMoves(tuple(runs), Moves({}, ()), {}, set(clashes))
-    heights = Heights(report, runs, clashes, policy)
-    chosen = heights.choose()
+        heights = Heights(report, runs, clashes, policy)
+        return DuctMoves(tuple(runs), Moves({}, ()), {}, {pair: heights.reason(pair, heights.still) for pair in clashes})
+    heights, chosen = search(report, runs, clashes, policy, jobs=jobs)
     for number in range(rounds + 1):
         moves = heights.moves(chosen)
         meshes = follow(report, runs, moves)
@@ -195,5 +216,64 @@ def move_ducts(report: Report, clashes: Collection[Pair], policy: RunPolicy = Ru
             heights.forbid(name, chosen, everything=number >= rounds - 5)
         chosen = heights.choose(chosen)
     else:
-        moves, meshes = Moves({}, ()), {}
-    return DuctMoves(tuple(runs), moves, meshes, _still_there(report, clashes, meshes))
+        chosen, moves, meshes = heights.still, Moves({}, ()), {}
+    return DuctMoves(tuple(runs), moves, meshes, {pair: heights.reason(pair, chosen) for pair in sorted(_still_there(report, clashes, meshes))})
+
+
+def with_new_pipes(report: Report, places: Sequence[Mapping[str, Any]]) -> Report:
+    """The building after the pipe repair: every repaired pipe at its new place."""
+    elements, services, file_of = dict(report.elements), dict(report.services), dict(report.file_of)
+    gone = {name for place in places for name in place["removed_ids"]}
+    for place in places:
+        file = file_of[place["removed_ids"][0]] if place["removed_ids"] else ""
+        shapes = [("IfcFlowSegment", tube_mesh(line["points_m"], line["radius_m"])) for line in (*place["new_pipes"], *place["kept_pipes"])]
+        shapes += [("IfcFlowFitting", np.concatenate([tube_mesh([item["position_m"], end], item["body_radius_m"]) for end in item["ends_m"] if not np.allclose(end, item["position_m"])]))
+                   for item in place["fittings"]]
+        for number, (kind, mesh) in enumerate(shapes):
+            name = f"repaired place {place['place_id']}, piece {number}"
+            elements[name], services[name], file_of[name] = (kind, "new pipe", mesh), (kind, "pressure", ""), file
+        for valve in place["moved_parts"]:
+            for name in valve["part_ids"]:
+                elements[name] = *report.elements[name][:2], moved(report.elements[name][2], np.array(valve["matrix"]))
+                gone.discard(name)
+    keep = lambda links: [link for link in links if not {link.first, link.second} & gone]
+    elements = {name: item for name, item in elements.items() if name not in gone}
+    return replace(report, elements=elements, services={name: item for name, item in services.items() if name not in gone}, file_of=file_of,
+                   straights={name: line for name, line in report.straights.items() if name not in gone}, links=keep(report.links), uncertain=keep(report.uncertain))
+
+
+def explain(reason: str, blocked_by: Sequence[str], report: Report, policy: RunPolicy) -> str:
+    parts = " and ".join(sorted({describe(name, report) for name in blocked_by}))
+    return REASONS[reason].format(by=parts or "a part that stays", beside=f" beside {parts}" if parts else "", reach=policy.farthest_m) + "."
+
+
+def repair_ducts(report: Report, places: Sequence[Mapping[str, Any]], clashes: Mapping[Pair, Sequence[float]] | None = None, *, jobs: int = 4) -> dict[str, Any]:
+    """Move the ducts of a building whose pipes are repaired.  ``clashes`` are those of the ducts, with their places."""
+    if clashes is None:
+        clashes = {pair: place for pair, (service, place) in outside_pairs(report, jobs=jobs).items() if service == "air"}
+    wide, *less = report.settings.clearances_m
+    policy = RunPolicy(clearance_m=wide, least_clearance_m=min((wide, *less)))
+    after = with_new_pipes(report, places)
+    result = move_ducts(after, {pair for pair in clashes if set(pair) <= set(after.elements)}, policy, jobs=jobs)
+    adjusted = followers(after, result.runs, result.moves)
+    heights = [abs(stretch.height_m) for stretches in result.moves.stretches.values() for stretch in stretches]
+    return {
+        "summary": {
+            "clashes_before": len(clashes), "clashes_after": len(result.left), "parts_moved": len(result.moves.stretches),
+            "uprights_adjusted": sum(kind == "upright" for kind, *_ in adjusted.values()), "hoses_adjusted": sum(kind == "flexible" for kind, *_ in adjusted.values()),
+            "offsets": len(result.moves.offsets), "bends_added": 2 * len(result.moves.offsets), "largest_move_m": max(heights, default=0.0), "runs": len(result.runs),
+        },
+        "policy": {"clearance_m": policy.clearance_m, "least_clearance_m": policy.least_clearance_m, "step_m": policy.step_m, "farthest_m": policy.farthest_m, "shortest_upright_m": policy.shortest_upright_m},
+        "moved": [{"part_id": part, "stretches": [[round(item.start_m, 5), round(item.end_m, 5), item.height_m] for item in stretches]} for part, stretches in sorted(result.moves.stretches.items())],
+        "offsets": [{"part_id": item.part, "start_m": round(item.start_m, 5), "length_m": round(item.length_m, 5), "from_m": item.from_m, "to_m": item.to_m, "angle_deg": round(float(np.degrees(item.angle)), 5)}
+                    for item in result.moves.offsets],
+        "adjusted": [{"part_id": part, "kind": kind, "first_m": first, "second_m": second} for part, (kind, first, second) in sorted(adjusted.items())],
+        "clashes": [{"part_id": pair[0], "element_id": pair[1], "class": report.elements[pair[1]][0], "position_m": list(place), "reason": reason, "explanation": explain(reason, blocked, after, policy) if reason else ""}
+                    for pair, place in sorted(clashes.items()) for reason, blocked in [result.left.get(pair, ("", ()))]],
+    }
+
+
+def moves_from(ducts: Mapping[str, Any]) -> Moves:
+    """The movements as they are stored in the results."""
+    return Moves({item["part_id"]: tuple(Stretch(*stretch) for stretch in item["stretches"]) for item in ducts["moved"]},
+                 tuple(Offset(item["part_id"], item["start_m"], item["length_m"], item["from_m"], item["to_m"], float(np.radians(item["angle_deg"]))) for item in ducts["offsets"]))

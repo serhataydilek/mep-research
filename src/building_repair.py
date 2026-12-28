@@ -72,6 +72,7 @@ class Settings:
     penetrable: tuple[str, ...] = ("IfcWall", "IfcSlab", "IfcCovering")
     inside_allowed: tuple[str, ...] = ()  # words in the names of walls that pipes may run inside
     clearances_m: tuple[float, ...] = (0.025, 0.01)
+    move_ducts: bool = True
 
 
 @dataclass(frozen=True)
@@ -818,7 +819,12 @@ def _place(group: Sequence[Repair], pairs: Sequence[Pair], report: Report, found
 
 
 def outside_clashes(report: Report, *, jobs: int = 4, found: Clashes | None = None) -> dict[str, int]:
-    """Clashes of drains, ducts and everything else that is checked but not repaired, by service.
+    """How many clashes the parts have that the pipe repair does not move, by service."""
+    return dict(sorted(Counter(service for service, _ in outside_pairs(report, jobs=jobs, found=found).values()).items()))
+
+
+def outside_pairs(report: Report, *, jobs: int = 4, found: Clashes | None = None) -> dict[Pair, tuple[str, list[float]]]:
+    """Clashes of drains, ducts and everything else that the pipe repair does not move, with service and place.
 
     Ducts of one file are not compared with each other, like the pipes of one file.
     """
@@ -839,13 +845,13 @@ def outside_clashes(report: Report, *, jobs: int = 4, found: Clashes | None = No
     else:
         with Pool(jobs) as pool:
             results = pool.starmap(surface_clashes, tasks, chunksize=1)
-    services: dict[frozenset[str], str] = {}
-    outside = {pair for result in results for pair in result}
+    outside = {pair: place for result in results for pair, place in result.items()}
     connections = _connections(report, outside, _neighbours((link.first, link.second) for link in report.links))
-    for piece, name in sorted(outside - connections):
-        if frozenset((piece, name)) not in counted:
-            services.setdefault(frozenset((piece, name)), report.services[piece][1])
-    return dict(sorted(Counter(services.values()).items()))
+    services: dict[Pair, tuple[str, list[float]]] = {}
+    for piece, name in sorted(outside.keys() - connections):
+        if frozenset((piece, name)) not in counted and (name, piece) not in services:
+            services[piece, name] = report.services[piece][1], outside[piece, name]
+    return services
 
 
 def _joined_parts(parts: Collection[str], joined: Mapping[str, set[str]], found: Clashes) -> set[str]:
@@ -984,7 +990,15 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     places = [_place(group, pairs, report, found, hard, bends) for group, pairs in group_places(repairs, original)]
     places.sort(key=lambda place: (place["status"], place["clashing_ids"]))
     fittings = [part for place in places for part in place["fittings"]]
-    outside = outside_clashes(report, jobs=jobs, found=found)
+    pairs = outside_pairs(report, jobs=jobs, found=found)
+    outside = Counter(service for service, _ in pairs.values())
+    places = [{"place_id": n, **place} for n, place in enumerate(places)]
+    if settings.move_ducts:
+        from .duct_moves import repair_ducts  # it is built on this module
+
+        ducts = repair_ducts(report, places, {pair: place for pair, (service, place) in pairs.items() if service == "air"}, jobs=jobs)
+        outside.pop("air", None)
+    outside = dict(sorted(outside.items()))
     guessed = sum(part["derived_size"] for part in fittings)
     notes = [Finding("info", "SIZES_GUESSED", f"{guessed} of {len(fittings)} new fittings have a guessed size, because the building has no fitting of that size.")] if guessed else []
     return {
@@ -1006,7 +1020,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },
-        "places": [{"place_id": n, **place} for n, place in enumerate(places)],
+        "places": places, **({"ducts": ducts} if settings.move_ducts else {}),
     }
 
 

@@ -1,9 +1,10 @@
+import json
 import unittest
 
 import numpy as np
 
 from src.building_repair import surface_clashes
-from src.duct_moves import follow, move_ducts, new_clashes
+from src.duct_moves import follow, move_ducts, moves_from, new_clashes, repair_ducts, with_new_pipes
 from src.duct_runs import Moves, Offset, Stretch, offset_size, read_runs
 from src.mesh_detours import box_mesh
 from tests.test_duct_runs import Ducts
@@ -95,7 +96,7 @@ class MoveDuctsTests(unittest.TestCase):
         ducts.part("beam", "IfcBeam", (4, -1, 3.0), (4.2, 1, 3.6))
         result = move_ducts(ducts.report, {("level", "beam")}, jobs=1)
         meshes = {name: mesh for name, pieces in result.meshes.items() for mesh in pieces}
-        self.assertEqual(result.left, set())
+        self.assertEqual(result.left, {})
         self.assertEqual(sorted(meshes), ["cross", "down", "elbow 1", "elbow 2", "level", "up"])
         self.assertEqual(surface_clashes({"level": meshes["level"]}, {"beam": ducts.report.elements["beam"][2], "cross": meshes["cross"]}), {})
 
@@ -110,7 +111,7 @@ class MoveDuctsTests(unittest.TestCase):
         ducts.part("beam", "IfcBeam", (4, -1, 2.95), (4.2, 0.2, 3.1))
         ducts.part("tray", "IfcMember", (1, 0.3, 2.7), (3, 0.5, 2.88))
         result = move_ducts(ducts.report, {("level", "beam")}, jobs=1)
-        self.assertEqual(result.left, set())
+        self.assertEqual(result.left, {})
         self.assertGreater(result.moves.stretches["level"][-1].height_m, 0)
         self.assertEqual(set(new_clashes(ducts.report, result.meshes, jobs=1)), set())
 
@@ -118,7 +119,77 @@ class MoveDuctsTests(unittest.TestCase):
         ducts = Ducts().between_risers()
         ducts.part("column", "IfcColumn", (3, -0.1, 0), (3.2, 0.1, 9))
         result = move_ducts(ducts.report, {("level", "column")}, jobs=1)
-        self.assertEqual((result.left, result.meshes), ({("level", "column")}, {}))
+        self.assertEqual((set(result.left), result.meshes), ({("level", "column")}, {}))
+
+
+class RepairDuctsTests(unittest.TestCase):
+    def repair(self, ducts, places=()):
+        self.after = with_new_pipes(ducts.report, places)
+        self.result = repair_ducts(ducts.report, places, jobs=1)
+        return self.result
+
+    def reasons(self, ducts):
+        return {(item["part_id"], item["reason"]) for item in self.repair(ducts)["clashes"] if item["reason"]}
+
+    def test_result_can_be_drawn_again(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.fitting("grille", (1, 0, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille", "level")
+        ducts.part("beam", "IfcBeam", (5, -1, 3.1), (5.2, 1, 3.6))
+        result = json.loads(json.dumps(self.repair(ducts)))
+        self.assertEqual([result["summary"][key] for key in ("clashes_before", "clashes_after", "parts_moved", "uprights_adjusted", "hoses_adjusted", "offsets", "bends_added", "largest_move_m")],
+                         [1, 0, 2, 1, 0, 1, 2, 0.075])
+        self.assertEqual([(item["part_id"], item["element_id"], item["class"], item["reason"], item["explanation"]) for item in result["clashes"]], [("level", "beam", "IfcBeam", "", "")])
+        new = follow(ducts.report, read_runs(ducts.report), moves_from(result))
+        self.assertEqual(sorted(new), ["down", "elbow 2", "level"])
+        self.assertEqual(new_clashes(ducts.report, new, jobs=1), set())
+        self.assertEqual(surface_clashes({str(n): mesh for n, mesh in enumerate(new["level"])}, {"beam": ducts.report.elements["beam"][2]}), {})
+
+    def test_repaired_pipe_counts_at_its_new_place(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
+        ducts.part("pipe", "IfcFlowSegment", (3.7, -1, 1), (4.3, 1, 1.6), "heating", "pipes.ifc")
+        self.assertEqual(self.repair(ducts)["summary"]["clashes_after"], 0)
+        place = {"place_id": 0, "removed_ids": ["pipe"], "new_pipes": [{"points_m": [[4, -1, 2.53], [4, 1, 2.53]], "radius_m": 0.3}], "kept_pipes": [], "fittings": [], "moved_parts": []}
+        result = self.repair(ducts, [place])
+        self.assertNotIn("pipe", self.after.elements)
+        self.assertEqual((result["summary"]["clashes_after"], result["clashes"][0]["reason"]), (0, ""))
+        self.assertTrue(result["offsets"])  # the duct dips only at the beam
+
+    def test_reasons(self) -> None:
+        def base():
+            return Ducts().between_risers()
+
+        ducts = base()
+        ducts.part("column", "IfcColumn", (3, -0.1, 0), (3.2, 0.1, 9))
+        self.assertEqual(self.reasons(ducts), {("level", "NO_FREE_HEIGHT")})
+        ducts = base()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.0), (3.2, 1, 9))
+        ducts.part("ceiling", "IfcCovering", (0.5, -5, 2.7), (5.5, 5, 2.72))
+        self.assertEqual(self.reasons(ducts), {("level", "NEEDS_LOWER_CEILING")})
+        self.assertIn("ceiling", self.result["clashes"][0]["explanation"])
+        ducts = base()
+        ducts.part("beam", "IfcBeam", (-1, -1, 1), (1, 1, 1.2))
+        self.assertEqual(self.reasons(ducts), {("up", "UPRIGHT")})
+        ducts = Ducts()
+        ducts.duct("level", (0, 0, 3), (1, 0, 3))
+        ducts.fitting("grille", (0.5, 0, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille", "level")
+        ducts.part("beam", "IfcBeam", (0.7, -1, 3.1), (0.9, 1, 9))
+        self.assertEqual(self.reasons(ducts), {("level", "HELD")})
+        self.assertIn("air grille", self.result["clashes"][0]["explanation"])
+
+    def test_drain_that_already_cuts_through_a_duct_does_not_hold_it(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("drain", "IfcFlowSegment", (4, -0.05, 0), (4.1, 0.05, 9), "drain")
+        self.assertEqual(self.repair(ducts)["moved"], [])  # and it is no reason to move
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
+        self.assertEqual([item["reason"] for item in self.repair(ducts)["clashes"] if item["element_id"] == "beam"], [""])
+
+    def test_nothing_to_do(self) -> None:
+        for ducts in (Ducts(), Ducts().between_risers()):
+            result = self.repair(ducts)
+            self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["offsets"], result["clashes"]), (0, [], [], []))
 
 
 if __name__ == "__main__":

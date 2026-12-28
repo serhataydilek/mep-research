@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from src.building_repair import Report, Settings
-from src.duct_runs import RunEnd, RunPolicy, blocked_shifts, choose_heights, offset_size, read_runs
+from src.duct_runs import RunEnd, RunPolicy, best_divisions, blocked_shifts, choose_heights, offset_size, read_runs, run_groups
 from src.ifc_network import Link, Straight
 from src.mesh_detours import box_mesh
 
@@ -265,15 +265,29 @@ class OffsetTests(HeightCase):
         ducts.link("grille 2", "level")
         self.assertEqual(self.heights(ducts, {("level", "beam")}), {"level": [0.0, -0.075, 0.0]})
 
+    def test_height_changes_in_the_gap_between_two_obstacles(self) -> None:
+        ducts = self.held(beam_at=3.0)
+        ducts.part("tray", "IfcMember", (3.7, -1, 1), (6, 1, 2.83))
+        self.assertEqual(self.heights(ducts, {("level", "beam")})["level"], [0.0, -0.075, 0.0])
+        self.assertLess(self.moves.offsets[1].start_m + self.moves.offsets[1].length_m + 0.15, 3.7 - 0.01)
+
+    def test_every_group_of_runs_gets_the_division_that_suits_it(self) -> None:
+        groups = run_groups(4, [(0, 2), (3, 2)])
+        self.assertEqual(groups, [0, 1, 0, 0])
+        self.assertEqual(best_divisions([[3.0, 1.0, 1.0, 1.0], [2.0, 5.0, 1.0, 1.0]], groups, (0.6, 1.2)), [1.2, 0.6, 1.2, 1.2])
+
+    def test_flat_outline_still_has_a_width(self) -> None:
+        flat = np.array([[[0, 0, 3], [0, 1, 3], [0, 1, 3.3]], [[0, 0, 3], [0, 1, 3.3], [0, 0, 3.3]]], float)
+        self.assertEqual(len(blocked_shifts(flat, box_mesh((-1, 0.4, 3.4), (1, 0.6, 3.5)), 0.025)), 1)
+
     def test_upright_does_not_grow_into_something(self) -> None:
         ducts = Ducts().between_risers()
         ducts.duct("riser", (3, 0, 3.15), (3, 0, 5))
         ducts.link("riser", "level")
         ducts.part("beam", "IfcBeam", (4, -1, 2.4), (4.2, 1, 2.9))
         self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), self.all_at(0.075))
-        ducts = Ducts().between_risers()
-        ducts.part("beam", "IfcBeam", (4, -1, 2.4), (4.2, 1, 2.9))
-        ducts.part("pipe", "IfcFlowSegment", (-1, 0, 2.86), (-0.1, 0.02, 2.88), "heating")
+        ducts.duct("up", (0, 0, 0), (0, 0, 2.85), width=0.8)
+        ducts.part("tray", "IfcMember", (-0.35, 0, 2.88), (-0.2, 0.02, 2.9))  # beside the elbow and above the wide upright duct
         self.assertEqual(self.heights(ducts, {("level", "beam")}, offsets=False), {})
 
 
