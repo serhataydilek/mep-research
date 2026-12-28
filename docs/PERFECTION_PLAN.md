@@ -30,8 +30,8 @@ ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be cla
 | Straight pipes and ducts understood | 53 % in the test files | at least 95 % in every file, the rest listed with a reason |
 | Buildings | clinic only, settings in code | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
-| Clash places repaired | clinic pipes: 103 of 112, the rest with a reason | every place repaired, or listed with a design fault |
-| Fittings and bends | no fittings; 425 bends on 204 m | real fitting sizes; at most half the bends |
+| Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
+| Fittings and bends | real fitting sizes; clinic repairs add 249 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
 | Output | results file and 3D page | IFC file, read back and checked again |
 | Ducts, waste and storm | not repaired | same rules as pipes, with fall for drains |
 | Engineering | clearance only | insulation, supports, sizes and vent low points checked |
@@ -52,6 +52,7 @@ A stage counts as done only when it works on **every** test building, not on one
 3. **Real fittings and fewer bends.** Give elbows, tees and reducers their real length and body, and remove
    bends that are not needed. *Done when* every fitting passes the clash check and bends are halved.
    Detailed plan: [fittings and bends](superpowers/plans/2026-12-28-fittings-and-bends.md).
+   *Result:* every fitting passes the check. The clinic repairs add 249 bends instead of 382, 35 % fewer; the goal of half is not reached.
 4. **IFC output.** Write the repaired model in its own schema. *Done when* a separate check reads it back with
    the same clash count and no broken connection, and it opens in a second IFC program.
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.

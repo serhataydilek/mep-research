@@ -10,8 +10,8 @@ software.
 > with zero hard conflicts and zero clearance violations, confirmed by a separate
 > validator. On the real DigitalHub model, four of five requests now have an
 > accepted route; two of those cross walls and need approval, and three only meet a
-> 10 mm clearance. In the real Medical-Dental Clinic, 103 of 112 pipe clash places are
-> repaired and clashes fall from 287 to 28. Trunk sizing, fittings and code compliance are
+> 10 mm clearance. In the real Medical-Dental Clinic, 104 of 111 pipe clash places are
+> repaired and clashes fall from 287 to 20, with elbows, tees and reducers of real size. Trunk sizing and code compliance are
 > not covered. See [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md) and
 > [Phase 13](docs/PHASE_13_CLINIC_CLASH_REPAIR.md).
 

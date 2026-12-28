@@ -18,7 +18,7 @@ TEMPLATE = ROOT / "viewer" / "building" / "template.html"
 SCALE_M = 0.002
 DETAILED = 1200  # small parts with more triangles than this are left out of the context
 LIMITS = (
-    "Every new pipe was checked against the full 3D shapes of all files. Not covered: insulation, supports, bend fittings, "
+    "Every new pipe and fitting was checked against the full 3D shapes of all files. The gap can be smaller where a new pipe meets the old one, because that end cannot move. Not covered: insulation, supports, "
     "pressure loss and building code. Pipes of the same file were not compared with each other. Drains are never moved, because a local repair cannot keep their fall. Duct clashes are not repaired either."
 )
 

@@ -12,8 +12,8 @@
   violations (292/292), accepted by an independent validator.
 - Phase 12: accepted DigitalHub routes for 4 of 5 requests, checked against IFC
   triangles from true ports. Two need approval for wall crossings; only one keeps 50 mm.
-- Phase 13: 103 of 112 pipe clash places repaired in the Medical-Dental Clinic, checked
-  against the meshes of five models. Clashes in scope fall from 287 to 28.
+- Phase 13: 104 of 111 pipe clash places repaired in the Medical-Dental Clinic, checked
+  against the meshes of five models. Clashes in scope fall from 287 to 20.
 
 ## Not demonstrated
 

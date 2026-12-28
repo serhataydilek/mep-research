@@ -54,7 +54,8 @@ for(const g of D.groups){
 const V=a=>new T.Vector3(...a),now=new T.Group(),dots=new T.Group();scene.add(now,dots);
 const M={now:mat(0x0057d9),fit:mat(0x003f9e),kept:mat(0xcfd5d9),dot:new T.MeshBasicMaterial({color:0xd9230f,transparent:true,opacity:.35,depthTest:false})};
 const tube=(pts,rad,m,g)=>{for(let i=1;i<pts.length;i++){const a=V(pts[i-1]),b=V(pts[i]),d=b.clone().sub(a),n=d.length();if(n<1e-4)continue;const c=new T.Mesh(new T.CylinderGeometry(rad,rad,n,14),m);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());g.add(c);if(i===pts.length-1)continue;const s=new T.Mesh(new T.SphereGeometry(rad,14,10),m);s.position.copy(b);g.add(s)}};
-const fitting=([kind,rad,mid,a,b,c])=>{if(kind==='elbow'){now.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(V(a),V(mid),V(b)),10,rad,14),M.fit))}else{tube([a,b],rad,M.fit,now);if(c)tube([mid,c],rad,M.fit,now)}};
+M.fit.polygonOffset=true;M.fit.polygonOffsetFactor=-2;M.fit.polygonOffsetUnits=-2;
+const fitting=([kind,body,mid,a,b,c])=>{const rad=body*1.04;if(kind==='elbow'){now.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(V(a),V(mid),V(b)),10,rad,14),M.fit))}else{tube([a,b],rad,M.fit,now);if(c)tube([mid,c],rad,M.fit,now)}};
 for(const p of D.places){p.fittings.forEach(fitting);for(const q of p.new_pipes)tube(q.points_m,q.radius_m,M.now,now);for(const q of p.kept_pipes)tube(q.points_m,q.radius_m,M.kept,now);
  for(const c of p.original_clashes){const s=new T.Mesh(new T.SphereGeometry(.09,14,10),M.dot);s.position.set(...c.position_m);s.renderOrder=5;dots.add(s)}}
 let cur=null,tgt=V(D.center),dist=D.size,az=-2.2,el=.62,after=true,queued=false;

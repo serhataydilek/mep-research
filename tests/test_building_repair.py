@@ -758,7 +758,7 @@ class PublishedResultTests(unittest.TestCase):
 
     def test_clinic_result_is_the_documented_one(self) -> None:
         summary = self.payloads["medical_dental"]["summary"]
-        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 28, 103, 112])
+        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 20, 104, 111])
 
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")
