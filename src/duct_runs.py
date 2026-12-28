@@ -8,7 +8,7 @@ longer or shorter, and flexible ducts are drawn anew, so that no bend is added.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from multiprocessing import Pool
 from typing import Literal
@@ -207,14 +207,15 @@ def _heights_over(corners: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     return np.stack([low[over], high[over]], axis=1)
 
 
-def blocked_shifts(part: np.ndarray, obstacle: np.ndarray, clearance: float) -> np.ndarray:
+def blocked_shifts(part: np.ndarray, obstacle: np.ndarray, clearance: float, corners: np.ndarray | None = None) -> np.ndarray:
     """The stretches of upward shifts, as rows of (from, to), at which a part comes too close to an obstacle.
 
     The part counts as the upright prism around it, which is exact for level ducts of any section.
+    ``corners`` is its outline in plan, if that is known already.
     """
     points = part.reshape(-1, 3)
     bottom, top = points[:, 2].min(), points[:, 2].max()
-    outline = _grown(_hull(points[:, :2]), clearance)
+    outline = _grown(_hull(points[:, :2]) if corners is None else corners, clearance)
     near = ((obstacle[:, :, :2].min(axis=1) < outline.max(axis=0)) & (obstacle[:, :, :2].max(axis=1) > outline.min(axis=0))).all(axis=1)
     heights = _heights_over(outline, obstacle[near])
     if not len(heights):
@@ -226,6 +227,39 @@ def blocked_shifts(part: np.ndarray, obstacle: np.ndarray, clearance: float) -> 
         else:
             found.append([start, end])
     return np.array(found)
+
+
+def closed_beyond(kind: str, part: np.ndarray, low: float, high: float) -> tuple[float, float]:
+    """A ceiling or slab blocks everything beyond it, also when the part touches it already."""
+    if high <= 0 or low >= 0:
+        return (-np.inf, high) if high <= 0 else (low, np.inf)
+    height = float(np.ptp(part[..., 2]))
+    if low < -height and high > height:  # it reaches above and below the part: a covering on a wall, or a slab around the part
+        return (low, high) if kind.startswith("IfcCovering") else (-np.inf, np.inf)
+    return (low, np.inf) if low + high > 0 else (-np.inf, high)
+
+
+def beyond(report: Report, upright: str, on_top: bool, farthest: float, clearance: float) -> tuple[np.ndarray, np.ndarray]:
+    """The box above or below an upright part into which it can get longer."""
+    mesh = report.elements[upright][2]
+    low, high = mesh.min(axis=(0, 1)) - clearance, mesh.max(axis=(0, 1)) + clearance
+    end = float(mesh[..., 2].max() if on_top else mesh[..., 2].min())
+    low[2], high[2] = sorted((end, end + (1 if on_top else -1) * (farthest + clearance)))
+    return low, high
+
+
+def room_beyond(report: Report, upright: str, on_top: bool, others: Iterable[str], clearance: float) -> float:
+    """How much longer an upright part can get before it comes too close to another one."""
+    mesh = report.elements[upright][2]
+    outline = _grown(_hull(mesh.reshape(-1, 3)[:, :2]), clearance)
+    end, room = float(mesh[..., 2].max() if on_top else mesh[..., 2].min()), np.inf
+    for other in others:
+        if other != upright:
+            for bottom, top in _heights_over(outline, report.elements[other][2]):
+                near, far = (bottom - end, top - end) if on_top else (end - top, end - bottom)
+                if near > -0.01 and far > 0:
+                    room = min(room, near - clearance)
+    return float(room)
 
 
 def offset_size(rise: float, depth: float) -> tuple[float, float]:
@@ -468,21 +502,15 @@ class Heights:
 
     def _grows_into(self, upright: str, on_top: bool) -> np.ndarray:
         """At which shifts of the run at its end an upright duct gets longer into something."""
-        mesh = self.report.elements[upright][2]
-        low, high = self._reach(upright)
-        outline = _grown(_hull(mesh.reshape(-1, 3)[:, :2]), self.policy.clearance_m)
-        end = high if on_top else low
-        reach = sorted((end, end + (1 if on_top else -1) * (self.policy.farthest_m + self.policy.clearance_m)))
-        box = np.array([[*outline.min(axis=0), reach[0]], [*outline.max(axis=0), reach[1]]])
-        room = np.inf
-        for other in map(str, self.names[((self.low < box[1]) & (self.high > box[0])).all(axis=1)]):
-            if other != upright and other not in self.holder and other not in self.joined.get(upright, ()):
-                for bottom, top in _heights_over(outline, self.report.elements[other][2]):
-                    near, far = (bottom - end, top - end) if on_top else (end - top, end - bottom)
-                    if near > -0.01 and far > 0:
-                        room = min(room, near - self.policy.clearance_m)
+        others = (name for name in self._beyond(upright, on_top) if name not in self.holder and name not in self.joined.get(upright, ()))
+        room = room_beyond(self.report, upright, on_top, others, self.policy.clearance_m)
         growth = self.shifts if on_top else -self.shifts
         return (growth > 1e-9) & (growth > room + 1e-9)
+
+    def _beyond(self, upright: str, on_top: bool) -> list[str]:
+        """The parts that an upright duct could meet when it gets longer."""
+        low, high = beyond(self.report, upright, on_top, self.policy.farthest_m, self.policy.clearance_m)
+        return list(map(str, self.names[((self.low < high) & (self.high > low)).all(axis=1)]))
 
     def _cost(self, cell: _Cell, name: str, other: np.ndarray, shifts: np.ndarray) -> np.ndarray:
         """1 for a clash that was there before, NEW_CLASH for one that was not."""
@@ -497,20 +525,11 @@ class Heights:
                 blocked = blocked_shifts(cell.mesh, other, 0.0)
             for low, high in blocked:
                 if self.report.elements[name][0].startswith(NOT_BEYOND):
-                    low, high = self._closed(cell, name, low, high)
+                    low, high = closed_beyond(self.report.elements[name][0], cell.mesh, low, high)
                 cost[(shifts > low + 1e-6) & (shifts < high - 1e-6)] = 1 if known else price
         if not known:
             cost[np.abs(shifts) < 1e-9] = 0
         return cost
-
-    def _closed(self, cell: _Cell, name: str, low: float, high: float) -> tuple[float, float]:
-        """A ceiling or slab blocks everything beyond it, also when the duct touches it already."""
-        if high <= 0 or low >= 0:
-            return (-np.inf, high) if high <= 0 else (low, np.inf)
-        height = float(np.ptp(cell.mesh[..., 2]))
-        if low < -height and high > height:  # it reaches above and below the duct: a covering on a wall, or a slab around the duct
-            return (low, high) if self.report.elements[name][0].startswith("IfcCovering") else (-np.inf, np.inf)
-        return (low, np.inf) if low + high > 0 else (-np.inf, high)
 
     def _cuts(self, part: str, other: str) -> bool:
         if (part, other) not in self.cut:

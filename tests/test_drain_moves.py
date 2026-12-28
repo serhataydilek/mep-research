@@ -1,0 +1,240 @@
+import unittest
+
+import numpy as np
+
+from src.building_repair import surface_clashes
+from src.drain_moves import DrainPolicy, move_drains, moved_line
+from src.drain_network import check_fall, fall_of, read_branches
+from tests.test_drain_network import Drains
+
+
+def solve(drains, *clashes, held=(), **policy):
+    return move_drains(drains.report, set(clashes), DrainPolicy(**policy), held=held, jobs=1)
+
+
+def falls(drains, moves):
+    """The fall of every pipe that is not upright after the move, along the flow."""
+    (branch, *_) = read_branches(drains.report)
+    return {name: moves.drops[name].fall if name in moves.drops else fall_of(moved_line(drains.report.straights[name], moves.heights.get(name, (0, 0))), flow)
+            for name, flow in branch.flows.items()}
+
+
+class MoveDrainsTests(unittest.TestCase):
+    def assert_fits(self, drains, moves) -> None:
+        """Joined ends still meet, and nothing that moved cuts anything new."""
+        report, meshes = drains.report, moves.meshes
+        joined = {frozenset((link.first, link.second)) for link in report.links}
+        for link in report.links:
+            one, two = (np.concatenate(meshes.get(name, [report.elements[name][2]])) for name in (link.first, link.second))
+            gap = np.maximum(one.min(axis=(0, 1)) - two.max(axis=(0, 1)), two.min(axis=(0, 1)) - one.max(axis=(0, 1))).max()
+            self.assertLess(gap, 0.005, link)
+        for name, mesh in ((name, np.concatenate(pieces)) for name, pieces in meshes.items()):
+            others = {other: np.concatenate(meshes.get(other, [item[2]])) for other, item in report.elements.items() if other != name and frozenset((name, other)) not in joined and not item[0].startswith("IfcWall")}
+            before = surface_clashes({name: report.elements[name][2]}, {other: report.elements[other][2] for other in others})
+            self.assertEqual(set(surface_clashes({name: mesh}, others)) - set(before), set())
+
+    def test_run_through_a_footing_goes_below_it_with_fall(self) -> None:
+        drains = Drains().stack()
+        drains.part("footing", "IfcFooting", (2, -1, -0.1), (4, 1, 0.2))
+        moves = solve(drains, ("level", "footing"))
+        self.assertEqual(moves.left, {})
+        self.assertLess(drains.report.straights["level"].start[2] + moves.heights["level"][0], -0.1)
+        self.assertGreaterEqual(falls(drains, moves)["level"], 0.01 - 1e-6)
+        self.assertLess(falls(drains, moves)["level"], 0.02)
+        self.assertEqual({"inlet", "outlet", "elbow 1", "elbow 2"} - moves.heights.keys(), set())
+        self.assert_fits(drains, moves)
+
+    def test_level_run_without_a_clash_gets_its_fall(self) -> None:
+        drains = Drains().stack()
+        moves = solve(drains)
+        self.assertAlmostEqual(falls(drains, moves)["level"], 0.01, places=4)
+        self.assertLess(max(abs(end) for ends in moves.heights.values() for end in ends), 0.08)
+        self.assert_fits(drains, moves)
+
+    def test_branch_with_enough_fall_and_no_clash_stays(self) -> None:
+        self.assertEqual(solve(Drains().stack(0.012)).heights, {})
+
+    def test_drawn_fall_is_kept(self) -> None:
+        drains = Drains().stack(0.03)
+        drains.part("beam", "IfcBeam", (2.9, -1, -0.2), (3.1, 1, -0.1))
+        moves = solve(drains, ("level", "beam"))
+        self.assertEqual(moves.left, {})
+        self.assertNotEqual(moves.heights, {})
+        self.assertAlmostEqual(falls(drains, moves)["level"], fall_of(drains.report.straights["level"]), places=6)
+
+    def test_many_short_pieces_drop_by_length_times_fall(self) -> None:
+        drains = Drains()
+        drains.pipe("inlet", (0, 0, 0.06), (0, 0, 3))
+        drains.fitting("joint 0", (0, 0, 0))
+        drains.link("inlet", "joint 0")
+        for n in range(30):
+            drains.pipe(f"pipe {n}", (0.4 * n + 0.06, 0, 0), (0.4 * n + 0.34, 0, 0))
+            drains.fitting(f"joint {n + 1}", (0.4 * n + 0.4, 0, 0))
+            drains.link(f"joint {n}", f"pipe {n}", f"joint {n + 1}")
+        drains.pipe("outlet", (12, 0, -0.06), (12, 0, -3))
+        drains.link("joint 30", "outlet")
+        moves = solve(drains)
+        self.assertTrue(all(fall >= 0.01 - 1e-6 for fall in falls(drains, moves).values()))
+        self.assertAlmostEqual(moves.heights.get("joint 0", (0, 0))[0] - moves.heights["joint 30"][0], 30 * 0.28 * 0.01, places=4)
+
+    def test_fixture_holds_its_end_and_the_pipe_gets_steeper(self) -> None:
+        drains = Drains().stack()
+        drains.report.links = [link for link in drains.report.links if "inlet" not in (link.first, link.second)]
+        drains.part("sink", "IfcFlowTerminal", (-0.5, -0.2, -0.2), (-0.06, 0.2, 0.2), "unknown")
+        drains.link("sink", "elbow 1")
+        drains.part("beam", "IfcBeam", (5.4, -1, 0), (5.6, 1, 0.3))
+        moves = solve(drains, ("level", "beam"))
+        self.assertEqual((moves.left, moves.heights.get("elbow 1", (0, 0))), ({}, (0, 0)))
+        self.assertGreater(falls(drains, moves)["level"], 0.01)
+        self.assert_fits(drains, moves)
+
+    def test_steepest_fall_is_not_passed(self) -> None:
+        drains = Drains().stack(length=1)
+        drains.part("beam", "IfcBeam", (0.4, -1, -0.3), (0.6, 1, 0.3))
+        moves = solve(drains, ("level", "beam"), held={"elbow 1"})
+        self.assertEqual([reason for reason, _ in moves.left.values()], ["NO_ROOM_FOR_FALL"])
+        self.assertLessEqual(falls(drains, moves)["level"], 0.05 + 1e-6)
+
+    def test_long_pipe_drops_with_two_bends(self) -> None:
+        for turned in (False, True):
+            drains = Drains().stack()
+            if turned:  # drawn against the flow
+                line = drains.report.straights["level"]
+                drains.pipe("level", line.end, line.start)
+            drains.part("beam", "IfcBeam", (5.2, -1, -0.3), (5.4, 1, 0.3))
+            moves = solve(drains, ("level", "beam"), held={"elbow 1"})
+            with self.subTest(turned):
+                self.assertEqual((moves.left, moves.heights.get("elbow 1", (0, 0))), ({}, (0, 0)))
+                self.assertAlmostEqual(moves.drops["level"].fall, 0.01, places=6)
+                self.assertEqual(len(moves.meshes["level"]), 3)
+                self.assertLess(moves.heights["elbow 2"][0], -0.35)
+                self.assert_fits(drains, moves)
+
+    def test_pieces_of_a_drop_follow_each_other(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (5.2, -1, -0.3), (5.4, 1, 0.3))
+        moves = solve(drains, ("level", "beam"), held={"elbow 1"})
+        first, second, offset = moves.meshes["level"]
+        ring = lambda mesh, x: mesh.reshape(-1, 3)[np.abs(mesh.reshape(-1, 3)[:, 0] - x) < 0.003][:, 2].mean()
+        for piece, x in ((first, first[..., 0].max()), (second, second[..., 0].min())):
+            self.assertAlmostEqual(ring(piece, x), ring(offset, x), delta=0.004)
+        self.assertAlmostEqual(first[..., 0].max(), offset[..., 0].min(), delta=0.002)
+        self.assertAlmostEqual(second[..., 0].min(), offset[..., 0].max(), delta=0.002)
+
+    def test_water_never_climbs(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (4, -1, -2), (5, 1, 0))
+        moves = solve(drains, ("level", "beam"), held={"elbow 1"})
+        self.assertEqual([reason for reason, _ in moves.left.values()], ["NO_ROOM_FOR_FALL"])
+
+    def test_inlet_stays_above_a_pipe_and_the_run_drops_behind_it(self) -> None:
+        drains = Drains().stack()
+        drains.part("footing", "IfcFooting", (2, -1, -0.1), (4, 1, 1))
+        drains.pipe("water", (-1, 0, -0.12), (0.04, 0, -0.12), 0.02, "pressure")
+        moves = solve(drains, ("level", "footing"))
+        self.assertEqual(moves.left, {})
+        self.assertIn("level", moves.drops)
+        self.assert_fits(drains, moves)
+
+    def test_held_part_stays(self) -> None:
+        drains = Drains().stack()
+        self.assertEqual(solve(drains, held={"elbow 1", "elbow 2"}).heights, {})
+
+    def test_part_that_touches_something_without_a_link_stays(self) -> None:
+        drains = Drains()
+        drains.pipe("alone", (0, 0, 0), (5, 0, 0))
+        drains.pipe("down", (5.1, 0, -0.1), (5.1, 0, -3))
+        drains.part("basin", "IfcFlowTerminal", (-0.4, -0.2, -0.2), (0, 0.2, 0.2), "unknown")
+        moves = solve(drains)
+        self.assertEqual(moves.heights["alone"][0], 0)
+        self.assertGreaterEqual(-moves.heights["alone"][1], 0.05 - 1e-6)
+
+    def test_upright_pipe_keeps_a_length(self) -> None:
+        drains = Drains().stack()
+        drains.report.straights["outlet"] = drains.report.straights["outlet"].__class__((6, 0, -0.06), (6, 0, -0.3), "round", 0.1, 0.1, "solid")
+        drains.pipe("outlet", (6, 0, -0.06), (6, 0, -0.3))
+        drains.fitting("trap", (6, 0, -0.36), kind="IfcFlowTerminal")
+        drains.link("outlet", "trap")
+        drains.part("footing", "IfcFooting", (2, -1, -0.15), (4, 1, 0.8))
+        moves = solve(drains, ("level", "footing"))
+        self.assertEqual(len(moves.left), 1)
+        self.assertGreaterEqual(0.24 + moves.heights.get("outlet", (0, 0))[0], 0.1 - 1e-6)
+
+    def test_ceiling_is_not_passed(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (2.9, -1, -0.02), (3.1, 1, 0.8))
+        drains.part("ceiling", "IfcCovering", (-0.5, -2, -0.12), (6.5, 2, -0.1))
+        moves = solve(drains, ("level", "beam"))
+        self.assertEqual([reason for reason, _ in moves.left.values()], ["NEEDS_LOWER_CEILING"])
+
+    def test_unknown_way_out_moves_as_a_whole(self) -> None:
+        drains = Drains()
+        drains.pipe("alone", (0, 0, 0), (5, 0, 0))
+        drains.part("beam", "IfcBeam", (2.9, -1, 0), (3.1, 1, 0.8))
+        moves = solve(drains, ("alone", "beam"))
+        self.assertEqual(moves.left, {})
+        self.assertEqual(*moves.heights["alone"])
+
+    def test_level_way_past_an_obstacle_is_better_than_a_clash(self) -> None:
+        drains = Drains().stack(length=30)
+        drains.part("beam", "IfcBeam", (2, -1, 0.03), (28, 1, 2))
+        drains.part("lower beam", "IfcBeam", (2, -1, -2), (28, 1, -0.18))
+        moves = solve(drains, ("level", "beam"))
+        self.assertEqual(moves.left, {})
+        self.assertLess(falls(drains, moves)["level"], 0.01)
+
+    def test_vent_on_a_drain_follows(self) -> None:
+        drains = Drains().stack()
+        drains.fitting("tee", (3, 0, 0.12), service="vent")
+        drains.report.straights.pop("level"), drains.report.elements.pop("level"), drains.report.services.pop("level")
+        drains.pipe("left", (0.06, 0, 0), (2.94, 0, 0))
+        drains.fitting("wye", (3, 0, 0))
+        drains.pipe("right", (3.06, 0, 0), (5.94, 0, 0))
+        drains.pipe("vent", (3, 0, 0.18), (3, 0, 4), service="vent")
+        drains.report.links = [link for link in drains.report.links if "level" not in (link.first, link.second)]
+        drains.link("elbow 1", "left", "wye", "right", "elbow 2")
+        drains.link("wye", "tee", "vent")
+        drains.part("footing", "IfcFooting", (4, -1, -0.1), (5, 1, 0.2))
+        moves = solve(drains, ("right", "footing"))
+        self.assertEqual(moves.left, {})
+        self.assertEqual(moves.heights["tee"], moves.heights["wye"])
+        self.assertEqual(moves.heights["vent"], (moves.heights["tee"][0], 0.0))
+        self.assert_fits(drains, moves)
+
+    def test_vent_between_two_points_of_a_branch_tilts(self) -> None:
+        drains = Drains()
+        drains.pipe("inlet", (0, 0, 0.06), (0, 0, 0.44), service="vent")
+        drains.fitting("elbow 1", (0, 0, 0))
+        drains.pipe("level", (0.06, 0, 0), (5.94, 0, 0))
+        drains.fitting("tee", (6, 0, 0))
+        drains.pipe("way on", (6.06, 0, 0), (8.94, 0, 0))
+        drains.fitting("elbow 2", (9, 0, 0))
+        drains.pipe("outlet", (9, 0, -0.06), (9, 0, -3))
+        drains.pipe("second vent", (6, 0, 0.06), (6, 0, 0.44), service="vent")
+        drains.fitting("vent 1", (0, 0, 0.5), service="vent")
+        drains.fitting("vent 2", (6, 0, 0.5), service="vent")
+        drains.pipe("loop", (0.06, 0, 0.5), (5.94, 0, 0.5), service="vent")
+        drains.link("outlet", "elbow 2", "way on", "tee", "level", "elbow 1", "inlet", "vent 1", "loop", "vent 2", "second vent", "tee")
+        moves = solve(drains)
+        self.assertEqual(moves.left, {})
+        self.assertGreaterEqual(min(falls(drains, moves).values()), 0.01 - 1e-6)
+        self.assertLess(max(abs(end) for ends in moves.heights.values() for end in ends), 0.12)
+        self.assert_fits(drains, moves)
+
+    def test_upright_pipe_in_a_beam_is_named(self) -> None:
+        drains = Drains().stack()
+        drains.part("beam", "IfcBeam", (-1, -0.02, 1), (1, 0.3, 1.4))
+        self.assertEqual([reason for reason, _ in solve(drains, ("inlet", "beam")).left.values()], ["UPRIGHT"])
+
+    def test_two_branches_do_not_meet(self) -> None:
+        drains = Drains().stack()
+        drains.pipe("across", (3, -3, -0.2), (3, 3, -0.2))
+        drains.pipe("across down", (3, 3.1, -0.3), (3, 3.1, -3))
+        drains.part("beam", "IfcBeam", (1, -1, 0), (2, 1, 0.8))
+        moves = solve(drains, ("level", "beam"))
+        self.assertEqual(moves.left, {})
+        self.assert_fits(drains, moves)
+
+
+if __name__ == "__main__":
+    unittest.main()
