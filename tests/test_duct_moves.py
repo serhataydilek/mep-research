@@ -5,6 +5,7 @@ import numpy as np
 
 from src.building_repair import surface_clashes
 from src.duct_moves import follow, move_ducts, moves_from, new_clashes, repair_ducts, with_new_pipes
+from src.building_viewer import page_ducts
 from src.duct_runs import Moves, Offset, Stretch, offset_size, read_runs
 from src.mesh_detours import box_mesh
 from tests.test_duct_runs import Ducts
@@ -190,6 +191,23 @@ class RepairDuctsTests(unittest.TestCase):
         for ducts in (Ducts(), Ducts().between_risers()):
             result = self.repair(ducts)
             self.assertEqual((result["summary"]["clashes_before"], result["moved"], result["offsets"], result["clashes"]), (0, [], [], []))
+
+
+class DuctPageTests(unittest.TestCase):
+    def test_page_shows_moved_ducts_at_both_places(self) -> None:
+        ducts = Ducts().between_risers()
+        ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
+        ducts.part("column", "IfcColumn", (9, 9, 0), (9.2, 9.2, 9))
+        ducts.duct("other", (8, 9.1, 3), (10, 9.1, 3))
+        ducts.fitting("grille", (8.2, 9.1, 2.7), kind="IfcFlowTerminal")
+        ducts.link("grille", "other")
+        result = repair_ducts(ducts.report, [], jobs=1)
+        places = page_ducts(result, ducts.report)
+        self.assertEqual(sorted(places["gone"]), ["down", "elbow 1", "elbow 2", "level", "up"])
+        self.assertEqual(reach(np.concatenate(places["new"]))[1][2], 3.075)
+        self.assertEqual([(item["clashes"], item["left"]) for item in places["runs"]], [(1, 0), (1, 1)])
+        self.assertEqual([item["what"] for item in places["runs"]], ["a beam", "a column"])
+        self.assertIn("no free height", places["runs"][1]["why"][0])
 
 
 if __name__ == "__main__":

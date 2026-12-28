@@ -227,9 +227,12 @@ class ReviewTests(BuildingTestCase):
         structure.beam(2)
         self.files(pipes=pipes, structure=structure)
         self.assertEqual(outside_clashes(self.inspect(), jobs=1), {"air": 1, "drain": 1})
-        summary = repair_building(self.inspect(), jobs=1)["summary"]
-        self.assertEqual((summary["clashes_before"], summary["clashes_out_of_scope"], summary["clashes_out_of_scope_by_service"]), (0, 2, {"air": 1, "drain": 1}))
-        self.assertTrue(duct.GlobalId)
+        counts = lambda result: tuple(result["summary"][key] for key in ("clashes_before", "clashes_out_of_scope", "clashes_out_of_scope_by_service"))
+        fixed = repair_building(self.inspect(Settings(move_ducts=False)), jobs=1)
+        self.assertEqual((counts(fixed), "ducts" in fixed), ((0, 2, {"air": 1, "drain": 1}), False))
+        moved = repair_building(self.inspect(), jobs=1)
+        self.assertEqual((counts(moved), moved["ducts"]["summary"]["clashes_before"]), ((0, 1, {"drain": 1}), 1))
+        self.assertEqual([item["part_id"] for item in moved["ducts"]["clashes"]], [duct.GlobalId])
 
     def test_part_does_not_clash_with_itself_or_with_what_it_is_joined_to(self) -> None:
         pipes, more = Model(), Model()
