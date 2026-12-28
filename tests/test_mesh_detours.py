@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 
 from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _regions, _turned, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
-from src.mesh_routing import MeshObstacle, surface_distance
+from src.mesh_routing import MeshObstacle, Port, surface_distance
 
 R = 0.05
 
@@ -229,6 +229,22 @@ class RepairTests(unittest.TestCase):
         part, = [part for item in repairs for part in item.placed_parts]
         other, = [item for item in repairs if not item.placed_parts]
         self.assertEqual(len(mesh_contacts(part.triangles, all_tubes(other))), 0)
+
+    def test_fitting_on_a_fixed_part_is_rebuilt_from_the_face(self) -> None:
+        """An elbow stands on a pump below it; the pipe leaves it along X, straight into a footing."""
+        network = PipeNetwork({"p": ((5.1, 0, 0), (10, 0, 0), R)}, {"elbow": (5, 0, 0)}, (("p", "elbow"), ("elbow", "pump")),
+                              faces={("elbow", "pump"): (Port((5, 0, -0.1), (0, 0, 1)), R)}, last=frozenset({"elbow"}))
+        pump, footing = MeshObstacle("pump", box_mesh((4.8, -0.2, -0.6), (5.2, 0.2, -0.1))), MeshObstacle("footing", box_mesh((5.0, -0.5, -0.02), (5.6, 0.5, 0.6)))
+        self.assertEqual(self.solve(replace(network, faces={}, last=frozenset(), fittings={}), [pump, footing], {"p": ["footing"]})[0].status, "NOT_CLEARED")
+        footing = MeshObstacle("footing", box_mesh((5.15, -0.5, -0.3), (5.6, 0.5, 0.4)))
+        repair, = self.solve(network, [pump, footing], {"p": ["footing"]})
+        self.assertEqual((repair.status, repair.removed_ids), ("CLEARED", {"p", "elbow"}), repair.reasons)
+        points = repair.new_pipes[0][0]
+        points = points if points[0] == (5, 0, -0.1) else points[::-1]
+        np.testing.assert_allclose(np.subtract(points[1], points[0]) / np.linalg.norm(np.subtract(points[1], points[0])), (0, 0, 1), atol=1e-9)
+        self.assertEqual(points[0], (5, 0, -0.1))
+        for item in (pump, footing):
+            self.assertEqual(len(mesh_contacts(all_tubes(repair), item.triangles)), 0)
 
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:
         near, far = beam("near", 2.5), beam("far", 7.5)

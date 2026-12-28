@@ -276,6 +276,39 @@ def _rim(centre: Any, piece: Straight) -> np.ndarray:
     return np.array(centre) + piece.width_m / 2 * (np.cos(angles)[:, None] * u + np.sin(angles)[:, None] * np.cross(axis, u))
 
 
+def joint_face(mesh: np.ndarray, other: np.ndarray, tolerance_m: float = PORT_M) -> tuple[Point, Point, float] | None:
+    """The round end face with which a fitting sits on another part: its middle, the direction into the fitting and the radius.
+
+    Nothing is returned when no end face touches the other part, or more than one does.
+    """
+    normals = np.cross(mesh[:, 1] - mesh[:, 0], mesh[:, 2] - mesh[:, 0])
+    areas = np.linalg.norm(normals, axis=1)
+    faces, normals = mesh[areas > 1e-12], normals[areas > 1e-12] / areas[areas > 1e-12, None]
+    corners, found, left = np.unique(mesh.reshape(-1, 3).round(6), axis=0), [], np.ones(len(faces), dtype=bool)
+    while left.any():
+        n = int(np.flatnonzero(left)[0])
+        normal = normals[n]
+        flat = (np.abs((faces - faces[n, 0]) @ normal) <= FLAT_M).all(axis=1) & (np.abs(normals @ normal) > 0.999)
+        left &= ~flat
+        left[n] = False
+        points = np.unique(faces[flat].reshape(-1, 3).round(6), axis=0)
+        if len(points) < 8:
+            continue  # a side of the fitting, not a round end
+        u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+        u /= np.linalg.norm(u)
+        across = np.column_stack([u, np.cross(normal, u)])
+        outline = _outline(points @ across, np.empty((0, 2)))
+        if outline is None:
+            continue
+        centre, radius = across @ outline[1] + normal * (faces[n, 0] @ normal), outline[2][0] / 2
+        inward = normal if ((corners - centre) @ normal).mean() > 0 else -normal
+        angles = np.arange(8) * np.pi / 4
+        rim = centre + radius * (np.cos(angles)[:, None] * u + np.sin(angles)[:, None] * np.cross(normal, u))
+        if _gap(centre, rim, other, tolerance_m) <= tolerance_m:
+            found.append((_point(centre), _point(inward), float(radius)))
+    return found[0] if len(found) == 1 else None
+
+
 def geometry_links(straights: Mapping[str, Straight], fittings: Mapping[str, np.ndarray], tolerance_m: float = PORT_M) -> list[Link]:
     """Links read from positions: an end on the fitting that fits it best, or two ends that meet in one line."""
     pairs = set()

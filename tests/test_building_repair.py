@@ -20,6 +20,7 @@ from src.building_repair import (
 )
 from src.compatibility_table import DOCUMENT, table
 from src.mesh_detours import Repair, box_mesh, tube_mesh
+from src.mesh_routing import Port
 
 
 class Model:
@@ -400,6 +401,12 @@ class MovableNetworkTests(unittest.TestCase):
         self.assertIn(("mixed", "waste"), self.links)
         self.assertNotIn(("mixed", "waste"), network.links)
         self.assertIn(("hot2", "mixed"), network.links)
+
+    def test_fitting_with_a_clear_face_on_a_fixed_part_may_move_last(self) -> None:
+        face = (Port((0, 0, 0), (1, 0, 0)), 0.02)
+        network, stuck = movable_network(self.kinds, self.links, self.axes, self.centres, ("Hot Water",), faces={("adapter", "sink"): face, ("mixed", "waste"): face})
+        self.assertEqual((set(network.fittings), set(network.faces), network.last), ({"tee", "adapter"}, {("adapter", "sink")}, {"adapter"}))
+        self.assertEqual(stuck, {"cap"})
 
     def test_segment_without_an_exact_axis_stays(self) -> None:
         del self.axes["hot2"]

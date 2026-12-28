@@ -46,6 +46,8 @@ class PipeNetwork:
     fittings: Mapping[str, Point]
     links: tuple[tuple[str, str], ...]
     inline: Mapping[str, InlinePart] = field(default_factory=dict)
+    # Where a fitting sits on a part that stays: a new pipe of the given radius can start there.
+    faces: Mapping[tuple[str, str], tuple[Port, float]] = field(default_factory=dict)
     last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
 
 
@@ -231,7 +233,14 @@ class _Graph:
             else:
                 fixed_links.append((one, two))
         # A link to a fixed part belongs to the pipe end that no other link uses.
+        self.faces: dict[int, tuple[Port, float]] = {}
         for one, two in fixed_links:
+            if face := network.faces.get((one, two)):
+                node, position = len(self.owner), np.asarray(face[0].position, float)
+                self._node(one, position, 0.0)
+                self._edge(self.span[one][0], node, float(np.linalg.norm(position - self.position[self.span[one][0]])))
+                self.faces[node], self.fixed[node] = face, {two}
+                continue
             ends = sorted(set(self.span[one]), key=lambda n: (len(self.neighbours[n]) + len(self.fixed.get(n, ())), n))
             self.fixed.setdefault(ends[0], set()).add(two)
         # An open pipe end stays where it is, like an end at a fixed part.
@@ -350,6 +359,10 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 possible = False
             elif node in fixed_at:
                 fixed |= fixed_at[node]
+                if node in graph.faces:
+                    port, radius = graph.faces[node]
+                    ends.append(_End(port, radius, ()))
+                    continue
                 inner = [other for other, _ in graph.neighbours[node] if graph.owner[other] == name]
                 if name not in segments or not inner:
                     possible = False
@@ -606,7 +619,7 @@ def repair_network(
                             open_seeds[name] = rest
                     open_seeds = {name: nodes for name, nodes in open_seeds.items() if nodes}
                     if report:
-                        report(f"{'valves held, ' if hold else ''}window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
+                        report(f"{'without valves and fixed fittings, ' if hold else ''}window {window} m, clearance {clearance} m: {len(regions)} places searched, {len(repairs)} repaired in total, {len(open_seeds)} parts still clash")
     finally:
         if pool:
             pool.close()

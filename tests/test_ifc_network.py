@@ -10,7 +10,7 @@ import ifcopenshell.guid
 import numpy as np
 
 from src.ifc_network import (
-    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, port_links, read_straight, service_kind, service_words, settle_directions,
+    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, joint_face, port_links, read_straight, service_kind, service_words, settle_directions,
 )
 from src.mesh_detours import box_mesh
 
@@ -221,6 +221,40 @@ class GeometryLinkTests(unittest.TestCase):
         beside = box_mesh((0.2, 0.052, -0.1), (0.3, 0.2, 0.1))
         self.assertEqual(contact_links({"elbow": elbow}, {"valve": valve, "beside": beside}), [Link("elbow", "valve", "geometry")])
         self.assertEqual(contact_links({"elbow": elbow, "valve": valve}, {}), [Link("elbow", "valve", "geometry")])
+
+
+def bend(radius: float = 0.05, reach: float = 0.2) -> np.ndarray:
+    """An elbow from the origin, where it runs along +X, to (reach, reach, 0), where it runs along +Y."""
+    rings = []
+    for angle in np.linspace(0, pi / 2, 7):
+        centre, across = np.array((reach * sin(angle), reach * (1 - cos(angle)), 0)), np.array((-sin(angle), cos(angle), 0))
+        rings.append(np.array([centre + radius * (cos(2 * pi * n / 16) * across + sin(2 * pi * n / 16) * np.array((0, 0, 1))) for n in range(16)]))
+    sides = [np.array(triangle) for one, two in zip(rings, rings[1:]) for n in range(16) for m in [(n + 1) % 16] for triangle in ((one[n], one[m], two[m]), (one[n], two[m], two[n]))]
+    caps = [np.array((ring[0], ring[n], ring[n + 1])) for ring in (rings[0], rings[-1]) for n in range(1, 15)]
+    return np.array([*sides, *caps])
+
+
+class JointFaceTests(unittest.TestCase):
+    def assert_face(self, other: np.ndarray, centre, direction) -> None:
+        for mesh in (bend(), bend()[:, ::-1]):  # the winding of the triangles must not matter
+            found = joint_face(mesh, other)
+            self.assertIsNotNone(found)
+            np.testing.assert_allclose(found[0], centre, atol=1e-4)
+            np.testing.assert_allclose(found[1], direction, atol=1e-6)
+            self.assertAlmostEqual(found[2], 0.05, places=3)
+
+    def test_joint_face_of_two_fittings(self) -> None:
+        self.assert_face(bend() * (-1, 1, 1), (0, 0, 0), (1, 0, 0))
+
+    def test_joint_face_on_the_side_of_equipment(self) -> None:
+        self.assert_face(box_mesh((-1, -1, -1), (0, 1, 1)), (0, 0, 0), (1, 0, 0))
+        self.assert_face(box_mesh((-1, 0.2, -1), (1, 1, 1)), (0.2, 0.2, 0), (0, -1, 0))
+
+    def test_no_face_when_the_parts_do_not_meet_at_an_end(self) -> None:
+        self.assertIsNone(joint_face(bend(), box_mesh((0.5, 0.5, 0.5), (1, 1, 1))))
+        self.assertIsNone(joint_face(bend(), box_mesh((-1, -1, -1), (1, 1, -0.05))))
+        both = np.concatenate([box_mesh((-1, -1, -1), (0, 1, 1)), box_mesh((-1, 0.2, -1), (1, 1, 1))])
+        self.assertIsNone(joint_face(bend(), both))
 
 
 class DuctDirectionTests(StraightCase):
