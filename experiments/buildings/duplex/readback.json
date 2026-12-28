@@ -3,13 +3,16 @@
  "changed": [],
  "clashes": 12,
  "dataset": "Duplex Apartment",
+ "duct_clashes": 0,
  "expected_clashes": 12,
+ "expected_duct_clashes": 0,
  "files": {
   "Duplex_A_20110907.ifc": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
   "Duplex_Electrical_20121207.ifc": "d47b014ed5b3428496683ee75e4664013f6df8237ea571b8d13f877cea0b7a94",
   "Duplex_MEP_20110907.ifc": "299ed6faa8604fd365f0b06bd2e18d53830a2179ed6f39d85eb111bb6c588f9a",
   "Duplex_Plumbing_20121113.ifc": "abfaf5c0979b6b4b05182aec7ada8945374bdb414db76c763724d549b41b212b"
  },
+ "moved_ducts": 0,
  "new_parts": 132,
  "ok": true,
  "open_ends": [],

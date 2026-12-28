@@ -3,13 +3,16 @@
  "changed": [],
  "clashes": 2,
  "dataset": "DigitalHub",
+ "duct_clashes": 0,
  "expected_clashes": 2,
+ "expected_duct_clashes": 0,
  "files": {
   "FM_ARC_DigitalHub_v1.ifc": "eff9b18a0a2fce6180d8f25c8cfe0e986d4d2e4a7a3ee69f375a105b20ca593c",
   "FM_HZG_DigitalHub_v1.ifc": "6163d77c58aae6036e6bdfa412bde2ba967ad2d8732d030356fdeab2fd899525",
   "FM_LFT_DigitalHub_v1.ifc": "8647e24ea0c0e2f4188fad6222662c1004de55978f9a0d0e1190445e149dbd6c",
   "FM_SAN_DigitalHub_v1.ifc": "5d6b7998d9060626132f56010a75c238ebc00ed6b0f937f2c1db0ac46fbff87a"
  },
+ "moved_ducts": 0,
  "new_parts": 29,
  "ok": true,
  "open_ends": [],
