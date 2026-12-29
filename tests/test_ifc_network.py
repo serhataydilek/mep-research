@@ -375,6 +375,22 @@ class ServiceTests(unittest.TestCase):
         model.createIfcRelAssignsToGroup(ifcopenshell.guid.new(), RelatedObjects=[element], RelatingGroup=system)
         self.assertEqual(element_service(element, self.words)[0], "pressure")
 
+    def test_service_is_read_from_the_property_medium(self) -> None:
+        # DDS-CAD leaves the names of its pipes empty and writes what flows in them into its own properties.
+        for medium, kind in (("Gulvvarme", "heating"), ("Tur varme", "heating"), ("KV", "pressure"), ("VV", "pressure"), ("Spillvann", "drain"), ("Tilluft 10", "air"), ("Annet", "unknown")):
+            with self.subTest(medium=medium):
+                model = ifcopenshell.file(schema="IFC4")
+                element = model.createIfcPipeSegment(ifcopenshell.guid.new())
+                value = model.createIfcPropertySingleValue("Medium", None, model.createIfcText(medium), None)
+                properties = model.createIfcPropertySet(ifcopenshell.guid.new(), None, "Pset_DDS", None, [value])
+                model.createIfcRelDefinesByProperties(ifcopenshell.guid.new(), RelatedObjects=[element], RelatingPropertyDefinition=properties)
+                self.assertEqual(element_service(element, self.words)[0], kind)
+                element.Name = "Natural Gas"
+                self.assertEqual(element_service(element, self.words)[0], "gas")
+
+    def test_short_names_of_water_count_only_as_medium(self) -> None:
+        self.assertEqual(self.kind("Kabel 10 KV"), "unknown")
+
     def test_class_tells_the_service_when_no_name_does(self) -> None:
         model = ifcopenshell.file(schema="IFC4")
         self.assertEqual(element_service(model.createIfcDuctSegment(ifcopenshell.guid.new(), Name="A 1"), self.words), ("air", "IfcDuctSegment"))

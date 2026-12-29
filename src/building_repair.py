@@ -217,6 +217,9 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
         scale = ifcopenshell.util.unit.calculate_unit_scale(model)
         repeated = _separate_ids(model)
         meshes = _meshes(model, digest, cache)
+    except ifcopenshell.SchemaError as error:
+        version = str(error).rpartition(" ")[2]
+        return Finding("stop", "OLD_IFC_VERSION", f"{path.name} is written in {version}, which cannot be read. Export it again as IFC2X3 or IFC4.")
     except Exception as error:  # ifcopenshell raises many types for damaged files
         return Finding("stop", "FILE_NOT_READABLE", f"{path.name} cannot be read as an IFC file ({type(error).__name__}).")
     parts, words, empty = {item.GlobalId: item for item in model.by_type("IfcDistributionElement")}, service_words(), np.empty((0, 3, 3))

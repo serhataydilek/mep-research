@@ -187,6 +187,14 @@ class InspectBuildingTests(BuildingTestCase):
         (self.folder / "broken.ifc").write_text("not an IFC file", encoding="utf-8")
         self.assertIn("broken.ifc", self.assert_finding(self.inspect(), "stop", "FILE_NOT_READABLE"))
 
+    def test_old_ifc_version_is_named(self) -> None:
+        self.building()
+        path = self.folder / "pipes.ifc"
+        path.write_text(path.read_text(encoding="utf-8").replace("'IFC4'", "'IFC2X2_FINAL'"), encoding="utf-8")
+        text = self.assert_finding(self.inspect(), "stop", "OLD_IFC_VERSION")
+        self.assertIn("IFC2X2_FINAL", text)
+        self.assertIn("IFC4", text)
+
     def test_changed_file_is_named(self) -> None:
         self.building()
         report = self.inspect(Settings(files={"pipes.ifc": "0" * 64}))

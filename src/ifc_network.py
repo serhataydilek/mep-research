@@ -470,11 +470,16 @@ def service_kind(system_names: Sequence[str], type_name: str, words: Mapping[str
 
 
 def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[Kind, str]:
-    """The service of a part from its IFC systems, else from its name, else from its IFC class."""
+    """The service of a part from its IFC systems, else from its name, its property Medium, or its IFC class."""
     names = []
     for system in ifcopenshell.util.system.get_element_systems(element):
         names += [text for text in (system.Name, system.ObjectType, getattr(system, "LongName", None), getattr(system, "PredefinedType", None)) if text]
     kind, word = service_kind(names, element.Name or "", words)
+    if not word:
+        for values in ifcopenshell.util.element.get_psets(element, psets_only=True).values():
+            # The word goes with its property, because KV is cold water there and a voltage elsewhere.
+            if values.get("Medium"):
+                kind, word = service_kind([f"Medium {values['Medium']}"], "", words)
     if not word:
         # In IFC2X3 only the type object says that a terminal is, for example, a lamp.
         for part in filter(None, (element, ifcopenshell.util.element.get_type(element))):

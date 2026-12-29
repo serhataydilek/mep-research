@@ -4,14 +4,15 @@
     "DomesticColdWater", "DomesticHotWater", "WaterSupply", "PWC", "PWH", "PWHC",
     "Trinkwasser", "Kaltwasser", "Warmwasser", "Zirkulation", "Trinkwarmwasser", "TKaltwasser", "TWarmwasser", "S_TWK", "S_TWW",
     "Koud water", "Koudwater", "Warm water", "Warmwater", "Tapwater", "Warmtapwater", "Drinkwater", "Kallvatten", "Varmvatten",
-    "Varmvattencirkulation", "Tappvatten", "Tappvarmvatten", "Kaldtvann", "Varmtvann", "Tappevann"
+    "Varmvattencirkulation", "Tappvatten", "Tappvarmvatten", "Kaldtvann", "Varmtvann", "Tappevann",
+    "Medium KV", "Medium VV", "Medium VVC"
   ],
   "heating": [
     "Heating", "Hydronic", "Mechanical Pipe", "Chilled Water", "ChilledWater", "Condenser Water", "CondenserWater", "Heating Hot Water",
     "Hydronic Supply", "Hydronic Return", "Heizung", "Heizungswasser", "Kühlwasser", "Vorlauf", "Rücklauf", "Heizung Vorlauf",
     "Heizung Rücklauf", "H_VL", "H_RL",
     "Verwarming", "CV", "Gekoeld water", "Koeling", "Värme", "Värmesystem", "Kylvatten", "Kyla", "Köldbärare", "Varmeanlegg",
-    "Radiatorvarme", "Kjølevann", "Isvann"
+    "Radiatorvarme", "Kjølevann", "Isvann", "Varme", "Gulvvarme", "Golvvärme", "Kulde"
   ],
   "vent": [
     "Vent", "Sanitary Vent", "Waste Vent", "Soil Vent", "Plumbing Vent", "Entlüftung", "Entlüftungsleitung", "Strangentlüftung",
@@ -40,6 +41,6 @@
   ],
   "electrical": [
     "Conduit", "Cable", "Cable Tray", "Electrical", "Wire", "Lighting", "Kabeltrasse", "Kabelrinne", "Leerrohr", "Elektro",
-    "Kabelgoot", "Kabelstege", "Kabelränna", "Kabelbro"
+    "Kabelgoot", "Kabelstege", "Kabelränna", "Kabelbro", "Veggkanal"
   ]
 }
