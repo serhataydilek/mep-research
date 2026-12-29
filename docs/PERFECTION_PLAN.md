@@ -20,15 +20,16 @@ Measured on the 10 pipe and duct files of the three buildings (9,079 straight pi
 | Service (hot water, waste, ...) | in the type name, in an IFC system, or absent | type name only |
 | Language | English and German names | English names |
 
-**A gap in this evidence:** all ten files come from Revit. Files from other programs, such as
-ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be claimed.
+**A gap in this evidence:** all ten files come from Revit. Since then two buildings from DDS-CAD (DCR and HiTOS) and one from
+Revit 2021 were added, and one from MagiCAD (LTU A-House) is read and checked. Files with real pipes from ArchiCAD or Trimble Nova are
+still missing. All results are in the [compatibility table](IFC_COMPATIBILITY.md).
 
 ## Finish line
 
 | | Now | Finish line |
 |---|---|---|
-| Straight pipes and ducts understood | 53 % in the test files | at least 95 % in every file, the rest listed with a reason |
-| Buildings | clinic only, settings in code | any IFC set, no code changes; at least 6 buildings from 3 programs |
+| Straight pipes and ducts understood | 92 to 100 % in buildings with real pipes; the rest is flexible, bent or without a shape and is listed | at least 95 % in every file, the rest listed with a reason |
+| Buildings | 8 published, 6 of them with clashes, from Revit, DDS-CAD, BimCraft and SketchUp; the same command for all | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
 | Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
 | Fittings and bends | real fitting sizes; clinic repairs add 249 bends, 35 % fewer than before | real fitting sizes; at most half the bends |

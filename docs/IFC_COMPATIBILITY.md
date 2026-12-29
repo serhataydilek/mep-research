@@ -75,9 +75,12 @@ and is still treated as an obstacle.
 
 ## Known limits
 
-- **Few programs tested.** The three large models come from Revit. The BimCraft and SketchUp models are
-  small examples and prove little about real projects. No freely licensed building with pipes from
-  MagiCAD, ArchiCAD, Trimble Nova or DDS-CAD was found; files from such a project are needed.
+- **Few programs tested.** Four large models come from Revit and two from DDS-CAD, which are 2007 and 2010 exports. The BimCraft and
+  SketchUp models are small examples and prove little about real projects. A building from MagiCAD (LTU A-House) is read
+  and checked, but its repair is not finished. No building with real pipes from ArchiCAD or Trimble Nova was found.
+- **HiTOS is hardly repaired** (1 of 13 places). In 7 places a pipe ends inside a duct, 577 pipes have no information about their
+  service and are never moved, and the structure is missing.
+- **Large, crowded buildings take hours.** LTU A-House has 842 pipe clashes at 284 places.
 - **Pipes with a socket** (Infra-Plumbing) are reported as not straight, because their width changes.
 - **Flexible ducts** and bent conduits are not understood as straight pieces. A flexible duct can still follow its ends.
 - **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
@@ -88,8 +91,9 @@ and is still treated as an obstacle.
   edge of the model may leave the building lower than before; the results list these ends.
 - **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
   have no fittings at all.
-- **Drain clashes come from one building** as well. Its drains are drawn level, so most of them had no fall to keep.
-- **Duct clashes come from one building.** Only the clinic has ducts that cut into the structure or into other services.
+- **Drain clashes come almost only from one building**, the clinic. Its drains are drawn level, so most of them had no fall to keep.
+- **Duct clashes** are solved less often in the other buildings (DCR 5 of 38, HiTOS 24 of 80, Revit 2021 sample 69 of 122) than in the
+  clinic. In DCR most of them have no free height between a beam and the ceiling.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
 - **Engineering checks** find where something does not fit. They do not calculate a pipe network: no flow, pressure loss, expansion
