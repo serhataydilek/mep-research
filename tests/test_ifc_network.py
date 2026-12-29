@@ -10,7 +10,7 @@ import ifcopenshell.guid
 import numpy as np
 
 from src.ifc_network import (
-    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, joint_face, port_links, read_straight, service_kind, service_words, settle_directions, uncertain_joints,
+    Link, Straight, all_links, contact_links, element_service, fit_straight, geometry_links, joint_face, port_links, read_straight, service_kind, service_words, settle_directions, uncertain_joints, end_to_end,
 )
 from src.mesh_detours import box_mesh
 
@@ -256,6 +256,28 @@ class UncertainJointTests(unittest.TestCase):
         self.assertEqual(len(find("elbow")), 1)
         self.assertEqual(find("elbow", "reducer"), [])
         self.assertEqual(len(find("elbow", "tap")), 1)  # two links, but the end at the main pipe is open
+
+
+class EndToEndTests(unittest.TestCase):
+    """A riser drawn as one pipe per storey: each pipe is linked at its far end only, and the joint between the two is not stored."""
+
+    def found(self, second: Straight, *more: Link, meshes={}) -> list[Link]:
+        straights = {"low": pipe((0, 0, 0), (0, 0, 3)), "high": second}
+        links = [Link("elbow", "low", "ports"), Link("high", "tee", "ports"), *more]
+        return end_to_end(straights, [Link("high", "low", "geometry")], links, {"elbow": box_mesh((-1, -1, -1), (1, 1, 0)), "tee": box_mesh((-1, -1, 6), (1, 1, 7)), **meshes})
+
+    def test_equal_pipes_that_meet_exactly_are_joined(self) -> None:
+        self.assertEqual(self.found(pipe((0, 0, 3), (0, 0, 6))), [Link("high", "low", "geometry")])
+
+    def test_anything_less_exact_stays_uncertain(self) -> None:
+        for reason, second in {"gap": pipe((0, 0, 3.004), (0, 0, 6)), "beside": pipe((0.004, 0, 3), (0.004, 0, 6)), "other size": pipe((0, 0, 3), (0, 0, 6), 0.08),
+                               "bend": pipe((0, 0, 3), (3, 0, 3)), "same way": pipe((0, 0, 3), (0, 0, 1))}.items():
+            with self.subTest(reason):
+                self.assertEqual(self.found(second), [])
+
+    def test_end_with_a_fitting_on_it_is_taken(self) -> None:
+        coupling = {"coupling": box_mesh((-0.1, -0.1, 2.95), (0.1, 0.1, 3.05))}
+        self.assertEqual(self.found(pipe((0, 0, 3), (0, 0, 6)), Link("coupling", "low", "ports"), meshes=coupling), [])
 
 
 class JointFaceTests(unittest.TestCase):

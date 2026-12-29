@@ -12,7 +12,7 @@ their plan outline: in DigitalHub v1 the solid points along the duct in 16 of 43
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from itertools import combinations
+from itertools import combinations, product
 import json
 from pathlib import Path
 import re
@@ -370,6 +370,30 @@ def all_links(ports: Collection[Link], geometry: Collection[Link]) -> list[Link]
     """Port links, and geometry links of the parts that have no port link."""
     linked = {name for link in ports for name in (link.first, link.second)}
     return [*ports, *(link for link in geometry if link.first not in linked or link.second not in linked)]
+
+
+def end_to_end(straights: Mapping[str, Straight], geometry: Collection[Link], links: Collection[Link], meshes: Mapping[str, np.ndarray]) -> list[Link]:
+    """Joints between two pipes that meet exactly, although each has a stored link elsewhere, such as a riser with one pipe per storey.
+
+    Both are round, equally wide and on one line, and no linked part sits on the ends that meet.
+    """
+    joined: dict[str, set[str]] = {}
+    for link in links:
+        joined.setdefault(link.first, set()).add(link.second)
+        joined.setdefault(link.second, set()).add(link.first)
+    result = []
+    for link in geometry:
+        pieces = [(name, straights.get(name)) for name in (link.first, link.second)]
+        if link.second in joined.get(link.first, ()) or not all(piece and piece.shape == "round" for _, piece in pieces) or abs(pieces[0][1].width_m - pieces[1][1].width_m) > FLAT_M:
+            continue
+        ends = [((piece.start, piece.end), (piece.end, piece.start)) for _, piece in pieces]
+        (one, far_one), (two, far_two) = min(product(*ends), key=lambda pair: float(np.linalg.norm(np.subtract(pair[0][0], pair[1][0]))))
+        inward = [np.subtract(far, near) / np.linalg.norm(np.subtract(far, near)) for near, far in ((one, far_one), (two, far_two))]
+        free = all(_gap(end, _rim(end, piece), meshes[other], JOINED_M) > JOINED_M and not inside_mesh(np.array([end], dtype=float), meshes[other]).any()
+                   for (name, piece), end in zip(pieces, (one, two)) for other in joined.get(name, ()) if other in meshes)
+        if np.linalg.norm(np.subtract(one, two)) <= FLAT_M and inward[0] @ inward[1] < -0.9999 and free:
+            result.append(link)
+    return result
 
 
 def uncertain_joints(straights: Mapping[str, Straight], geometry: Collection[Link], links: Collection[Link], tolerance_m: float = PORT_M,

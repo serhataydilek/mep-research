@@ -34,7 +34,7 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from .ifc_network import (
-    Kind, Link, Straight, all_links, contact_links, element_service, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
+    Kind, Link, Straight, all_links, contact_links, element_service, end_to_end, geometry_links, joint_face, port_links, read_straight, service_words, settle_directions,
     is_valve, uncertain_joints,
 )
 from .duct_joints import loose_contacts
@@ -246,6 +246,7 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
     rest = {name: mesh for name, mesh in others.items() if name not in fittings}
     geometry = [*geometry_links(straights, others), *contact_links(fittings, rest)]
     links = all_links(links, geometry)
+    links += end_to_end(straights, geometry, links, shapes)
     straights = settle_directions(straights, shapes, links)
     services = {name: (classes[name], *element_service(part, words)) for name, part in parts.items()}
     # Something that is not a service part, such as a sink drawn as furniture, holds the pipe that is joined to it.
@@ -504,7 +505,7 @@ def joint_faces(
         pipes = [axes[other][2] for other in joined[name] if other in axes]
         if kind != "IfcFlowFitting" or name not in meshes or not pipes:
             continue
-        for other in sorted(joined[name] & set(meshes) - set(axes)):
+        for other in sorted(other for other in joined[name] if other in meshes and other not in axes):
             if face := joint_face(meshes[name], meshes[other]):
                 centre, direction, radius = face
                 nearest = min(pipes, key=lambda size: abs(size - radius))
