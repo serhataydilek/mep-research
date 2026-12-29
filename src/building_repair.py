@@ -327,24 +327,27 @@ def _older_versions(files: Mapping[str, dict[str, Any]], copies: Mapping[str, Ma
             pipes = [part for part, (part_class, kind, _) in services.items() if part_class == "IfcFlowSegment" and kind in shared]
             same = sum(found.get(part, ("",))[0] == first for part in pipes)
             if same >= VERSION_PIPES and same >= VERSION_SHARE * len(pipes):
+                near = {}
+                for shared_kind in shared:
+                    names = [name for name, (_, kind, _) in files[first]["services"].items() if kind == shared_kind and name in files[first]["elements"]]
+                    meshes = [files[first]["elements"][name][2] for name in names]
+                    near[shared_kind] = meshes, np.array([_box(mesh) for mesh in meshes])
                 result[file, first] = {
                     part for part, (_, kind, _) in services.items()
-                    if kind in shared and part not in found and part in files[file]["elements"] and _lies_along(files[file], part, files[first], kind)
+                    if kind in shared and part not in found and part in files[file]["elements"] and _lies_along(files[file], part, *near[kind])
                 }
     return result
 
 
-def _lies_along(own: Mapping[str, Any], part: str, other: Mapping[str, Any], kind: str) -> bool:
-    """Whether at least half of a part lies on parts of the same service in the other file."""
+def _lies_along(own: Mapping[str, Any], part: str, others: Sequence[np.ndarray], boxes: np.ndarray) -> bool:
+    """Whether at least half of a part lies on the other shapes, whose boxes are given."""
     mesh, piece = own["elements"][part][2], own["straights"].get(part)
     points = np.linspace(piece.start, piece.end, 9) if piece else np.unique(mesh.reshape(-1, 3).round(4), axis=0)
     points = points[::max(1, len(points) // 60)]
     on = np.zeros(len(points), dtype=bool)
-    for name, (_, other_kind, _) in other["services"].items():
-        if other_kind == kind and name in other["elements"]:
-            near = other["elements"][name][2]
-            if (near.min(axis=(0, 1)) <= points.max(axis=0) + VERSION_GAP_M).all() and (near.max(axis=(0, 1)) >= points.min(axis=0) - VERSION_GAP_M).all():
-                on |= (surface_distance(points, near, 2 * VERSION_GAP_M) <= VERSION_GAP_M) | inside_mesh(points, near)
+    low, high = points.min(axis=0) - VERSION_GAP_M, points.max(axis=0) + VERSION_GAP_M
+    for k in np.flatnonzero((boxes[:, :3] <= high).all(axis=1) & (boxes[:, 3:] >= low).all(axis=1)):
+        on |= (surface_distance(points, others[k], 2 * VERSION_GAP_M) <= VERSION_GAP_M) | inside_mesh(points, others[k])
     return on.mean() >= 0.5
 
 
