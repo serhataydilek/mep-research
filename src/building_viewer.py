@@ -116,12 +116,12 @@ def many(count: int, what: str) -> str:
 
 def engineering_view(checks: Mapping[str, Any]) -> dict[str, Any]:
     """The engineering checks for the page: a few lines, and for every kind of finding its places."""
-    summary, lines = checks["summary"], [f"Values of {checks['country']}. A pipe without a finding is not approved by this: only what is listed here was checked."]
+    summary, lines = checks["summary"], [f"Values of {checks['country']}. Only what is listed here was checked, and an engineer has to approve the result."]
     room, hangers = summary["insulation"], summary["hangers"]
     if room["checked_m"]:
         lines.append(f"Insulation: {room['short_after_m']:.0f} of {room['checked_m']:.0f} m of insulated pipes have too little room, {room['short_before_m']:.0f} m in the original design.")
     if hangers["length_m"]:
-        lines.append(f"Hangers: {hangers['planned']} planned on {hangers['length_m']:.0f} m. For {hangers['missing_after_m']:.0f} m there is no place for one, {hangers['missing_before_m']:.0f} m in the original design.")
+        lines.append(f"Hangers: {hangers['planned']} planned on {hangers['length_m']:.0f} m, and walls hold {hangers['in_walls']} more places. For {hangers['missing_after_m']:.0f} m there is no place for one, {hangers['missing_before_m']:.0f} m in the original design.")
     for key, what in (("speed", "water pipes were checked for the speed of the water"), ("drain_units", "level drains were checked for their size")):
         if summary[key]["of"]:
             lines.append(f"{summary[key]['checked']} of {summary[key]['of']} {what}.")

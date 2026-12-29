@@ -51,6 +51,8 @@ class RulesTests(unittest.TestCase):
         self.assertEqual((self.number(self.germany, "hanger", "copper", 0.054), self.number(self.germany, "hanger", "stainless steel", 0.054)), (None, 3.5))
         self.assertEqual((self.number(self.germany, "hanger", "plastic", 0.11), self.number(self.germany, "hanger", "duct", 0.3)), (1.1, None))
         self.assertIsNone(self.number(self.us, "hanger", "concrete", 0.3))
+        self.assertEqual((self.number(self.us, "hanger", "pex", 0.0286, 0.0218), self.number(self.us, "hanger", "cpvc", 0.0286, 0.0223)), (0.8128, 0.9144))
+        self.assertEqual((self.number(self.us, "hanger", "pex", 0.0413, 0.0316), self.number(self.us, "hanger", "cpvc", 0.0413, 0.0326)), (None, None))
 
     def test_drain_sizes_and_speeds(self) -> None:
         for inner, units in ((0.0409, 3), (0.0525, 6), (0.0627, 12), (0.0779, 20), (0.1023, 160), (0.1282, None), (0.1541, 620), (0.03, None), (0.25, None)):
@@ -63,7 +65,7 @@ class RulesTests(unittest.TestCase):
             self.assertEqual(self.number(self.us, "gap", use, 0.02), None if use == "unknown" else 0.01, use)
 
     def test_shortest_hanger_distance_for_an_unknown_material(self) -> None:
-        self.assertAlmostEqual(self.us.shortest("hanger", 0.022, 0.02, but=("duct",)).value, 4 * 12 * INCH)
+        self.assertAlmostEqual(self.us.shortest("hanger", 0.022, 0.02, but=("duct",)).value, 32 * INCH)
         self.assertAlmostEqual(self.germany.shortest("hanger", 0.022, but=("duct",)).value, 0.22)
 
     def test_unknown_country_is_refused(self) -> None:
@@ -106,7 +108,7 @@ class WordTests(unittest.TestCase):
 
     def test_material(self) -> None:
         cases = (("Copper", "copper"), ("Rohrtypen:Kupfer - Hartgelötet", "copper"), ("Rohrtypen:Edelstahl - Pressfitting", "stainless steel"), ("Stainless Steel", "stainless steel"), ("Carbon Steel", "steel"), ("Stahlrohr verzinkt", "steel"), ("Plastic", "plastic"),
-                 ("Pipe Types:PVC - DWV", "plastic"), ("Rohrtypen:Abwasser HT", "plastic"), ("PE-Xa", "plastic"), ("Cast Iron", "cast iron"), ("Gussrohr SML", "cast iron"), ("concrete_reinforced_prefab", "concrete"), ("Pipe Types:Hot Water", ""), ("Type HTR 3", ""), ("", ""))
+                 ("Pipe Types:PVC - DWV", "plastic"), ("Rohrtypen:Abwasser HT", "plastic"), ("PE-Xa", "pex"), ("Pipe Types:PEX - Blue", "pex"), ("CPVC Schedule 80", "cpvc"), ("PE 80", "plastic"), ("Cast Iron", "cast iron"), ("Gussrohr SML", "cast iron"), ("concrete_reinforced_prefab", "concrete"), ("Pipe Types:Hot Water", ""), ("Type HTR 3", ""), ("", ""))
         for text, material in cases:
             with self.subTest(text=text):
                 self.assertEqual(material_of(text), material)

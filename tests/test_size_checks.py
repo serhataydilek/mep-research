@@ -36,7 +36,12 @@ class SizeTests(unittest.TestCase):
         report.straights["other"], report.elements["other"], report.services["other"] = report.straights["pipe"], report.elements["pipe"], report.services["pipe"]
         report.data["other"] = PipeData()
         checked = check_sizes(report, self.us, ()).checked
-        self.assertEqual((checked["speed"], checked["drain_units"]), ((1, 2), (0, 0)))
+        self.assertEqual((checked["speed"], checked["drain_units"]), ((1, 2, 0), (0, 0, 0)))
+        checked = check_sizes(report, self.germany, ()).checked
+        self.assertEqual(checked["speed"], (0, 2, 2))  # the rules have no value
+        stack = Drains().stack().report
+        stack.data["level"] = PipeData("plastic", 0.1282, fixture_units=5.0)
+        self.assertEqual(check_sizes(stack, self.us, ()).checked["drain_units"], (0, 1, 1))  # no row for 5 inch
 
     def test_fixture_units(self) -> None:
         for units, found in ((160.0, []), (161.0, ["level"])):
@@ -60,6 +65,19 @@ class SizeTests(unittest.TestCase):
                 self.assertEqual(self.codes(scene(*sizes)), [("SMALLER_DOWNSTREAM", name) for name in found])
         (issue,) = check_sizes(scene(0.1, 0.075, 0.1), self.germany, ()).issues
         self.assertEqual((issue.value, issue.limit, issue.other_id), (0.075, 0.1, "inlet"))
+
+    def test_connection_of_a_water_closet_is_no_reduction(self) -> None:
+        for wide, found in ((0.1143, []), (0.15, ["outlet"])):
+            building = Drains()
+            building.part("closet", "IfcFlowTerminal", (-0.3, -0.3, 0.36), (0.3, 0.3, 0.8), "drain")
+            building.pipe("inlet", (0, 0, 0.06), (0, 0, 0.36), wide)
+            building.fitting("elbow", (0, 0, 0))
+            building.pipe("outlet", (0.06, 0, 0), (3, 0, -0.1), 0.0889)
+            building.pipe("stack", (3.06, 0, -0.16), (3.06, 0, -3), 0.0889)
+            building.fitting("elbow 2", (3.06, 0, -0.1))
+            building.link("closet", "inlet", "elbow", "outlet", "elbow 2", "stack")
+            with self.subTest(wide=wide):
+                self.assertEqual([part for _, part in self.codes(building.report)], found)
 
     def test_smaller_side_branch_is_no_reduction(self) -> None:
         building = Drains().stack()

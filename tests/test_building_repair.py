@@ -390,6 +390,25 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual(result, today)
         self.assertEqual(result["summary"]["repairs_withdrawn"], 0)
 
+    def test_narrow_version_beside_a_wide_neighbour_is_not_lost(self) -> None:
+        """The wide neighbour was laid around the wide version, and the narrow version touches it."""
+        pipes, structure = Model(), Model()
+        for y in (0, 1):
+            pipes.pipe(f"Pipe Types:Cold Water:{y}", (0, y, 0), 6.0)
+        structure.bar("IfcBeam", "Beam", (3, -3, 0), (0.0, 1.0, 0.0), 8, 0.2)
+        self.files(pipes=pipes, structure=structure)
+        report, real = self.inspect(), building_repair.repair_network
+        today = repair_building(report, jobs=1)
+        self.assertEqual(today["summary"]["places_repaired"], today["summary"]["places"])
+
+        def widened(*args, **options):
+            first, second = [item for item in real(*args, **options)][:2]
+            return [replace(first, new_pipes=(*first.new_pipes, *second.new_pipes), narrow=first), replace(second, new_pipes=((((0.5, 0, 0), (3.5, 0, 0)), 0.05),), narrow=second)]
+
+        with mock.patch.object(building_repair, "repair_network", widened):
+            result = repair_building(report, jobs=1)
+        self.assertEqual([result["summary"][key] for key in ("repairs_withdrawn", "clashes_after", "places_repaired")], [0, 0, today["summary"]["places_repaired"]])
+
     def test_result_lists_the_fittings(self) -> None:
         self.building()
         result = repair_building(self.inspect(), jobs=1)

@@ -16,6 +16,8 @@ from .engineering import Issue, Rules, use_of
 
 SMALLER = 0.94  # the same nominal size differs by up to 5 % between materials, such as 42 mm steel and 40 mm plastic
 SAME_SIZE_M = 0.001
+WATER = ("cold water", "hot water", "water", "heating", "cooling")
+CLOSET_M = ((0.1, 0.12), (0.08, 0.095))  # from 4 to 3 inches right at a water closet is no reduction
 NO_REDUCTION = "International Plumbing Code 704.2 and general practice: a drain must not get smaller in the direction of the flow"
 KEEP_SIZE = "rule of this project: a repair keeps the size of the pipe"
 
@@ -23,7 +25,7 @@ KEEP_SIZE = "rule of this project: a repair keeps the size of the pipe"
 @dataclass(frozen=True)
 class Sizes:
     issues: tuple[Issue, ...]
-    checked: Mapping[str, tuple[int, int]]  # for each rule, pipes that were checked and pipes that it is meant for
+    checked: Mapping[str, tuple[int, int, int]]  # for each rule: pipes checked, pipes that it is meant for, and those of them without a value in the rules
 
 
 def _middle(report: Report, name: str) -> tuple[float, float, float]:
@@ -58,27 +60,31 @@ def _downstream(report: Report) -> dict[str, set[str]]:
 
 def check_sizes(report: Report, rules: Rules, places: Sequence[Mapping[str, Any]]) -> Sizes:
     """Speed of water, load of level drains, drains that get smaller, and new pipes of another size than the old ones."""
-    issues, counts = [], {"speed": [0, 0], "drain_units": [0, 0]}
+    issues, counts = [], {"speed": [0, 0, 0], "drain_units": [0, 0, 0]}
     for name, data in sorted(report.data.items()):
         if name not in report.straights:
             continue
         use, outer = use_of(report, name), report.straights[name].width_m
         level_drain = use == "drain" and not is_upright(report, name)
-        for table, value, code, wanted in (("speed", data.speed_ms, "TOO_FAST", use != "drain"), ("drain_units", data.fixture_units, "TOO_MANY_UNITS", level_drain)):
-            limit = rules.value(table, use, outer, data.inner_m) if wanted else None
-            if limit is None:
+        for table, value, code, wanted in (("speed", data.speed_ms, "TOO_FAST", use in WATER), ("drain_units", data.fixture_units, "TOO_MANY_UNITS", level_drain)):
+            if not wanted:
                 continue
             counts[table][1] += 1
+            if (limit := rules.value(table, use, outer, data.inner_m)) is None:
+                counts[table][2] += 1
+                continue
             if value is None or data.inner_m is None:
                 continue
             counts[table][0] += 1
             if value > limit.value * (1 + 1e-6):
                 issues.append(Issue("sizes", code, name, round(value, 3), limit.value, limit.source, _middle(report, name)))
     before: dict[str, str] = {}  # the largest pipe that runs into a smaller one
+    at_fixture = {name for link in report.links for name, other in ((link.first, link.second), (link.second, link.first)) if report.services.get(other, ("",))[0] == "IfcFlowTerminal"}
+    closet = lambda one, two: one in at_fixture and all(low <= report.straights[name].width_m <= high for name, (low, high) in zip((one, two), CLOSET_M))
     for name, others in sorted(_downstream(report).items()):
         for other in others:
             wide = report.straights[name].width_m
-            if report.straights[other].width_m < SMALLER * wide and wide > (report.straights[before[other]].width_m if other in before else 0):
+            if report.straights[other].width_m < SMALLER * wide and not closet(name, other) and wide > (report.straights[before[other]].width_m if other in before else 0):
                 before[other] = name
     issues += [Issue("sizes", "SMALLER_DOWNSTREAM", name, report.straights[name].width_m, report.straights[other].width_m, NO_REDUCTION, _middle(report, name), other_id=other) for name, other in sorted(before.items())]
     for place in places:

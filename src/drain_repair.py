@@ -54,6 +54,13 @@ def with_repaired_vents(building: Report, report: Report, places: Sequence[Mappi
     return with_single_pieces(building, report, [place for place in places if set(place["removed_ids"]) & vents], "vent of place", ("IfcFlowSegment", "vent", ""))
 
 
+def _runs_through(valve: Mapping[str, Any], start: np.ndarray, stop: np.ndarray) -> bool:
+    """Whether a moved valve sits on the piece of pipe between two points."""
+    middle, along = np.add(valve["start_m"], valve["end_m"]) / 2, stop - start
+    nearest = start + np.clip((middle - start) @ along / (along @ along), 0, 1) * along
+    return float(np.linalg.norm(middle - nearest)) < MET_M
+
+
 def with_single_pieces(building: Report, report: Report, places: Sequence[Mapping[str, Any]], label: str, service: tuple[str, str, str] | None = None) -> Report:
     """The building with the pipes of repaired places as single straight pieces that are joined to each other and to what the old pipes were joined to.
 
@@ -85,6 +92,7 @@ def with_single_pieces(building: Report, report: Report, places: Sequence[Mappin
         beside |= {name for name, (kind, _, _) in building.services.items() if name.startswith(f"repaired place {place['place_id']},") and kind == "IfcFlowFitting"}
         for number, (name, *own) in enumerate(pieces):
             links += [Link(name, other, "geometry") for other, *theirs in pieces[number + 1:] if any(np.linalg.norm(a - b) < MET_M for a in own for b in theirs)]
+            links += [Link(name, other, "geometry") for valve in place["moved_parts"] if _runs_through(valve, *own) for other in valve["part_ids"]]
             links += [Link(name, other, "geometry") for other in sorted(beside) if surface_distance(np.array(own), building.elements[other][2], 0.1).min() < MET_M]
     return replace(building, elements=elements, services=services, straights=straights, file_of=file_of, links=links, data=data)
 

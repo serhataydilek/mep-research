@@ -16,7 +16,7 @@ FOLDER = Path(__file__).resolve().parents[1] / "config" / "engineering"
 COUNTRIES = tuple(sorted(path.stem for path in FOLDER.glob("*.json")))
 DEFAULT = "us"
 USES = ("cold water", "hot water", "water", "heating", "cooling", "drain", "vent", "gas", "sprinkler", "air", "unknown")
-MATERIALS = ("copper", "stainless steel", "steel", "plastic", "cast iron", "concrete")
+MATERIALS = ("copper", "stainless steel", "steel", "plastic", "pex", "cpvc", "cast iron", "concrete")
 TABLES = ("insulation", "insulation_in_floor", "gap", "hanger", "drain_units", "speed")
 SAME_SIZE_M = 1e-4
 
@@ -29,7 +29,7 @@ USE_OF_WORD = {
 USE_OF_KIND = {"pressure": "water", "heating": "heating", "drain": "drain", "vent": "vent", "gas": "gas", "sprinkler": "sprinkler", "air": "air"}
 MATERIAL_WORDS = (  # the first that matches counts
     ("stainless steel", r"stainless|edelstahl|inox"), ("cast iron", r"cast.?iron|guss|\bsml\b"), ("copper", r"copper|kupfer|\bcu\b"), ("concrete", r"concrete|beton"),
-    ("plastic", r"plastic|kunststoff|\b(u?pvc|cpvc|pe|pe-?x\w?|hdpe|pp|pp-?r|abs|ht|kg|pvdf)\b"), ("steel", r"steel|stahl"),
+    ("pex", r"\bpe-?x\w?\b"), ("cpvc", r"\bcpvc\b"), ("plastic", r"plastic|kunststoff|\b(u?pvc|pe|hdpe|pp|pp-?r|abs|ht|kg|pvdf)\b"), ("steel", r"steel|stahl"),
 )
 
 
@@ -147,6 +147,13 @@ class Issue:
     length_m: float = 0.0
     other_id: str = ""  # the other part, if one is in the way or compared
     by_repair: bool = False
+
+
+Origins = Mapping[str, Collection[str]]  # every part that a repair changed, with the parts of the file that it was
+
+
+def origins_of(name: str, changed: Origins) -> Collection[str]:
+    return changed.get(name, (name,))
 
 
 def use_of(report: Any, name: str) -> str:

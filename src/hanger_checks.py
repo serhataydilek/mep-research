@@ -10,7 +10,7 @@ import numpy as np
 
 from .building_repair import Report, _neighbours
 from .duct_runs import is_upright
-from .engineering import Issue, Rules, Value, use_of
+from .engineering import Issue, Origins, Rules, Value, origins_of, use_of
 
 STEP_M = 0.1
 ROD_ROOM_M = 0.02  # the rods of a duct hang so far beside it
@@ -19,6 +19,8 @@ MOST_PAIRS = 500_000  # points times triangles at once, for the memory
 CARRIERS = ("IfcBeam", "IfcSlab", "IfcRoof")
 WALLS = ("IfcWall",)
 PASSED = ("IfcCovering", "IfcOpening", "IfcSpace")  # a rod goes through a ceiling
+STOREY_M = 1.0  # a pipe with something so far below it hangs in a room and does not lie in the ground
+HALF = "; half of it at the end of a run: value chosen for this project, not from a standard"
 ON_FLOOR_M = 0.15  # a pipe so little above a floor stands on it
 JOINT_GAP_M = 0.6  # the longest fitting between two pipes of a run
 
@@ -42,6 +44,8 @@ class Hangers:
     upright_m: float  # upright pipes are held at the floors and not planned here
     no_value_m: float  # the rules have no distance for this material
     unknown_material: tuple[str, ...]  # planned with the shortest distance of all materials
+    short_m: float  # runs so short that what they are joined to holds them
+    without: frozenset[str]  # parts along which a hanger is missing
 
 
 @dataclass(frozen=True)
@@ -95,6 +99,7 @@ class _Above:
         self.high = np.array([report.elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.carrier = np.array([report.elements[name][0].startswith(CARRIERS) for name in self.names], dtype=bool)
         self.slab = np.array([report.elements[name][0].startswith("IfcSlab") for name in self.names], dtype=bool)
+        self.building = np.array([not report.elements[name][0].startswith("IfcFlow") for name in self.names], dtype=bool)
         self.slabs = np.flatnonzero(self.slab).tolist()
         self.flat: dict[int, tuple[np.ndarray, ...]] = {}
         self.wall = np.array([report.elements[name][0].startswith(WALLS) for name in self.names], dtype=bool)
@@ -154,10 +159,12 @@ class _Above:
         return [number for number in self.slabs if (self.low[number, :2] <= point[:2]).all() and (self.high[number, :2] >= point[:2]).all()]
 
     def in_ground(self, point: np.ndarray) -> bool:
-        """Whether a point lies below the lowest floor: a slab above it, and no slab below."""
+        """Whether a point lies below the lowest floor: a slab above it, no slab below, and no room below down to another part."""
         heights = [self.low[number, 2] for number in self._slabs_at(point)]
-        return bool(heights) and min(heights) > point[2]
-
+        if not heights or min(heights) <= point[2]:
+            return False
+        below = self.building & (self.low[:, :2] <= point[:2]).all(axis=1) & (self.high[:, :2] >= point[:2]).all(axis=1) & (self.high[:, 2] < point[2] - STOREY_M)
+        return not below.any()
 
     def on_floor(self, point: np.ndarray, bottom: float) -> bool:
         """Whether a pipe lies in a floor or stands on it."""
@@ -181,21 +188,18 @@ def _distance(report: Report, rules: Rules, name: str) -> tuple[Value | None, bo
     return rules.shortest("hanger", line.width_m, inner, but=("duct",)), False
 
 
-def _drawn(name: str) -> str:
-    """The part as the file has it, for a piece of a moved duct."""
-    return name.split(", ")[0]
-
-
-def check_hangers(report: Report, rules: Rules, changed: Collection[str] = (), before: Collection[str] = ()) -> Hangers:
+def check_hangers(report: Report, rules: Rules, changed: Origins = {}, drawn: Hangers | None = None, kept: Origins = {}) -> Hangers:
     """Place hangers so that no two are farther apart than allowed and none is farther than half of that from the end of a run.
 
     A run that is shorter than half the distance is held by what it is joined to.  ``changed`` are the parts that a repair moved
-    or laid anew, ``before`` the parts that had no hanger somewhere as drawn.
+    or laid anew.  What had no hanger in ``drawn``, the plan for the building as drawn, is not caused by it.
+    ``kept`` are new pieces that lie where the old part was.
     """
     above = _Above(report, rules.hanger_reach_m)
-    checked = ground = on_floor = upright = no_value = 0.0
+    checked = ground = on_floor = upright = no_value = short = 0.0
     distance: dict[str, Value] = {}
     unknown, planned, issues, count = [], [], [], 0
+    without: set[str] = set()
     for name, line in sorted(report.straights.items()):
         if name not in report.elements or use_of(report, name) == "unknown":
             continue
@@ -239,6 +243,7 @@ def check_hangers(report: Report, rules: Rules, changed: Collection[str] = (), b
             points += [_Point(name, reached + (index + 0.5) / number * length, position, *look) for index, (position, look) in enumerate(zip(on, seen))]
             reached += length
         if reached <= allowed.value / 2:
+            short += reached
             continue
         carried = [point for point in points if point.carried_by]
         at, limit, chosen = 0.0, allowed.value / 2, []  # the first hanger may be half the distance away from the end
@@ -262,7 +267,10 @@ def check_hangers(report: Report, rules: Rules, changed: Collection[str] = (), b
             most = max(sorted(blocked), key=blocked.get, default="")
             code = "BLOCKED_ABOVE" if sum(blocked.values()) > len(within) / 2 else "NOTHING_ABOVE"
             parts = {point.part for point in within}
-            by_repair = bool(parts & set(changed) or most in changed) and not {_drawn(part) for part in parts} & set(before)
-            issues.append(Issue("hangers", code, middle.part, round(high - low, 3), allowed.value, allowed.source, tuple(np.round(middle.position, 3).tolist()), round(high - low, 3),
+            without |= parts
+            by_repair = bool(parts & changed.keys() or most in changed) and not (drawn and any(old in drawn.without for part in parts for old in origins_of(part, {**kept, **changed})))
+            at_end = (low == 0) != (high == reached) or high - low <= allowed.value
+            limit = allowed.value / 2 if at_end else allowed.value
+            issues.append(Issue("hangers", code, middle.part, round(high - low, 3), limit, allowed.source + (HALF if at_end else ""), tuple(np.round(middle.position, 3).tolist()), round(high - low, 3),
                                 most if code == "BLOCKED_ABOVE" else "", by_repair))
-    return Hangers(tuple(planned), count, tuple(issues), checked, ground, on_floor, upright, no_value, tuple(unknown))
+    return Hangers(tuple(planned), count, tuple(issues), checked, ground, on_floor, upright, no_value, tuple(unknown), short, frozenset(without))

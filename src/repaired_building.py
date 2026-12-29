@@ -72,8 +72,11 @@ def _with_duct_pieces(report: Report, after: Report, ducts: Mapping[str, Any]) -
     return replace(after, elements=elements, services=services, file_of=file_of, straights=kept | straights, links=links), changed
 
 
-def repaired_building(report: Report, results: Mapping[str, Any]) -> tuple[Report, frozenset[str]]:
-    """The building as the results leave it, and all parts that a repair laid in another place."""
+def repaired_building(report: Report, results: Mapping[str, Any]) -> tuple[Report, dict[str, frozenset[str]], dict[str, frozenset[str]]]:
+    """The building as the results leave it, all parts that a repair laid in another place, and new pieces that lie where the old part was.
+
+    The last two give for each part the parts of the files that it was before.
+    """
     places, ducts, drains = results["places"], results.get("ducts"), results.get("drains")
     after, _ = after_pipes_and_ducts(report, places, ducts)
     changed = {name for place in places for valve in place["moved_parts"] for name in valve["part_ids"]}
@@ -87,10 +90,21 @@ def repaired_building(report: Report, results: Mapping[str, Any]) -> tuple[Repor
     before = set(after.elements)
     after = with_single_pieces(after, report, places, "pipe of place")
     by_id = {place["place_id"]: place for place in places}
-    pieces = {name for name in after.elements.keys() - before if not _on_an_old_pipe(report, after, name, by_id)}
+    pieces = after.elements.keys() - before
     # Each repaired pipe is there twice now: as one body and as its pieces.
     laid = {name for name in before - report.elements.keys() if name.startswith("repaired place ")}
     bodies = {name for name in laid if after.services[name][0] == "IfcFlowSegment"}
     keep = lambda items: {name: item for name, item in items.items() if name not in bodies}
     after = replace(after, elements=keep(after.elements), services=keep(after.services), file_of=keep(after.file_of))
-    return after, frozenset((changed | pieces | laid) & after.elements.keys())
+    number = lambda name: int(name.split(",")[0].rsplit(" ", 1)[1])
+    old = {name: frozenset(by_id[number(name)]["removed_ids"]) for name in pieces | laid}
+    old |= {name: frozenset({name if name in report.elements else name.split(", ")[0]}) for name in changed}
+    kept = {name for name in pieces if _on_an_old_pipe(report, after, name, by_id)}
+    if ducts and ducts["moved"]:
+        named = {item["part_id"] for item in ducts["moved"]}
+        for name in after.elements.keys() - old.keys() - report.elements.keys():
+            if (duct := name.split(", ")[0]) in named:
+                old[name] = frozenset({duct})
+                kept.add(name)
+    old = {name: old[name] for name in sorted(old) if name in after.elements}
+    return after, {name: parts for name, parts in old.items() if name not in kept}, {name: parts for name, parts in old.items() if name in kept}

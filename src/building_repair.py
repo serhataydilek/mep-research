@@ -911,6 +911,7 @@ class _Measured:
     wrong: dict[int, set[str]]  # repairs that clash, with what they cut into
     clashes: int  # new parts that cut into the building
     crossing: int  # new parts of different repairs that cut into each other
+    touching: frozenset[tuple[int, int]]  # the repairs that these parts belong to
 
 
 def _repair_number(piece: str) -> int:
@@ -965,7 +966,7 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
         wrong[_repair_number(piece)].add(name)
     for one, two in crossing:  # of two repairs that touch, the first stays
         wrong.setdefault(max(_repair_number(one), _repair_number(two)), set())
-    return _Measured(new, removed, others, allowed, wrong, len(new_clashes), len(crossing))
+    return _Measured(new, removed, others, allowed, wrong, len(new_clashes), len(crossing), frozenset((_repair_number(one), _repair_number(two)) for one, two in crossing))
 
 
 def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
@@ -993,8 +994,10 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     # Everything is measured again as closed tubes with the same surface test as the original parts.
     # A repair that clashes here is withdrawn, with all others that cut the same pipes, and the rest is measured again.
     while wrong := (measured := _measure(repairs, report, found, elements, links)).wrong:
-        if any(repairs[n].narrow for n in wrong):  # the wide version clashes, so the one before counts
-            repairs = [item.narrow if n in wrong and item.narrow else item for n, item in enumerate(repairs)]
+        # Repairs that were widened go back first, also the neighbour that one of them touches.
+        back = {n for n in {*wrong, *(n for pair in measured.touching if set(pair) & wrong.keys() for n in pair)} if repairs[n].narrow}
+        if back:
+            repairs = [item.narrow if n in back else item for n, item in enumerate(repairs)]
             continue
         lost = {name for n in wrong for name in repairs[n].removed_ids}
         repairs = [Repair("NOT_CLEARED", item.clashing_ids, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong.get(n, set()) & set(elements))), spots=item.spots)

@@ -1,3 +1,4 @@
+from dataclasses import replace
 import unittest
 
 import numpy as np
@@ -59,6 +60,28 @@ class HangerTests(unittest.TestCase):
                 self.assertAlmostEqual(sum(item.length_m for item in result.issues), 10.0, delta=0.2)
                 self.assertEqual({item.part_id for item in result.issues}, {"pipe"})
 
+    def test_gap_at_an_end_is_measured_against_half_the_distance(self) -> None:
+        building = self.scene(3.0, above=None)
+        building.part("beam", "IfcBeam", (1.4, -1, 0.3), (1.6, 1, 0.6))
+        first, second = check_hangers(building.report, RULES).issues
+        for issue in (first, second):
+            self.assertAlmostEqual(issue.value, 1.5, delta=0.1)
+            self.assertAlmostEqual(issue.limit, 1.8288 / 2)
+            self.assertGreater(issue.value, issue.limit)
+            self.assertIn("half of it at the end", issue.source)
+
+    def test_storey_without_a_floor_slab_is_not_the_ground(self) -> None:
+        building = self.scene(10.0)
+        del building.report.elements["lower floor"]
+        building.part("mat", "IfcFooting", (-5, -5, -3.4), (30, 5, -3))
+        result = check_hangers(building.report, RULES)
+        self.assertEqual((len(result.planned), result.in_ground_m), (6, 0.0))
+
+    def test_short_runs_are_counted(self) -> None:
+        result = check_hangers(self.scene(0.8).report, RULES)
+        self.assertEqual((result.runs, result.planned), (1, ()))
+        self.assertAlmostEqual(result.short_m, 0.8)
+
     def test_beam_carries(self) -> None:
         building = self.scene(3.0, above=None)
         for number, x in enumerate((0.8, 2.3)):
@@ -77,6 +100,7 @@ class HangerTests(unittest.TestCase):
         building = self.scene(10.0)
         building.part("duct", "IfcFlowSegment", (2, -0.3, 0.1), (7, 0.3, 0.4), "air")
         (issue,) = check_hangers(building.report, RULES).issues
+        self.assertNotIn("end", issue.source)
         self.assertEqual((issue.code, issue.other_id, issue.limit), ("BLOCKED_ABOVE", "duct", 1.8288))
         self.assertAlmostEqual(issue.value, 5.0, delta=0.25)  # distance between the hangers on both sides
 
@@ -113,7 +137,7 @@ class HangerTests(unittest.TestCase):
     def test_unknown_material_uses_the_shortest_distance(self) -> None:
         building = self.scene(material="")
         result = check_hangers(building.report, RULES)
-        self.assertEqual((len(result.planned), result.unknown_material), (9, ("pipe",)))
+        self.assertEqual((len(result.planned), result.unknown_material), (13, ("pipe",)))
         self.assertLessEqual(max(np.diff([item.position_m[0] for item in result.planned])), 1.2193)
 
     def test_material_without_a_value_is_not_planned(self) -> None:
@@ -129,10 +153,16 @@ class HangerTests(unittest.TestCase):
         self.assertEqual({(item.code, item.other_id) for item in check_hangers(building.report, RULES).issues}, {("BLOCKED_ABOVE", "tray")})
 
     def test_repair_is_told_apart(self) -> None:
-        for changed, by_repair in ((set(), False), ({"pipe"}, True)):
+        for changed, by_repair in (({}, False), ({"pipe": {"pipe"}}, True)):
             issues = check_hangers(self.scene(above=None).report, RULES, changed).issues
             self.assertEqual({item.by_repair for item in issues}, {by_repair})
-        self.assertFalse(check_hangers(self.scene(above=None).report, RULES, {"pipe"}, {"pipe"}).issues[0].by_repair)
+        drawn = check_hangers(self.scene(above=None).report, RULES)
+        self.assertEqual(drawn.without, {"pipe"})
+        self.assertFalse(check_hangers(self.scene(above=None).report, RULES, {"pipe": {"pipe"}}, drawn).issues[0].by_repair)
+        building = self.scene(above=None)
+        building.report = replace(building.report, **{key: {("pipe of place 3, piece 0" if name == "pipe" else name): item for name, item in getattr(building.report, key).items()} for key in ("elements", "straights", "services", "file_of", "data")})
+        self.assertFalse(check_hangers(building.report, RULES, {"pipe of place 3, piece 0": {"pipe"}}, drawn).issues[0].by_repair)
+        self.assertTrue(check_hangers(building.report, RULES, {"pipe of place 3, piece 0": {"another"}}, drawn).issues[0].by_repair)
 
 
 if __name__ == "__main__":

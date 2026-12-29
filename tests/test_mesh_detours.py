@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _solve, _turned, at_its_end, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
+from src.mesh_detours import InlinePart, PipeNetwork, RepairPolicy, _Graph, _nodes_near, _Progress, _rebuild, _regions, _solve, _too_tight, _turned, at_its_end, mesh_gap, box_mesh, mesh_contacts, moved, repair_network, tube_mesh
 from src.mesh_routing import MeshObstacle, Port, surface_distance
 from src.pipe_fittings import Fitting, FittingSizes
 
@@ -75,6 +75,24 @@ class RoomTests(unittest.TestCase):
         self.assertGreaterEqual(self.gap(wide), 0.089)
         self.assertEqual(len(wide.new_pipes[0][0]), len(today.new_pipes[0][0]))
         self.assertEqual((wide.narrow.new_pipes, wide.clashing_ids, wide.kept_pipes), (today.new_pipes, today.clashing_ids, today.kept_pipes))
+
+    def test_room_is_not_bought_with_a_long_way_through_a_wall(self) -> None:
+        edge = 0.9
+        hit = MeshObstacle("beam", box_mesh((4.9, -3, -0.15), (5.1, edge, 0.15)))
+        other = [MeshObstacle("above", box_mesh((0, -3, 0.32), (10, edge, 0.5))), MeshObstacle("below", box_mesh((0, -3, -0.6), (10, edge, -0.17))), MeshObstacle("wall", box_mesh((0, edge - 0.3, -3), (10, edge - 0.2, 3)), penetrable=True)]
+        found = []
+        for room in ((), (0.09, 0.06)):
+            network = replace(straight(), room={"p": room} if room else {})
+            found += repair_network(network, [*bodies(network), hit, *other], {"p": ["beam"]}, RepairPolicy(), jobs=1)
+        self.assertEqual((found[0].status, found[0].penetrations), ("CLEARED", ()))
+        self.assertEqual((found[1].new_pipes, found[1].penetrations), (found[0].new_pipes, ()))
+
+    def test_fitting_keeps_a_clearance_of_more_than_ten_centimetres(self) -> None:
+        elbow = Fitting("elbow", (0, 0, 0), ((-0.1, 0, 0), (0, 0.1, 0)), R, box_mesh((-0.05, -0.05, -0.05), (0.05, 0.05, 0.05)))
+        far = Port((5, 5, 5), (1, 0, 0))
+        for gap, tight in ((0.105, ("beam",)), (0.12, ())):
+            beside = MeshObstacle("beam", box_mesh((-1, -1, 0.05 + gap), (1, 1, 1)))
+            self.assertEqual(_too_tight([elbow], [beside], 0.112, (far, far), 0.1)[0], tight, gap)
 
     def test_tight_place_keeps_its_repair(self) -> None:
         # Slabs and walls leave a way of a few centimetres round the beam only.

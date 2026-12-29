@@ -35,6 +35,7 @@ TOUCH_M = 0.001
 SHIFT_M = 10.0  # a run is followed this far to its next corner
 SIMPLE_STEP_M = 0.025  # simple routes are tried this far apart
 SHIFT_BACK_M = 0.8  # room for the corner to move along the pipe behind it
+LONGER_FOR_ROOM_M = 0.5  # a repair may get this much longer to leave room for insulation
 AROUND_M = 1.0 + SHIFT_BACK_M  # besides the margin, obstacles this far from the ends are known to a search
 SAME_LINE_M = 0.005
 SHORT_PIPE_M = 0.3  # a pipe up to this length may go together with the fittings on it
@@ -732,13 +733,13 @@ def _too_tight(fittings: Sequence[Fitting], obstacles: Sequence[MeshObstacle], c
     As for pipes, the full clearance is not demanded beside a port, and what the port joins may be close.
     A reducer sits on the port itself and may touch what the port joins.
     """
-    tight, smallest = set(), GAP_LIMIT_M
+    tight, smallest, limit = set(), GAP_LIMIT_M, max(GAP_LIMIT_M, clearance)
     for item in fittings:
         reach = min(np.linalg.norm(np.subtract(end, port.position)) for end in item.ends for port in ports)
-        for other in _local(obstacles, item.triangles.reshape(-1, 3), GAP_LIMIT_M):
+        for other in _local(obstacles, item.triangles.reshape(-1, 3), limit):
             if other.connected and item.kind == "reducer":
                 continue
-            gap = mesh_gap(item.triangles, other.triangles, GAP_LIMIT_M)
+            gap = mesh_gap(item.triangles, other.triangles, limit)
             if gap < (TOUCH_M if other.connected or other.penetrable or reach <= stub else clearance) - 1e-9:
                 tight.add(other.obstacle_id)
             if not other.connected and not other.penetrable:
@@ -1081,7 +1082,10 @@ class _Progress:
                         self.report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(self.repairs)} repaired in total, {len(self.open)} parts still clash")
 
     def widen(self) -> None:
-        """Rebuild repaired places with room for insulation, where that costs no bend.  No repair is lost: what does not fit stays as it was."""
+        """Rebuild repaired places with room for insulation, where that costs no bend, no crossing and little pipe.
+
+        No repair is lost: what does not fit stays as it was.
+        """
         room = self.graph.network.room
         wanted = {number: max((room[name] for name in repair.removed_ids if name in room), default=()) for number, (repair, *_) in self.repairs.items()}
         for step in range(max(map(len, wanted.values()), default=0)):
@@ -1097,11 +1101,12 @@ class _Progress:
             fresh: list[Repair] = []
             for number, (_, result) in zip(todo, results):
                 old, region, _ = self.repairs[number]
-                if result.status != "CLEARED" or _added(result, region)[0] > _added(old, region)[0] or any(_conflict(result, other, self.policy.clearances_m[-1]) for other in fresh):
+                (bends, length), (old_bends, old_length) = _added(result, region), _added((first := old.narrow or old), region)
+                if result.status != "CLEARED" or bends > old_bends or length > old_length + LONGER_FOR_ROOM_M or len(result.penetrations) > len(first.penetrations) or any(_conflict(result, other, self.policy.clearances_m[-1]) for other in fresh):
                     continue
                 fresh.append(result)
                 bodies = [*(tube_mesh(*item) for item in result.new_pipes), *(item.triangles for item in (*result.placed_parts, *result.fittings))]
-                result = replace(result, clashing_ids=old.clashing_ids, spots=old.spots, narrow=old.narrow or old)
+                result = replace(result, clashing_ids=old.clashing_ids, spots=old.spots, narrow=first)
                 self.repairs[number] = result, region, [MeshObstacle(f"wide/{number}/{n}", mesh) for n, mesh in enumerate(bodies)]
             if self.report and todo:
                 self.report(f"room for insulation, step {step + 1}: {len(todo)} repairs tried again, {len(fresh)} have more room now")

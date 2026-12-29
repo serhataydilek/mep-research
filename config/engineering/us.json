@@ -58,7 +58,25 @@
         "rows": [
           [null, 1.2192]
         ],
-        "source": "International Plumbing Code 2024, table 308.5: PVC pipe 4 feet"
+        "source": "International Plumbing Code 2024, table 308.5: PVC and ABS pipe 4 feet"
+      },
+      {
+        "for": ["pex"],
+        "by": "inner",
+        "rows": [
+          [0.027, 0.8128],
+          [null, null]
+        ],
+        "source": "International Plumbing Code, table 308.5: PEX pipe up to 1 inch 32 inches (as listed in study guides and a Connecticut amendment)"
+      },
+      {
+        "for": ["cpvc"],
+        "by": "inner",
+        "rows": [
+          [0.027, 0.9144],
+          [null, null]
+        ],
+        "source": "International Plumbing Code, table 308.5: CPVC pipe up to 1 inch 3 feet (as listed in study guides and a Connecticut amendment)"
       },
       {
         "for": ["cast iron"],
