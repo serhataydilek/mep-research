@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .building_repair import Pair, Report, _neighbours
-from .engineering import Issue, Rules, Value, use_of
+from .engineering import Issue, Rules, insulation_of, use_of
 from .mesh_routing import inside_mesh, surface_distance
 
 STEP_M = 0.05
@@ -24,16 +24,6 @@ class Room:
     short_m: Mapping[str, float]
     no_value_m: Mapping[str, float]  # length of the pipes for which the rules have no thickness
     issues: tuple[Issue, ...]
-
-
-def insulation_of(report: Report, rules: Rules, name: str, table: str = "insulation") -> Value | None:
-    if name not in report.data and name not in report.straights:
-        return None
-    line = report.straights[name]
-    if line.shape != "round":
-        return None
-    data = report.data.get(name)
-    return rules.value(table, use_of(report, name), line.width_m, data.inner_m if data else None)
 
 
 def _reached(joined: Mapping[str, set[str]], name: str) -> set[str]:

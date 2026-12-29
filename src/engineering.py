@@ -153,3 +153,21 @@ def use_of(report: Any, name: str) -> str:
     """What flows in a part of a building."""
     _, kind, word = report.services.get(name, ("", "unknown", ""))
     return use_of_word(kind, word)
+
+
+def insulation_of(report: Any, rules: Rules, name: str, table: str = "insulation") -> Value | None:
+    """The thickness of insulation that a round pipe of a building needs, or none if the rules have none."""
+    line = report.straights.get(name)
+    if line is None or line.shape != "round":
+        return None
+    data = report.data.get(name)
+    return rules.value(table, use_of(report, name), line.width_m, data.inner_m if data else None)
+
+
+def room_of(report: Any, rules: Rules, name: str) -> tuple[float, ...]:
+    """The free distances that a repair of a pipe should keep if it can: beside another insulated pipe, and beside anything else."""
+    if (thickness := insulation_of(report, rules, name)) is None:
+        return ()
+    free = rules.value("gap", use_of(report, name), report.straights[name].width_m)
+    gap = free.value if free else 0.0
+    return 2 * thickness.value + gap, thickness.value + gap

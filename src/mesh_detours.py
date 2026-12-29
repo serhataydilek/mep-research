@@ -74,6 +74,7 @@ class PipeNetwork:
     ground: frozenset[str] = frozenset()  # large bodies, such as the ground, that pipes may stay inside
     last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
     sizes: Mapping[str, FittingSizes] = field(default_factory=dict)  # by part; parts without sizes get routes without fittings
+    room: Mapping[str, tuple[float, ...]] = field(default_factory=dict)  # free distances for insulation, widest first, that a repair keeps if it costs no bend
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,7 @@ class Repair:
     straights: tuple[tuple[Point, Point, float], ...] = ()  # the new pipes cut to length between the fittings
     fittings: tuple[Fitting, ...] = ()
     fixed_ends: tuple[FixedEnd, ...] = ()  # only for unrepaired clashes
+    narrow: Repair | None = None  # the repair before it was widened, for the case that the wide one clashes after all
 
 
 @dataclass(frozen=True)
@@ -1078,6 +1080,32 @@ class _Progress:
                     if self.report:
                         self.report(f"{'few bends, ' if search.few_bends_only else ''}{'without valves and fixed fittings, ' if hold else ''}window {window} m, grid {search.grid_step_m} m, clearance {clearance} m: {len(regions)} places searched, {len(self.repairs)} repaired in total, {len(self.open)} parts still clash")
 
+    def widen(self) -> None:
+        """Rebuild repaired places with room for insulation, where that costs no bend.  No repair is lost: what does not fit stays as it was."""
+        room = self.graph.network.room
+        wanted = {number: max((room[name] for name in repair.removed_ids if name in room), default=()) for number, (repair, *_) in self.repairs.items()}
+        for step in range(max(map(len, wanted.values()), default=0)):
+            todo = [number for number in sorted(wanted) if step < len(wanted[number]) and self.repairs[number][0].clearance_m < wanted[number][step] - 1e-9]
+            work = []
+            for number in todo:
+                _, region, _ = self.repairs[number]
+                points, reach = [end.port.position for end in region.ends], max(self.policy.margins_m) + AROUND_M
+                near = (self.low <= np.max(points, axis=0) + reach) & (self.high >= np.min(points, axis=0) - reach)
+                others = [body for other, (*_, bodies) in self.repairs.items() if other != number for body in bodies]
+                work.append((replace(region, shifted=()), [self.obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(others, points, reach), self.policy, wanted[number][step], max(self.policy.margins_m), self.graph.network.ground))
+            results = self.pool.map(_solve, work, chunksize=1) if self.pool else list(map(_solve, work))
+            fresh: list[Repair] = []
+            for number, (_, result) in zip(todo, results):
+                old, region, _ = self.repairs[number]
+                if result.status != "CLEARED" or _added(result, region)[0] > _added(old, region)[0] or any(_conflict(result, other, self.policy.clearances_m[-1]) for other in fresh):
+                    continue
+                fresh.append(result)
+                bodies = [*(tube_mesh(*item) for item in result.new_pipes), *(item.triangles for item in (*result.placed_parts, *result.fittings))]
+                result = replace(result, clashing_ids=old.clashing_ids, spots=old.spots, narrow=old.narrow or old)
+                self.repairs[number] = result, region, [MeshObstacle(f"wide/{number}/{n}", mesh) for n, mesh in enumerate(bodies)]
+            if self.report and todo:
+                self.report(f"room for insulation, step {step + 1}: {len(todo)} repairs tried again, {len(fresh)} have more room now")
+
     def solve_with_neighbours(self, searches: Sequence[Search]) -> None:
         """Where a repair took the pipe that another place needs, up to the widest window away, take it back and solve both in another order.
 
@@ -1132,12 +1160,13 @@ def repair_network(
         progress = _Progress(graph, obstacles, seeds, policy, pool, report)
         progress.search(searches)
         progress.solve_with_neighbours(again)
+        progress.widen()
     finally:
         if pool:
             pool.close()
             pool.join()
     done = [(repair, region) for repair, region, _ in progress.repairs.values()]
-    repairs = [replace(repair, kept_pipes=pieces) for (repair, _), pieces in zip(done, _leftovers(graph, [region.nodes for _, region in done]))]
+    repairs = [replace(repair, kept_pipes=pieces, narrow=repair.narrow and replace(repair.narrow, kept_pipes=pieces)) for (repair, _), pieces in zip(done, _leftovers(graph, [region.nodes for _, region in done]))]
     if progress.open:
         for region in _regions(graph, progress.open, obstacles, policy.windows_m[0], policy.clearances_m[-1], progress.taken, shift=False):
             why, blocking = (sorted({item for name in region.clashing for attempt in progress.reasons[name][-1:] for item in attempt[n]}) for n in (0, 1))

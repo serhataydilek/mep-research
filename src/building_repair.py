@@ -38,6 +38,7 @@ from .ifc_network import (
     is_valve, uncertain_joints,
 )
 from .duct_joints import loose_contacts
+from .engineering import room_of, rules_for
 from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, at_its_end, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 from .pipe_data import PipeData, read_pipe_data
@@ -982,7 +983,9 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     elements = {name: (*item[:2], without_inside(item[2])) if item[0] == "IfcBuildingElementProxy" else item for name, item in elements.items()}
     obstacles = [MeshObstacle(name, item[2], penetrable=penetrable(item)) for name, item in elements.items() if not inside(item)]
     policy = RepairPolicy(clearances_m=settings.clearances_m)
-    repairs = repair_network(found.network, obstacles, {name: others for name, others in clashes.items() if name in movable}, policy,
+    rules, _ = rules_for(settings)
+    network = replace(found.network, room={name: room for name in found.network.segments if (room := room_of(report, rules, name))})
+    repairs = repair_network(network, obstacles, {name: others for name, others in clashes.items() if name in movable}, policy,
                              jobs=jobs, report=lambda text: print(text, flush=True))
     unsure = {name for link in report.uncertain for name in (link.first, link.second)}
     repairs += [Repair("NOT_CLEARED", frozenset({name}), reasons=("UNCERTAIN_JOINT" if name in unsure else "FITTING_ON_A_FIXED_PART",)) for name in sorted(set(clashes) & found.stuck)]
@@ -990,6 +993,9 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     # Everything is measured again as closed tubes with the same surface test as the original parts.
     # A repair that clashes here is withdrawn, with all others that cut the same pipes, and the rest is measured again.
     while wrong := (measured := _measure(repairs, report, found, elements, links)).wrong:
+        if any(repairs[n].narrow for n in wrong):  # the wide version clashes, so the one before counts
+            repairs = [item.narrow if n in wrong and item.narrow else item for n, item in enumerate(repairs)]
+            continue
         lost = {name for n in wrong for name in repairs[n].removed_ids}
         repairs = [Repair("NOT_CLEARED", item.clashing_ids, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong.get(n, set()) & set(elements))), spots=item.spots)
                    if n in wrong or item.removed_ids & lost else item for n, item in enumerate(repairs)]
@@ -1019,7 +1025,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     outside = Counter(service for service, _ in pairs.values())
     places = [{"place_id": n, **place} for n, place in enumerate(places)]
     bodies = {**{name: item[2] for name, item in report.elements.items()}, **new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}
-    ducts, solved = None, {}
+    ducts, drains, solved = None, None, {}
     if settings.move_ducts:
         from .duct_moves import changed_ducts, repair_ducts  # they are built on this module
 
@@ -1041,13 +1047,16 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         for kind, clashes_gone in solved.items():
             if gone := [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in clashes_gone]:
                 place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because the {kind} was moved.".strip()
+    from .engineering_report import check_engineering
+
+    engineering = check_engineering(report, {"places": places, "ducts": ducts, "drains": drains})
     outside = dict(sorted(outside.items()))
     guessed = sum(part["derived_size"] for part in fittings)
     notes = [Finding("info", "SIZES_GUESSED", f"{guessed} of {len(fittings)} new fittings have a guessed size, because the building has no fitting of that size.")] if guessed else []
     return {
         "schema_version": 2, "dataset": settings.name,
         "building": {"name": settings.name, "credit": settings.credit, "files": report.files},
-        "findings": [{"level": item.level, "code": item.code, "text": item.text} for item in (*report.findings, *notes)],
+        "findings": [{"level": item.level, "code": item.code, "text": item.text} for item in (*report.findings, *notes, *rules_for(settings)[1])],
         "policy": {"clearances_tried_m": policy.clearances_m, "windows_m": policy.windows_m, "penetrable_classes": settings.penetrable,
                    "maximum_penetration_m": policy.maximum_penetration_m, "inside_allowed": settings.inside_allowed, "movable_kinds": settings.movable_kinds,
                    "structure_classes": settings.structure, "clash_files": settings.clash_files},
@@ -1063,7 +1072,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },
-        "places": places, **({"ducts": ducts} if settings.move_ducts else {}), **({"drains": drains} if settings.move_drains else {}),
+        "places": places, "engineering": engineering, **({"ducts": ducts} if settings.move_ducts else {}), **({"drains": drains} if settings.move_drains else {}),
     }
 
 

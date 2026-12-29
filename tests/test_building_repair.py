@@ -380,6 +380,16 @@ class ReviewTests(BuildingTestCase):
             summary = repair_building(report, jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("repairs_withdrawn", "places_repaired", "fittings", "new_pipe_clashes")], [1, 0, 0, 0])
 
+    def test_wide_version_that_clashes_gives_way_to_the_one_before(self) -> None:
+        self.building()
+        report, real = self.inspect(), building_repair.repair_network
+        wide = lambda *args, **options: [replace(item, new_pipes=((((0.5, 0, 0), (3.5, 0, 0)), 0.05),), narrow=item) for item in real(*args, **options)]
+        today = repair_building(report, jobs=1)
+        with mock.patch.object(building_repair, "repair_network", wide):
+            result = repair_building(report, jobs=1)
+        self.assertEqual(result, today)
+        self.assertEqual(result["summary"]["repairs_withdrawn"], 0)
+
     def test_result_lists_the_fittings(self) -> None:
         self.building()
         result = repair_building(self.inspect(), jobs=1)
@@ -800,6 +810,16 @@ class PublishedResultTests(unittest.TestCase):
         summary = self.payloads["medical_dental"]["summary"]
         self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 18, 104, 111])
 
+    def test_engineering_checks_are_published_with_their_sources(self) -> None:
+        for name, payload in self.payloads.items():
+            checks = payload["engineering"]
+            with self.subTest(name):
+                self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
+                self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
+                self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
+                # The repairs leave more room for insulation than the design, not less.
+                self.assertLessEqual(checks["summary"]["insulation"]["short_after_m"], checks["summary"]["insulation"]["short_before_m"])
+
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")
         self.assertIn(table(self.payloads), text)
@@ -810,7 +830,9 @@ class PublishedResultTests(unittest.TestCase):
         file = {"schema": "IFC4", "program": "Tool 1", "segments": 10, "segments_read": 9, "links": {"ports": 3, "geometry": 2}, "services": {"unknown": 1, "drain": 9}}
         payload = {"building": {"name": "House", "files": {"a.ifc": file, "b.ifc": {**file, "segments": 0, "segments_read": 0, "links": {}, "services": {}}}},
                    "summary": {"clashes_before": 7, "clashes_after": 2, "places": 4, "places_repaired": 3, "clashes_out_of_scope": 5, "clashes_of_unknown_service": 1}}
-        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 0 | 0 | 0 | 0 | no drains | 6 | not written |")
+        self.assertEqual(table({"house": payload}).splitlines()[-1], "| House | Tool 1 | IFC4 | 9 of 10 (90 %) | 3 stored, 2 from positions | 1 | 7 | 2 | 3 of 4 | 0 | 0 | 0 | 0 | no drains | not checked | 6 | not written |")
+        payload["engineering"] = {"summary": {"insulation": {"checked_m": 90.4, "short_before_m": 30, "short_after_m": 20.2}, "hangers": {"planned": 12, "missing_after_m": 3.1}}}
+        self.assertIn("| insulation too tight on 20 of 90 m, before 30 m; 12 hangers planned, no place on 3 m |", table({"house": payload}))
         payload["readback"] = {"ok": True, "clashes": 2, "new_parts": 9, "second_program": {"program": "web-ifc 1"}}
         self.assertTrue(table({"house": payload}).endswith("| 6 | 9 new parts, 2 clashes, also opened in web-ifc 1 |"))
         moved = {**payload, "ducts": {"summary": {"clashes_before": 8, "clashes_after": 3}}, "readback": {**payload["readback"], "moved_ducts": 5, "duct_clashes": 3}}

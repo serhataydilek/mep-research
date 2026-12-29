@@ -60,6 +60,30 @@ def valve_line(low: float = 4.0, high: float = 4.2, *, last: bool = False) -> Pi
                        inline={"valve": body}, last=frozenset({"valve", "reducer"}) if last else frozenset())
 
 
+class RoomTests(unittest.TestCase):
+    def repair(self, room=(), other=()):
+        network = replace(straight(), room={"p": room} if room else {})
+        (repair,) = repair_network(network, [*bodies(network), beam(), *other], {"p": ["beam"]}, RepairPolicy(), jobs=1)
+        return repair
+
+    def gap(self, repair) -> float:
+        return min(mesh_gap(tube_mesh(points, radius), beam().triangles, 0.2) for points, radius in repair.new_pipes)
+
+    def test_repair_leaves_room_for_insulation(self) -> None:
+        today, wide = self.repair(), self.repair((0.09, 0.06))
+        self.assertEqual((today.clearance_m, today.narrow, wide.clearance_m), (0.025, None, 0.09))
+        self.assertGreaterEqual(self.gap(wide), 0.089)
+        self.assertEqual(len(wide.new_pipes[0][0]), len(today.new_pipes[0][0]))
+        self.assertEqual((wide.narrow.new_pipes, wide.clashing_ids, wide.kept_pipes), (today.new_pipes, today.clashing_ids, today.kept_pipes))
+
+    def test_tight_place_keeps_its_repair(self) -> None:
+        # Slabs and walls leave a way of a few centimetres round the beam only.
+        box = [MeshObstacle("above", box_mesh((0, -3, 0.32), (10, 3, 0.4))), MeshObstacle("below", box_mesh((0, -3, -0.4), (10, 3, -0.2)))]
+        today, wide = self.repair(other=box), self.repair((0.09, 0.06), box)
+        self.assertEqual(today.status, "CLEARED")
+        self.assertEqual((wide.status, wide.new_pipes, wide.clearance_m), (today.status, today.new_pipes, today.clearance_m))
+
+
 class MeshGapTests(unittest.TestCase):
     def test_gap_is_exact_where_no_corner_is_near(self) -> None:
         block = box_mesh((-0.5, -0.5, -0.5), (0.5, 0.5, 0))

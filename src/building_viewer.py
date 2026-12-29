@@ -15,6 +15,7 @@ import numpy as np
 from .building_repair import ROOT, Report, default_output, describe, load_building
 from .drain_network import Joints, read_branches
 from .drain_repair import changed_drains
+from .engineering_report import CODES
 from .duct_moves import follow, moves_from
 from .duct_runs import read_runs
 
@@ -22,8 +23,8 @@ TEMPLATE = ROOT / "viewer" / "building" / "template.html"
 SCALE_M = 0.002
 DETAILED = 1200  # small parts with more triangles than this are left out of the context
 LIMITS = (
-    "Every new pipe and fitting was checked against the full 3D shapes of all files. The gap can be smaller where a new pipe meets the old one, because that end cannot move. Not covered: insulation, supports, "
-    "pressure loss and building code. Pipes of the same file were not compared with each other. Ducts only move up or down. Drains and vents move up or down and step aside around a part; how they are sized, vented and joined to the sewer has to be checked by hand. Openings in walls, hangers and room height have to be checked by hand."
+    "Every new pipe and fitting was checked against the full 3D shapes of all files. The gap can be smaller where a new pipe meets the old one, because that end cannot move. Not covered: "
+    "pressure loss, wall openings, fire protection and all rules that are not named under engineering checks. Pipes of the same file were not compared with each other. Ducts only move up or down. Drains and vents move up or down and step aside around a part; how they are sized, vented and joined to the sewer has to be checked by hand. Room height has to be checked by hand."
 )
 
 
@@ -113,6 +114,25 @@ def many(count: int, what: str) -> str:
     return f"{count} {what}{'' if count == 1 else 's'}"
 
 
+def engineering_view(checks: Mapping[str, Any]) -> dict[str, Any]:
+    """The engineering checks for the page: a few lines, and for every kind of finding its places."""
+    summary, lines = checks["summary"], [f"Values of {checks['country']}. A pipe without a finding is not approved by this: only what is listed here was checked."]
+    room, hangers = summary["insulation"], summary["hangers"]
+    if room["checked_m"]:
+        lines.append(f"Insulation: {room['short_after_m']:.0f} of {room['checked_m']:.0f} m of insulated pipes have too little room, {room['short_before_m']:.0f} m in the original design.")
+    if hangers["length_m"]:
+        lines.append(f"Hangers: {hangers['planned']} planned on {hangers['length_m']:.0f} m. For {hangers['missing_after_m']:.0f} m there is no place for one, {hangers['missing_before_m']:.0f} m in the original design.")
+    for key, what in (("speed", "water pipes were checked for the speed of the water"), ("drain_units", "level drains were checked for their size")):
+        if summary[key]["of"]:
+            lines.append(f"{summary[key]['checked']} of {summary[key]['of']} {what}.")
+    kinds = []
+    for code, count in summary["issues"].items():
+        own = [item for item in checks["issues"] if item["code"] == code]
+        length = sum(item["length_m"] for item in own)
+        kinds.append({"title": CODES[code][0], "count": count, "by_repair": summary["by_repair"].get(code, 0), "length_m": round(length), "spots": [[*item["position_m"], item["text"], item["source"]] for item in own]})
+    return {"lines": lines, "kinds": kinds, "not_checked": checks["not_checked"], "sources": checks["sources"], "hangers": [item[1:4] + [item[5]] for item in checks["hangers"]]}
+
+
 def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
     elements, services = report.elements, report.services
     removed = {name for place in payload["places"] for name in place["removed_ids"]}
@@ -163,6 +183,7 @@ def page_data(payload: dict[str, Any], report: Report) -> dict[str, Any]:
         "limits": LIMITS, "also": also_found(payload["summary"]), "findings": [*(item["text"] for item in payload["findings"]), *drains["notes"]], "places": places,
         "ducts": {"summary": payload["ducts"]["summary"], "runs": ducts["runs"], "spots": ducts["spots"]} if payload.get("ducts") else None,
         "drains": {"summary": payload["drains"]["summary"], "runs": drains["runs"], "spots": drains["spots"]} if payload.get("drains") else None,
+        "engineering": engineering_view(payload["engineering"]) if payload.get("engineering") else None,
         "groups": [{"name": name, "color": color, "opacity": opacity, "on": on, **pack(meshes, origin, scale)} for name, color, opacity, on, meshes in groups if meshes],
     }
 

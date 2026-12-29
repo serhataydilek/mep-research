@@ -13,8 +13,8 @@ main{position:relative;overflow:hidden}canvas{display:block;width:100%;height:10
 button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 :focus-visible{outline:3px solid var(--new);outline-offset:-3px}
 label{display:flex;align-items:center;gap:8px;min-height:32px}input{width:18px;height:18px;accent-color:var(--ink)}
-#list button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}#list button[aria-current=true]{background:#e8f0fd}
-#list small{display:block;color:var(--dim);font-size:13px}#list i{font-style:normal;color:var(--bad)}.dim{color:var(--dim);font-size:13px}
+:is(#list,#e-list) button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}:is(#list,#e-list) button[aria-current=true]{background:#e8f0fd}
+:is(#list,#e-list) small{display:block;color:var(--dim);font-size:13px}:is(#list,#e-list) i{font-style:normal;color:var(--bad)}.dim{color:var(--dim);font-size:13px}
 #tag{position:absolute;left:16px;bottom:16px;right:16px;max-width:560px;background:#fff;border:1px solid var(--ink);padding:10px 12px}
 @media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}main{order:-1}aside{border-right:0;border-top:1px solid var(--line)}}
 </style></head><body>
@@ -24,6 +24,7 @@ label{display:flex;align-items:center;gap:8px;min-height:32px}input{width:18px;h
 <div class="seg"><button id="b0" type="button" aria-pressed="false">Original design</button><button id="b1" aria-pressed="true">After rerouting</button></div>
 <h2>Show</h2><div id="layers"></div>
 <h2>Places with clashes</h2><p class="dim">Pick one to fly to it. Drag to turn, scroll or pinch to zoom, right-drag to move.</p><div id="list"></div>
+<div id="checks" hidden><h2>Engineering checks</h2><div id="e-lines"></div><p class="dim">Pick one to see its places one after another.</p><div id="e-list"></div><div id="e-notes"></div></div>
 <h2>Limits</h2><p class="dim" id="limits"></p><div id="notes"></div>
 </aside>
 <main><canvas id="view" aria-label="3D view of the building"></canvas><div id="tag" aria-live="polite">Loading the building…</div></main>
@@ -60,15 +61,20 @@ const fitting=([kind,body,mid,a,b,c])=>{const rad=body*1.04;if(kind==='elbow'){n
 for(const p of D.places){p.fittings.forEach(fitting);for(const q of p.new_pipes)tube(q.points_m,q.radius_m,M.now,now);for(const q of p.kept_pipes)tube(q.points_m,q.radius_m,M.kept,now);
  for(const c of p.original_clashes){const s=new T.Mesh(new T.SphereGeometry(.09,14,10),M.dot);s.position.set(...c.position_m);s.renderOrder=5;dots.add(s)}}
 const open=new T.Group();scene.add(open);for(const[x,y,z,left]of[...D.ducts?.spots??[],...D.drains?.spots??[]]){const s=new T.Mesh(new T.SphereGeometry(.09,8,6),M.dot);s.position.set(x,y,z);s.renderOrder=5;(left?open:dots).add(s)}
+const marks=new T.Group();scene.add(marks);const EM={hold:new T.MeshBasicMaterial({color:0x7a3fb0}),spot:new T.MeshBasicMaterial({color:0xb06a00,transparent:true,opacity:.75,depthTest:false})};
+const spot=new T.Mesh(new T.SphereGeometry(.07,14,10),EM.spot);spot.renderOrder=6;spot.visible=false;scene.add(spot);
+if(D.engineering?.hangers.length){const h=D.engineering.hangers,q=new T.CylinderGeometry(.012,.012,1,6),m=new T.InstancedMesh(q,EM.hold,h.length),o=new T.Object3D();o.rotation.x=Math.PI/2;h.forEach(([x,y,z,n],k)=>{const l=Math.max(n,.06);o.position.set(x,y,z+l/2);o.scale.set(1,l,1);o.updateMatrix();m.setMatrixAt(k,o.matrix)});marks.add(m);marks.visible=false;
+ const l=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.id='l-hangers';x.onchange=()=>{marks.visible=x.checked;draw()};l.append(x,'Planned hangers');$('layers').append(l)}
 let cur=null,tgt=V(D.center),dist=D.size,az=-2.2,el=.62,after=true,queued=false;
 const place=()=>{cam.near=cur?Math.max(.05,dist*.5):.05;cam.updateProjectionMatrix();cam.position.set(tgt.x+dist*Math.cos(el)*Math.cos(az),tgt.y+dist*Math.cos(el)*Math.sin(az),tgt.z+dist*Math.sin(el));cam.lookAt(tgt)};
 const render=()=>{queued=false;const w=$('view').parentElement.clientWidth,h=$('view').parentElement.clientHeight,s=r.getSize(new T.Vector2());if(s.x!==w||s.y!==h){r.setSize(w,h,false);cam.aspect=w/h}place();r.render(scene,cam)};
 const draw=()=>{if(!queued){queued=true;requestAnimationFrame(render)}};
 const hits=p=>[...new Set(p.original_clashes.map(c=>c.what))].join(', '),names=p=>p.services.join(', ')||'Pipe',many=(n,w)=>`${n} ${w}${n>1?'es':''}`;
 const say=()=>{const t=$('tag');if(!cur){t.textContent=after?'Blue pipes are the new routes'+(A?', turquoise ducts are at their new height':'')+(regraded?', green drains have their new fall':'')+(A||W?', red dots are duct and drain clashes that stay':'')+'. Orange parts could not be repaired and stay as they were.':'Red'+(D.places.length?' pipes':'')+(A?(D.places.length?', ':' ')+'ducts':'')+(regraded?(D.places.length||A?' and ':' ')+'drains':'')+' are changed by the repair. Red dots mark each clash. Orange parts also clash and could not be repaired.';return}
+ if(cur.check){const k=cur.check,[,,,w,s]=k.spots[cur.at];t.textContent=`${k.title}, ${cur.at+1} of ${k.spots.length}: ${w} Source: ${D.engineering.sources[s]}.`;return}
  if(cur.duct){const p=cur.duct,m=p.moved_cm,cm=v=>`${Math.abs(v)} cm ${v<0?'down':'up'}`;t.textContent=`${many(p.clashes,'clash')} with ${p.what}, ${p.left} left. ${m?(m[0]===m[1]?`Moved ${cm(m[0])}.`:`Moved by different heights, from ${cm(m[0])} to ${cm(m[1])}.`):'Not moved.'} ${p.why.length?`Reasons for those left: `:''}${p.why.map(([n,w])=>`${n} × ${w}`).join(' ')}${p.more?` ${p.more} for other reasons.`:''}`;return}
  t.textContent=cur.status==='NOT_CLEARED'?`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}). Not moved. ${cur.why}`:after?`${names(cur)}: ${cur.status==='CLEARED'?'':'partly '}moved clear of ${hits(cur)}.${cur.gap_mm===null?'':` Smallest gap ${cur.gap_mm} mm.`}${cur.valves?` ${cur.valves>1?cur.valves+' valves':'A valve'} moved with it.`:''}${cur.bends>0?` ${cur.bends} extra bend${cur.bends>1?'s':''}.`:cur.fittings.length?' No extra bends.':''}${cur.crossings?` ${cur.crossings} wall, floor or ceiling crossing${cur.crossings>1?'s':''} to approve.`:''}${cur.why?' '+cur.why:''}`:`${names(cur)}: cuts into ${hits(cur)} (${many(cur.original_clashes.length,'clash')}).`};
-const mode=a=>{after=a;if(L.was)L.was.visible=!a;if(L.stuck)L.stuck.visible=true;if(L.moved)L.moved.visible=a;for(const k of['ducts','drains']){if(L[k+' before'])L[k+' before'].visible=!a;if(L[k+' after'])L[k+' after'].visible=a}dots.visible=!a;now.visible=a;$('b0').setAttribute('aria-pressed',!a);$('b1').setAttribute('aria-pressed',a);say();draw()};
+const mode=a=>{after=a;spot.visible=!!cur?.check;if(L.was)L.was.visible=!a;if(L.stuck)L.stuck.visible=true;if(L.moved)L.moved.visible=a;for(const k of['ducts','drains']){if(L[k+' before'])L[k+' before'].visible=!a;if(L[k+' after'])L[k+' after'].visible=a}dots.visible=!a;now.visible=a;$('b0').setAttribute('aria-pressed',!a);$('b1').setAttribute('aria-pressed',a);say();draw()};
 $('b0').onclick=()=>mode(false);$('b1').onclick=()=>mode(true);
 const boxOf=new T.Raycaster(),clear=(from,to)=>{const d=to.clone().sub(from),n=d.length();boxOf.set(from,d.normalize());boxOf.far=n-.35;return !['Structure','Ducts and equipment'].some(k=>L[k]?.visible&&boxOf.intersectObject(L[k],false).length)};
 D.places.forEach((p,k)=>{const b=document.createElement('button');b.id='p-'+k;b.append(names(p));const s=document.createElement('small');s.append(`${many(p.original_clashes.length,'clash')} with ${hits(p)}`);if(p.status!=='CLEARED'){const i=document.createElement('i');i.textContent=p.fault?' · needs a design change':p.status==='NOT_CLEARED'?' · not repaired':' · partly repaired';s.append(i)}b.append(s);
@@ -78,6 +84,12 @@ D.places.forEach((p,k)=>{const b=document.createElement('button');b.id='p-'+k;b.
   mode(after)};$('list').append(b)});
 for(const[runs,id,word]of[[D.ducts?.runs,'d-','Ducts'],[D.drains?.runs,'w-','Drains']])(runs??[]).forEach((p,k)=>{const b=document.createElement('button');b.id=id+k;b.append(`${word}, group ${k+1}`);const s=document.createElement('small');s.append(`${many(p.clashes,'clash')} with ${p.what}`);if(p.left){const i=document.createElement('i');i.textContent=` · ${p.left} left`;s.append(i)}b.append(s);
  b.onclick=()=>{cur={duct:p};document.querySelector('#list [aria-current=true]')?.removeAttribute('aria-current');b.setAttribute('aria-current',true);tgt=V(p.middle);dist=p.view;el=-.35;az=-2.2;mode(after)};$('list').append(b)});
+document.querySelectorAll('#list button').forEach(b=>b.addEventListener('click',()=>document.querySelector('#e-list [aria-current=true]')?.removeAttribute('aria-current')));
+if(D.engineering){const E=D.engineering,put=(to,n)=>{const e=document.createElement('p');e.className='dim';e.textContent=n;$(to).append(e)};$('checks').hidden=false;E.lines.forEach(n=>put('e-lines',n));if(E.not_checked.length)put('e-notes','Not checked: '+E.not_checked.join(' '));
+ E.kinds.forEach((k,n)=>{const b=document.createElement('button');b.id='e-'+n;b.append(k.title);const s=document.createElement('small');s.append(`${k.count} place${k.count>1?'s':''}${k.length_m?`, ${k.length_m} m`:''}`);if(k.by_repair){const i=document.createElement('i');i.textContent=` · ${k.by_repair} caused by the repair`;s.append(i)}b.append(s);
+ b.onclick=()=>{const at=cur?.check===k?(cur.at+1)%k.spots.length:0;cur={check:k,at};document.querySelectorAll('[aria-current=true]').forEach(e=>e.removeAttribute('aria-current'));b.setAttribute('aria-current',true);const p=k.spots[at];tgt=V(p);spot.position.copy(tgt);dist=3;
+  search:for(const e of [.35,.7,-.35,-.7,1.2,-1.2])for(let t=0;t<8;t++){el=e;az=-2.2+t*Math.PI/4;place();if(clear(cam.position,tgt))break search}
+  mode(true)};$('e-list').append(b)})}
 const P=new Map(),cv=$('view');let gap=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
 cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);gap=0};cv.oncontextmenu=e=>e.preventDefault();
