@@ -607,8 +607,9 @@ def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool
 
 
 def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set[str]]) -> set[Pair]:
-    """Pipes and fittings of a line that ends in equipment or a fixture of another file.
+    """Pipes and fittings of a line that ends in equipment or a fixture.
 
+    A pipe for heating or cooling can also end in an air terminal, because a chilled beam is one.
     A pipe that cuts into the equipment with both ends outside is a clash of its own.
     The other joined parts of a line that touch the same equipment are taken together.  One of them must end
     inside it, and the line may come out at one place only; else it runs through and is a clash.
@@ -616,7 +617,8 @@ def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set
     touching: dict[str, set[str]] = defaultdict(set)
     for piece, name in found:
         kind = report.elements[name][0]
-        if kind == "IfcEnergyConversionDevice" or kind == "IfcFlowTerminal" and report.services[name][1] not in ("air", "electrical"):
+        never = ("electrical",) if report.services[piece][1] == "heating" else ("air", "electrical")
+        if kind == "IfcEnergyConversionDevice" or kind == "IfcFlowTerminal" and report.services[name][1] not in never:
             touching[name].add(piece)
     result: set[Pair] = set()
     for name, left in touching.items():

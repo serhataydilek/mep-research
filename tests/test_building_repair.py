@@ -375,6 +375,18 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual((set(found.connections), set(found.clashes)), ({(pipe.GlobalId, tub.GlobalId)}, {(pipe.GlobalId, basin.GlobalId)}))
         self.assertEqual(found.network.connected, {pipe.GlobalId: {tub.GlobalId}})
 
+    def test_cooling_pipe_that_ends_in_an_air_terminal_is_connected_to_it(self) -> None:
+        """A chilled beam is an air terminal with pipes for cooling.  Nothing but heating and cooling is joined to one."""
+        model = Model()
+        ending = model.pipe("Pipe Types:Chilled Water:1", (0, 0, 0), 4.0)
+        through = model.pipe("Pipe Types:Chilled Water:2", (-1, 0.1, 0), 5.0)
+        water = model.pipe("Pipe Types:Cold Water:3", (0, -0.1, 0), 4.0)
+        terminal = model.bar("IfcAirTerminal", "Chilled beam", (-0.5, 0, 0), (1.0, 0.0, 0.0), 0.6, 0.6)
+        self.files(pipes=model)
+        found = find_clashes(self.inspect())
+        self.assertEqual(set(found.connections), {(ending.GlobalId, terminal.GlobalId)})
+        self.assertEqual(set(found.clashes), {(through.GlobalId, terminal.GlobalId), (water.GlobalId, terminal.GlobalId)})
+
     def test_fitting_that_cuts_something_withdraws_the_repair(self) -> None:
         """The search is told that nothing is near the elbows; the final measurement still finds out."""
         self.building()
