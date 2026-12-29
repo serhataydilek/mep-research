@@ -26,6 +26,16 @@
         "source": "Gebäudeenergiegesetz, Anlage 8 No. 2: 9 mm up to 22 mm inside, 19 mm above"
       }
     ],
+    "insulation_in_floor": [
+      {
+        "for": ["hot water", "heating"],
+        "by": "inner",
+        "rows": [
+          [null, 0.006]
+        ],
+        "source": "Gebäudeenergiegesetz, Anlage 8 No. 1 gg: 6 mm for pipes in the build-up of a floor"
+      }
+    ],
     "gap": [
       {
         "for": ["cold water", "hot water", "water", "heating", "cooling", "drain", "vent", "gas", "sprinkler", "air"],

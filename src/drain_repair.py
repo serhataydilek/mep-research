@@ -23,6 +23,7 @@ from .mesh_routing import surface_distance
 
 DRAINS = ("drain", "vent")
 MET_M = 0.02  # pieces of a repaired pipe that end this close to each other are joined
+SAME_SIZE_M = 0.001
 REASONS = {
     "HELD": "The drain is joined to parts that stay, and has no pipe between that could get steeper",
     "INLET": "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design",
@@ -50,11 +51,19 @@ def after_pipes_and_ducts(report: Report, places: Sequence[Mapping[str, Any]], d
 def with_repaired_vents(building: Report, report: Report, places: Sequence[Mapping[str, Any]]) -> Report:
     """The building with every vent that the pipe repair laid anew as single straight pieces, so that its low points can be found."""
     vents = {name for name, (_, service, _) in report.services.items() if service == "vent"}
+    return with_single_pieces(building, report, [place for place in places if set(place["removed_ids"]) & vents], "vent of place", ("IfcFlowSegment", "vent", ""))
+
+
+def with_single_pieces(building: Report, report: Report, places: Sequence[Mapping[str, Any]], label: str, service: tuple[str, str, str] | None = None) -> Report:
+    """The building with the pipes of repaired places as single straight pieces that are joined to each other and to what the old pipes were joined to.
+
+    The pieces have the given service, or else the one of the old pipes.
+    """
     joined = _neighbours((link.first, link.second) for link in report.links)
-    elements, services, straights, file_of, links = dict(building.elements), dict(building.services), dict(building.straights), dict(building.file_of), list(building.links)
+    elements, services, straights, file_of, links, data = dict(building.elements), dict(building.services), dict(building.straights), dict(building.file_of), list(building.links), dict(building.data)
     for place in places:
-        if not set(place["removed_ids"]) & vents:
-            continue
+        old = [name for name in place["removed_ids"] if name in report.straights and name in report.services]
+        own_service = service or (Counter(report.services[name] for name in old).most_common(1)[0][0] if old else ("IfcFlowSegment", "unknown", ""))
         lines = [(np.array(one, float), np.array(two, float), pipe["radius_m"]) for pipe in (*place["new_pipes"], *place["kept_pipes"]) for one, two in zip(pipe["points_m"], pipe["points_m"][1:])]
         ends = [end for start, stop, _ in lines for end in (start, stop)]
         pieces: list[tuple[str, np.ndarray, np.ndarray]] = []
@@ -66,15 +75,18 @@ def with_repaired_vents(building: Report, report: Report, places: Sequence[Mappi
             on = [float((end - start) @ along / length) for end in ends if np.linalg.norm(np.cross(end - start, along)) / length < MET_M]
             cuts = [0.0, *(at for at in sorted(set(np.round(on, 3))) if MET_M < at < length - MET_M), length]  # every joint is at the end of a piece
             for low, high in zip(cuts, cuts[1:]):
-                name, a, b = f"vent of place {place['place_id']}, piece {len(pieces)}", start + low / length * along, start + high / length * along
+                name, a, b = f"{label} {place['place_id']}, piece {len(pieces)}", start + low / length * along, start + high / length * along
                 pieces.append((name, a, b))
-                elements[name], services[name] = ("IfcFlowSegment", "new vent", tube_mesh([tuple(a), tuple(b)], radius)), ("IfcFlowSegment", "vent", "")
+                elements[name], services[name] = ("IfcFlowSegment", f"new {label.split()[0]}", tube_mesh([tuple(a), tuple(b)], radius)), own_service
                 straights[name], file_of[name] = Straight(tuple(a.tolist()), tuple(b.tolist()), "round", 2 * radius, 2 * radius, "solid"), report.file_of[place["removed_ids"][0]]
+                if like := next((report.data[part] for part in old if part in report.data and abs(report.straights[part].width_m - 2 * radius) < SAME_SIZE_M), None):
+                    data[name] = replace(like, speed_ms=None, fixture_units=None)
+        beside = {other for gone in place["removed_ids"] for other in joined.get(gone, ()) if other in building.elements}
+        beside |= {name for name, (kind, _, _) in building.services.items() if name.startswith(f"repaired place {place['place_id']},") and kind == "IfcFlowFitting"}
         for number, (name, *own) in enumerate(pieces):
             links += [Link(name, other, "geometry") for other, *theirs in pieces[number + 1:] if any(np.linalg.norm(a - b) < MET_M for a in own for b in theirs)]
-            beside = {other for gone in place["removed_ids"] for other in joined.get(gone, ()) if other in building.elements}
             links += [Link(name, other, "geometry") for other in sorted(beside) if surface_distance(np.array(own), building.elements[other][2], 0.1).min() < MET_M]
-    return replace(building, elements=elements, services=services, straights=straights, file_of=file_of, links=links)
+    return replace(building, elements=elements, services=services, straights=straights, file_of=file_of, links=links, data=data)
 
 
 def after_drains(building: Report, moves: DrainMoves) -> Report:

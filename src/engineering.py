@@ -17,7 +17,7 @@ COUNTRIES = tuple(sorted(path.stem for path in FOLDER.glob("*.json")))
 DEFAULT = "us"
 USES = ("cold water", "hot water", "water", "heating", "cooling", "drain", "vent", "gas", "sprinkler", "air", "unknown")
 MATERIALS = ("copper", "stainless steel", "steel", "plastic", "cast iron", "concrete")
-TABLES = ("insulation", "gap", "hanger", "drain_units", "speed")
+TABLES = ("insulation", "insulation_in_floor", "gap", "hanger", "drain_units", "speed")
 SAME_SIZE_M = 1e-4
 
 # The service words of config/service_words.json that say more than the kind of service does.
