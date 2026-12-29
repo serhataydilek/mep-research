@@ -16,10 +16,12 @@ it costs none, so every repair is also tried with its ends moved on past these c
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from hashlib import sha256
 from heapq import heapify, heappop, heappush
 from itertools import combinations, islice
 from math import inf, sqrt
 from multiprocessing import Pool
+import pickle
 from typing import Callable, Collection, Iterator, Mapping, Sequence
 
 import numpy as np
@@ -1031,10 +1033,12 @@ class _Progress:
     def __init__(self, graph: _Graph, obstacles: Sequence[MeshObstacle], seeds: dict[str, list[int]], policy: RepairPolicy, pool, report: Callable[[str], None] | None) -> None:
         self.graph, self.obstacles, self.policy, self.pool, self.report = graph, obstacles, policy, pool, report
         self.low, self.high = _boxes(obstacles)
+        self.fixed = {id(item) for item in obstacles}  # they never change, so in a question their name is enough
         self.seeds, self.open = seeds, dict(seeds)
         self.reasons: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {name: [] for name in seeds}
         self.repairs: dict[int, tuple[Repair, _Region, list[MeshObstacle]]] = {}  # with the bodies of the new parts
         self.count = 0
+        self.known: dict[bytes, tuple[_Region, Repair]] = {}  # every search so far, because later passes ask most of them again
 
     @property
     def taken(self) -> set[int]:
@@ -1063,6 +1067,13 @@ class _Progress:
         self.open = {name: [node for node in self.seeds[name] if node in self.open.get(name, ()) or node in back.get(name, ())] for name in self.seeds if name in self.open or name in back}
         return set(back)
 
+    def solve(self, work: Sequence[Job]) -> list[tuple[_Region, Repair]]:
+        """The answer to every job.  The same question gets the same answer, so it is worked out only once."""
+        keys = [sha256(pickle.dumps((region, [(item.obstacle_id, id(item)) if id(item) in self.fixed else item for item in near], *rest))).digest() for region, near, *rest in work]
+        new = {key: job for key, job in zip(keys, work) if key not in self.known}
+        self.known.update(zip(new, self.pool.map(_solve, list(new.values()), chunksize=1) if self.pool else map(_solve, new.values())))
+        return [self.known[key] for key in keys]
+
     def search(self, searches: Sequence[Search], only: Collection[str] | None = None) -> None:
         """Run the searches one after another on everything that still clashes, or on the parts in ``only``."""
         graph, policy = self.graph, self.policy
@@ -1081,7 +1092,7 @@ class _Progress:
                         reach = margin + AROUND_M
                         near = (self.low <= np.max(points, axis=0) + reach) & (self.high >= np.min(points, axis=0) - reach)
                         work.append((region, [self.obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(added, points, reach), search, clearance, margin, graph.network.ground))
-                    results = self.pool.map(_solve, work, chunksize=1) if self.pool else list(map(_solve, work))
+                    results = self.solve(work)
                     fresh: list[Repair] = []
                     for region, result in results:
                         if result.status != "CLEARED":
@@ -1110,7 +1121,7 @@ class _Progress:
                 near = (self.low <= np.max(points, axis=0) + reach) & (self.high >= np.min(points, axis=0) - reach)
                 others = [body for other, (*_, bodies) in self.repairs.items() if other != number for body in bodies]
                 work.append((replace(region, shifted=()), [self.obstacles[n] for n in np.flatnonzero(near.all(axis=1))] + _local(others, points, reach), self.policy, wanted[number][step], max(self.policy.margins_m), self.graph.network.ground))
-            results = self.pool.map(_solve, work, chunksize=1) if self.pool else list(map(_solve, work))
+            results = self.solve(work)
             fresh: list[Repair] = []
             for number, (_, result) in zip(todo, results):
                 old, region, _ = self.repairs[number]

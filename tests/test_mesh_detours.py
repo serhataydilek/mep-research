@@ -380,6 +380,25 @@ class SafeShiftTests(FittingCase):
         self.assertLess(len(tried), 100)
 
 
+    def test_same_search_is_not_run_twice(self) -> None:
+        """Away from every valve it makes no difference whether valves may move, so the second pass would only repeat the first."""
+        valve, plain = valve_line(last=True), straight("p", y=5.0)
+        network = PipeNetwork(valve.segments | plain.segments, {}, valve.links, inline=valve.inline, last=valve.last)
+        network = replace(network, sizes={name: self.sizes for name in (*network.segments, *network.inline)})
+        shaft = MeshObstacle("shaft", box_mesh((4.9, -20, -20), (5.1, 20, 20)))
+        asked, real = [], _solve
+
+        def counted(job):
+            asked.append((sorted(job[0].clashing), job[2], job[3], job[4]))
+            return real(job)
+
+        with patch("src.mesh_detours._solve", counted):
+            repair, = repair_network(network, [*bodies(network), shaft], {"p": ["shaft"]}, RepairPolicy(rounds=1), jobs=1)
+        self.assertEqual(repair.status, "NOT_CLEARED")
+        self.assertTrue(asked)
+        self.assertEqual([item for n, item in enumerate(asked) if item in asked[:n]], [])
+
+
 class EquipmentEndTests(FittingCase):
     unit = MeshObstacle("unit", box_mesh((-0.3, -0.09, -0.09), (0.13, 0.09, 0.09)))
 
