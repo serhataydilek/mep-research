@@ -20,11 +20,14 @@ and is still treated as an obstacle.
 
 ## What the program does on its own
 
-- **Connections:** taken from the file when it stores them, otherwise from the positions of the parts.
-- **Services:** taken from system and type names in English and German (`config/service_words.json`).
+- **Connections:** taken from the file when it stores them, otherwise from the positions of the parts. Two pipes that meet
+  end to end without a fitting between them, as when a riser is drawn storey by storey, are joined too.
+- **Services:** taken from system and type names in English, German, Dutch, Swedish and Norwegian (`config/service_words.json`).
+  If these say nothing, the property `Medium` of DDS-CAD and at last the name of the layer are read.
   Pipes of unknown service are checked but never moved.
 - **Connections to equipment:** a pipe that ends in a radiator, basin, tub or air handling unit of another file
-  is joined to it and is not a clash. A line that comes out again on another side runs through it and is a clash.
+  is joined to it and is not a clash. The same holds for a pipe for heating or cooling that ends in an air terminal, because a
+  chilled beam is one, and for a pipe that ends exactly on the face of the equipment. A line that comes out again on another side runs through it and is a clash.
 - **Valves:** a valve moves with its pipe and keeps its shape and its branch. Taps, meters and dampers stay.
 - **Ducts:** a run of ducts moves up or down, up to 0.6 m, as a whole or only for a stretch between two bends of at most
   45°. Upright ducts get longer or shorter and flexible ones follow. Grilles, fans and other equipment stay where they
@@ -60,7 +63,9 @@ and is still treated as an obstacle.
 - **Uncertain joints:** parts that look joined although the file does not say so stay in place.
 - **Same pipes in two files:** counted once, and so are beams and columns. When two files hold two versions of one
   network, parts that lie along the other version are ignored, and the program says so. A moved duct or drain that two files
-  hold is moved in both files.
+  hold is moved in both files. A file that holds an older copy of several other files is named, so it can be left out.
+- **Valves that are drawn too short:** some programs draw a valve that does not reach its pipes. It stays connected to them.
+- **Old IFC versions:** a file in IFC2X2 cannot be read. The program names it and stops.
 - **Damaged files:** a file that is cut off stops the run. Shapes that cannot be built are listed.
 - **Different origins:** if the files do not lie on top of each other, the program stops with a message.
 
@@ -136,6 +141,19 @@ files are not changed. Files without repairs are copied.
 - **Cannot be written yet:** a place whose pipes are in two files. The program stops with a message.
 - **What stays to be done by hand:** insulation and other parts that belong to a removed or shortened pipe are not changed.
   The program names them. New fittings are simple bodies, not product shapes.
+
+## Buildings without terms of use
+
+No terms of use were found for these models. They are not part of this repository, and only numbers are published: their
+`results.json` has no places, ids or coordinates. Checksums are in `config/buildings/`.
+
+- **DCR, HiTOS and LTU A-House:** from the DURAARK data set at TIB Hannover, <https://tib.eu/data/duraark/BuildingData/>
+  (`01_IFC/NVW_DCR-LOD_ifc.zip`, `01_IFC/SGD_HiTOS_ifc.zip`, `03_IFC_E57/LTU_A-House_2014-09-25_ifc.zip`)
+- **Revit 2021 sample:** `Ifc4_Revit_ARC.ifc`, `Ifc4_Revit_MEP.ifc` and `Ifc4_Revit_STR.ifc` from
+  <https://github.com/youshengCode/IfcSampleFiles>
+
+HiTOS is checked without its architecture, which is stored in IFC2X2. LTU A-House is checked without `LTU_A-House_Plumbing.ifc`,
+an older copy of the other files.
 
 ## Sources of the two small models
 
