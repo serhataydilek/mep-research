@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from collections import defaultdict
 from dataclasses import replace
 import gzip
 import json
@@ -400,6 +401,20 @@ class ReviewTests(BuildingTestCase):
         found = find_clashes(self.inspect())
         self.assertEqual(set(found.connections), {(ending.GlobalId, terminal.GlobalId)})
         self.assertEqual(set(found.clashes), {(through.GlobalId, terminal.GlobalId), (water.GlobalId, terminal.GlobalId)})
+
+    def test_pipe_that_ends_on_the_face_of_equipment_is_connected_to_it(self) -> None:
+        """Some programs let the pipe stop exactly where the equipment starts."""
+        for gap in (-0.1, 0.0, 0.002):
+            with self.subTest(gap=gap):
+                model = Model()
+                ending = model.pipe("Pipe Types:Chilled Water:1", (0.5 + gap, 0, 0), 4.0)
+                along = model.pipe("Pipe Types:Chilled Water:2", (-1, 0.29, 0), 5.0)
+                terminal = model.bar("IfcAirTerminal", "Chilled beam", (-0.5, 0, 0), (1.0, 0.0, 0.0), 1.0, 0.6)
+                self.files(pipes=model)
+                report = self.inspect()
+                pairs = {(ending.GlobalId, terminal.GlobalId): (0.5, 0.0, 0.0), (along.GlobalId, terminal.GlobalId): (0.0, 0.29, 0.0)}
+                joined = building_repair._connections(report, pairs, defaultdict(set))
+                self.assertEqual(joined, {(ending.GlobalId, terminal.GlobalId)})
 
     def test_fitting_that_cuts_something_withdraws_the_repair(self) -> None:
         """The search is told that nothing is near the elbows; the final measurement still finds out."""

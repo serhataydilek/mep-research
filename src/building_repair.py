@@ -55,6 +55,7 @@ SERVICE_CLASSES = (
     "IfcEnergyConversionDevice", "IfcDistributionElement",
 )
 SAME_PLACE_M = 0.005
+ON_THE_FACE_M = 0.003  # a pipe that ends this close to the surface of equipment ends at it
 VERSION_SHARE, VERSION_PIPES = 0.25, 10  # so many pipes at the same place make two files versions of one network
 VERSION_GAP_M = 0.06  # parts this close to the other version are taken for the same part
 
@@ -610,9 +611,15 @@ def surface_clashes(
     return found
 
 
+def _at_equipment(ends: Any, mesh: np.ndarray) -> np.ndarray:
+    """Which of the pipe ends are inside a piece of equipment or on its face."""
+    ends = np.array(ends, dtype=float)
+    return inside_mesh(ends, mesh) | (surface_distance(ends, mesh, 2 * ON_THE_FACE_M) <= ON_THE_FACE_M)
+
+
 def ends_in_equipment(ends: Sequence[Sequence[float]], element: Element) -> bool:
     """A pipe end inside a chiller, radiator or basin is a connection, not a clash: two files cannot be linked by ports."""
-    return element[0] in ("IfcEnergyConversionDevice", "IfcFlowTerminal") and bool(inside_mesh(np.array(ends, dtype=float), element[2]).any())
+    return element[0] in ("IfcEnergyConversionDevice", "IfcFlowTerminal") and bool(_at_equipment(ends, element[2]).any())
 
 
 def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set[str]]) -> set[Pair]:
@@ -621,7 +628,7 @@ def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set
     A pipe for heating or cooling can also end in an air terminal, because a chilled beam is one.
     A pipe that cuts into the equipment with both ends outside is a clash of its own.
     The other joined parts of a line that touch the same equipment are taken together.  One of them must end
-    inside it, and the line may come out at one place only; else it runs through and is a clash.
+    inside it or on its face, and the line may come out at one place only; else it runs through and is a clash.
     """
     touching: dict[str, set[str]] = defaultdict(set)
     for piece, name in found:
@@ -632,7 +639,7 @@ def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set
     result: set[Pair] = set()
     for name, left in touching.items():
         mesh = report.elements[name][2]
-        left = {piece for piece in left if not (axis := report.straights.get(piece)) or inside_mesh(np.array([axis.start, axis.end], dtype=float), mesh).any()}
+        left = {piece for piece in left if not (axis := report.straights.get(piece)) or _at_equipment([axis.start, axis.end], mesh).any()}
         while left:
             line, stack = set(), [min(left)]
             while stack:
@@ -644,7 +651,7 @@ def _connections(report: Report, found: Iterable[Pair], joined: Mapping[str, set
             ends, ways_out = False, 0
             for piece in line:
                 if axis := report.straights.get(piece):
-                    inside = inside_mesh(np.array([axis.start, axis.end], dtype=float), mesh)
+                    inside = _at_equipment([axis.start, axis.end], mesh)
                     ends, ways_out = ends or bool(inside.any()), ways_out + int((~inside).sum())
                 else:
                     body = report.elements[piece][2]
