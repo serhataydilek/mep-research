@@ -66,7 +66,8 @@ and is still treated as an obstacle.
 - **Uncertain joints:** parts that look joined although the file does not say so stay in place.
 - **Same pipes in two files:** counted once, and so are beams and columns. When two files hold two versions of one
   network, parts that lie along the other version are ignored, and the program says so. A moved duct or drain that two files
-  hold is moved in both files. A file that holds an older copy of several other files is named, so it can be left out.
+  hold is moved in both files. A file that holds another version of
+  several other files is named, with the advice to leave it out if it is an older export.
 - **Valves that are drawn too short:** some programs draw a valve that does not reach its pipes. It stays connected to them.
 - **Old IFC versions:** a file in IFC2X2 cannot be read. The program names it and stops.
 - **Damaged files:** a file that is cut off stops the run. Shapes that cannot be built are listed.

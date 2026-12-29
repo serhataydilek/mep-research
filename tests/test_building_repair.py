@@ -174,6 +174,7 @@ class InspectBuildingTests(BuildingTestCase):
         self.write("b.ifc", second)
         report = self.inspect()
         self.assertIn("2 more", self.assert_finding(report, "warning", "TWO_VERSIONS"))
+        self.assertNotIn("MERGED_COPY", [item.code for item in report.findings])  # nobody can say which of the two counts
         self.assertEqual({heating.GlobalId in pair for pair in find_clashes(report).clashes}, {True})
         self.assertEqual(len(find_clashes(report).clashes), 1)
 
@@ -313,6 +314,9 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual(self.clashes(), 1)  # the pipe that only the merged file has
         texts = [item.text for item in self.inspect().findings if item.code == "TWO_VERSIONS"]
         self.assertEqual([("a.ifc" in text, "18 more" in text) for text in texts], [(True, True), (False, True)])
+        advice = self.assert_finding(self.inspect(), "warning", "MERGED_COPY")
+        self.assertTrue(advice.startswith("merged.ifc holds another version of the pipes of a.ifc and b.ifc."))
+        self.assertIn("leave it out", advice)
 
     def test_pipes_that_only_one_version_has_are_kept(self) -> None:
         first, second, structure = Model(), Model(), Model()

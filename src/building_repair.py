@@ -419,6 +419,10 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
         report.copies[file] = {names[home]: part for part, home in found.items()}
     for (file, first), parts in versions.items():
         note("warning", "TWO_VERSIONS", f"{file} and {first} contain two versions of the same pipes. {len(parts)} more parts of {file} lie along parts of {first} and are ignored. Parts that only {file} has are kept.")
+    for file in files:
+        if len(others := sorted(first for second, first in versions if second == file)) > 1:
+            note("warning", "MERGED_COPY", f"{file} holds another version of the pipes of {', '.join(others[:-1])} and {others[-1]}. Where the versions differ, both are checked, "
+                 f"and that gives clashes that are not real. If {file} is an older export of the same building, leave it out and run again.")
     links, uncertain = set(), set()
     for file, data in files.items():
         own = {part: names[file, part] for part in {**data["elements"], **data["services"]} if part not in copies[file]}
