@@ -42,6 +42,17 @@ and is still treated as an obstacle.
   A pipe that is less than 0.05 percentage points too flat still counts as enough, for example 0.98 % instead of 1 %.
 - **Vent low points:** places where water can stay in a vent are listed, before and after the repair. A vent that the pipe repair
   leads below a beam can get one; it then needs a drain or another route.
+- **Engineering checks:** the setting `engineering` names a file in `config/engineering/` with the values of a country (`us` or
+  `germany`), each with its source. Without the setting the values of `us` are used, and the program says so. Nothing in
+  these checks approves a building: they list what does not fit, what could not be checked, and why.
+- **Room for insulation:** along every pipe that needs insulation the free distance to the next part is measured, as drawn and
+  after the repair. After all clashes are solved, a repaired pipe is moved a little further away where that costs no bend.
+  Parts that the pipe is joined to and walls or floors that it crosses do not count.
+- **Hangers:** no test building has any, so they are planned: along every level pipe and duct, at most as far apart as the rules allow,
+  each with the slab, roof or beam that carries it up to 2 m above. Places with nothing above, or with something in the way,
+  are listed. Pipes in the ground, in or on a floor, and upright pipes get none.
+- **Sizes:** the speed of the water and the fixture units of drains are checked where the file stores them and they fit the
+  shape of the pipe. A drain that gets smaller on its way out is listed, and so is a repair that changes the size of a pipe.
 - **Duct and drain clashes that stay:** each one has a reason in plain words, for example that the ceiling has to be lower.
 - **Ground:** a pipe that runs in the ground may be moved inside it, but may not come out of it.
 - **Places that are not repaired:** each one has a reason in plain words. If a pipe is fixed inside a footing or
