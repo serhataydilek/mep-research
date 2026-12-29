@@ -299,6 +299,20 @@ class ReviewTests(BuildingTestCase):
         self.assertEqual([place["reasons"] for place in payload["places"]], [["UNCERTAIN_JOINT"]])
         self.assertEqual(payload["summary"]["clashes_after"], 1)
 
+    def test_older_merged_copy_of_several_files_does_not_clash_with_them(self) -> None:
+        """Only a fifth of the merged file matches each single file, because it also holds the pipes of the other one."""
+        north, south, merged, structure = Model(), Model(), Model(), Model()
+        for model, far in ((north, 0), (south, 100)):
+            for n in range(30):
+                model.pipe(f"Heating:{far + n}", (0, far + n, 0))
+                merged.pipe(f"Heating:{far + n}", (0 if n < 12 else 1, far + n, 0))
+        merged.pipe("Heating:only here", (0, 50, 0))
+        structure.beam(2, 50)
+        self.files(a=north, b=south, merged=merged, structure=structure)
+        self.assertEqual(self.clashes(), 1)  # the pipe that only the merged file has
+        texts = [item.text for item in self.inspect().findings if item.code == "TWO_VERSIONS"]
+        self.assertEqual([("a.ifc" in text, "18 more" in text) for text in texts], [(True, True), (False, True)])
+
     def test_pipes_that_only_one_version_has_are_kept(self) -> None:
         first, second, structure = Model(), Model(), Model()
         for n in range(12):

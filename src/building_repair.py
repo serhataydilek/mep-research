@@ -330,8 +330,9 @@ def _older_versions(files: Mapping[str, dict[str, Any]], copies: Mapping[str, Ma
         for first in sorted({home for home, _ in found.values()}):
             shared = kinds(file) & kinds(first)
             pipes = [part for part, (part_class, kind, _) in services.items() if part_class == "IfcFlowSegment" and kind in shared]
-            same = sum(found.get(part, ("",))[0] == first for part in pipes)
-            if same >= VERSION_PIPES and same >= VERSION_SHARE * len(pipes):
+            same = Counter(found[part][0] for part in pipes if part in found)
+            # A merged file holds the pipes of several files, so the share counts for all of them together.
+            if same[first] >= VERSION_PIPES and sum(same.values()) >= VERSION_SHARE * len(pipes):
                 near = {}
                 for shared_kind in shared:
                     names = [name for name, (_, kind, _) in files[first]["services"].items() if kind == shared_kind and name in files[first]["elements"]]
