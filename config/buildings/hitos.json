@@ -1,0 +1,8 @@
+{
+  "name": "HiTOS (services only)",
+  "credit": "Building model: HiTOS, services only, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+    "SGD_HiTOS_Eng-ELE.ifc": "2748d72f9085f140e329d5fffaea649a10ca67193e66911b8adeb6bdece6806f",
+    "SGD_HiTOS_Eng-HVAC.ifc": "eb6219af65fe726bfa62240a5b0cbac97d959cdf4f247b79cca1f23084cee344"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "DCR (LOD 300)",
+  "credit": "Building model: NVW DCR, LOD 300, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+    "NVW_DCR-LOD300_Arch.ifc": "2b5cd912a7dc9b844c9a1ad594cc9703eabebe4d4f768d5ebe86a0e72e5f998b",
+    "NVW_DCR-LOD300_Eng-CON.ifc": "7e472badde2eda169b8d0ceaee178bf26f589d416bec799c3467b86ac75d7475",
+    "NVW_DCR-LOD300_Eng-HVAC.ifc": "c9cb1ba6020b3c37b6e7fec31a11d85decf752bb1a12e81309e619e1eb9ffcf4"
+  }
+}

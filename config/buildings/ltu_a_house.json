@@ -1,0 +1,11 @@
+{
+  "name": "LTU A-House",
+  "credit": "Building model: LTU A-House, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+    "LTU_A-House_Air.ifc": "bfc99fc94996261567b6283fa20e31bd7a0dced9e102ac918fa8343e679edeae",
+    "LTU_A-House_Cooling.ifc": "fb7f48affa392a1fddbf03871013d4d371cf17e885f8fd1639e196616a7c53e8",
+    "LTU_A-House_Heating.ifc": "2e29cd13a0304e43f0d3b15326c9dbef845fa2f4e8805a8b2de5c049d4bf1ee6",
+    "LTU_A-House_K-modell.ifc": "cb6f4250571e7a55771f6f5e901c2d46d8d8145bc5f16c1ca6617814dac40326",
+    "LTU_A-House_Sanitation.ifc": "bb659515201c946ab89ad2d5d8bb0488f8a9569baf073631b5a47b896d19f0e6"
+  }
+}

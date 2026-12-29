@@ -1,0 +1,9 @@
+{
+  "name": "Revit 2021 sample",
+  "credit": "Building model: Ifc4_Revit sample from github.com/youshengCode/IfcSampleFiles. No terms of use were found, so only numbers are published.",
+  "files": {
+    "Ifc4_Revit_ARC.ifc": "c4dd3612f126a0ca5a57f0e75d28f3e5da62751def85a452d849883c2892b518",
+    "Ifc4_Revit_MEP.ifc": "829c08715d56256e04d04fa7be40ec68928e0397631c3b846efd72d003f96495",
+    "Ifc4_Revit_STR.ifc": "8c16c7ecf76786568c5374e624575cbd3586ec646468dad6f9ea3c9a4e97239f"
+  }
+}
