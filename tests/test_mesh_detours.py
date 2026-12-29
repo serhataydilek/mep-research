@@ -358,8 +358,9 @@ class SafeShiftTests(FittingCase):
         count, pipes, tees, links = 14, {}, {}, []
         for n in range(count):
             x = 0.2 * n
-            tees[f"t{n}"], pipes[f"b{n}"] = (x, 0, 0), ((x, R, 0), (x, 6, 0), 0.02)
-            links.append((f"t{n}", f"b{n}"))
+            tees |= {f"t{n}": (x, 0, 0), f"e{n}": (x, 1, 0)}
+            pipes |= {f"b{n}": ((x, R, 0), (x, 1 - 0.02, 0), 0.02), f"c{n}": ((x, 1, 0.02), (x, 1, 3), 0.02)}
+            links += [(f"t{n}", f"b{n}"), (f"b{n}", f"e{n}"), (f"e{n}", f"c{n}")]
             if n:
                 pipes[f"h{n}"] = ((x - 0.2 + R, 0, 0), (x - R, 0, 0), R)
                 links += [(f"t{n - 1}", f"h{n}"), (f"h{n}", f"t{n}")]
