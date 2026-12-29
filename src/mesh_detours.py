@@ -401,6 +401,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
     low, high = _boxes(obstacles)
     ground = graph.network.ground
     earth = [item for item in obstacles if item.obstacle_id in ground]
+    earth_low, earth_high = _boxes(earth) if earth else (np.empty((0, 3)), np.empty((0, 3)))
 
     def is_free(name: str) -> np.ndarray:
         if name not in free:
@@ -473,6 +474,8 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
         """The region with every choice of ends that can move on."""
         if len(region.ends) > MOST_ENDS:
             return  # an end that moves on becomes one or more ends, so there would still be too many
+        reached_by = lambda pieces: np.flatnonzero(((pieces[:, None, :3] >= earth_low) & (pieces[:, None, :3] <= earth_high)).all(axis=2).any(axis=0))
+        around_it = {int(k) for k in (reached_by(region.pieces) if len(region.pieces) else range(len(earth))) if _buried(region.pieces, earth[k]).all()}
         moves = {end: move for end in region.ends if end.port.position in steps and (move := _onward(graph, *steps[end.port.position], (region.nodes | taken) - {steps[end.port.position][0]}, fixed_at, hold))}
         for chosen in sorted((choice for count in range(1, len(moves) + 1) for choice in combinations(sorted(moves, key=lambda end: end.port.position), count)),
                              key=lambda choice: sum(len(moves[end][1]) for end in choice)):
@@ -494,7 +497,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 continue
             # A buried pipe stays buried: the run may only take in more of it if all of it lies in the ground.
             new = np.array(sorted(set(map(tuple, pieces)) - set(map(tuple, region.pieces)))).reshape(-1, 5)
-            if any(not _buried(pieces, item).all() and (_buried(region.pieces, item).all() or _buried(new, item).any()) for item in earth):
+            if any(not _buried(pieces, earth[k]).all() for k in around_it | {int(k) for k in reached_by(new) if _buried(new, earth[k]).any()}):
                 continue
             yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
 
