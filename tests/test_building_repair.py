@@ -877,7 +877,7 @@ class PublishedResultTests(unittest.TestCase):
     def test_every_duct_clash_is_solved_or_explained(self) -> None:
         clinic = self.payloads["medical_dental"]["ducts"]
         self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 90])
-        # Moving drains solves more of them.  Pipes, ducts and drains together must not get worse.
+        # Moving drains solves more of them.  Pipes, ducts and drains together must not get worse (a drain in a duct counts for both here).
         whole = self.payloads["medical_dental"]
         ducts = clinic["summary"]["clashes_after"] - whole["drains"]["summary"]["duct_clashes_solved"]
         self.assertLessEqual(ducts, 77)

@@ -78,7 +78,7 @@ A stage counts as done only when it works on **every** test building, not on one
    In the clinic 176 of 1148 m of insulated pipe have too little room, 240 m as drawn; in the Duplex 87 of 170 m, 118 m as drawn. For 1247 hangers
    a place was found in the clinic, for 122 m of pipes and ducts none. Pipes were moved away from their neighbours only where that added no
    bend and no new clash. The ducts and drains that are moved after them take other places then: 4 duct clashes stay that were solved before, and
-   4 other duct clashes and 1 drain clash are solved, so 180 stay in all instead of 181. Speed and drain load can be checked only where the files store them: 139 of 1732 water pipes and 101 of 670 drains
+   4 others are solved, one of them with a drain. In all 164 stay, as many as before. Speed and drain load can be checked only where the files store them: 139 of 1732 water pipes and 101 of 670 drains
    in the clinic, none in DigitalHub. The values come from secondary sources and have to be compared with the codes of the project.
 
 **Alongside, from stage 1:** add test buildings from other programs. For each one, record the licence,
