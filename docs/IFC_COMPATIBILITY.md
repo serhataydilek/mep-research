@@ -83,6 +83,11 @@ and is still treated as an obstacle.
 - **Duct clashes come from one building.** Only the clinic has ducts that cut into the structure or into other services.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
+- **Engineering checks** find where something does not fit. They do not calculate a pipe network: no flow, pressure loss, expansion
+  or fire protection. The values come from secondary sources, because the texts of the codes are not free, and have to be compared with the
+  code that applies. Values that could not be confirmed are left out, so cold water has no thickness of insulation and Germany no
+  speed of the water. Hangers are single rods (two for a duct); their load is not calculated. A pipe under the lowest slab in the
+  files counts as laid in the ground.
 - **Clinic numbers** count clashes with the structure and the ventilation file only, so that they stay
   comparable with [Phase 13](PHASE_13_CLINIC_CLASH_REPAIR.md). See `clash_files` in
   `config/buildings/medical_dental.json`.
