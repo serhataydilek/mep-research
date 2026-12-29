@@ -131,3 +131,25 @@ def material_of(text: str) -> str:
     """The material that a text names, or an empty text."""
     readable = text.casefold().replace("_", " ")
     return next((material for material, pattern in MATERIAL_WORDS if re.search(pattern, readable)), "")
+
+
+@dataclass(frozen=True)
+class Issue:
+    """One thing that does not keep a rule, with the measured value, the limit and where the limit comes from."""
+
+    check: Literal["sizes", "room", "hangers"]
+    code: str
+    part_id: str
+    value: float
+    limit: float
+    source: str
+    position_m: tuple[float, float, float]
+    length_m: float = 0.0
+    other_id: str = ""  # the other part, if one is in the way or compared
+    by_repair: bool = False
+
+
+def use_of(report: Any, name: str) -> str:
+    """What flows in a part of a building."""
+    _, kind, word = report.services.get(name, ("", "unknown", ""))
+    return use_of_word(kind, word)
