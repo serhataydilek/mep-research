@@ -1,0 +1,117 @@
+{
+  "country": "United States",
+  "wall_m": 0.001,
+  "wall_source": "usual wall of copper and stainless steel tube, 1 mm",
+  "hanger_reach_m": 2.0,
+  "tables": {
+    "insulation": [
+      {
+        "for": ["hot water"],
+        "by": "inner",
+        "rows": [
+          [0.037, 0.0254],
+          [null, 0.0381]
+        ],
+        "source": "International Energy Conservation Code, pipe insulation table, 105 to 140 °F: 1 inch, from pipe size 1 1/2 inch on 1.5 inch"
+      },
+      {
+        "for": ["heating"],
+        "by": "inner",
+        "rows": [
+          [0.037, 0.0381],
+          [null, 0.0508]
+        ],
+        "source": "International Energy Conservation Code, pipe insulation table, 141 to 200 °F: 1.5 inch, from pipe size 1 1/2 inch on 2 inch"
+      }
+    ],
+    "gap": [
+      {
+        "for": ["cold water", "hot water", "water", "heating", "cooling", "drain", "vent", "gas", "sprinkler", "air"],
+        "by": "outer",
+        "rows": [
+          [null, 0.01]
+        ],
+        "source": "value chosen for this project, not from a standard"
+      }
+    ],
+    "hanger": [
+      {
+        "for": ["copper"],
+        "by": "inner",
+        "rows": [
+          [0.037, 1.8288],
+          [null, 3.048]
+        ],
+        "source": "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet"
+      },
+      {
+        "for": ["steel"],
+        "by": "inner",
+        "rows": [
+          [null, 3.6576]
+        ],
+        "source": "International Plumbing Code 2024, table 308.5: steel pipe 12 feet"
+      },
+      {
+        "for": ["plastic"],
+        "by": "inner",
+        "rows": [
+          [null, 1.2192]
+        ],
+        "source": "International Plumbing Code 2024, table 308.5: PVC pipe 4 feet"
+      },
+      {
+        "for": ["cast iron"],
+        "by": "inner",
+        "rows": [
+          [null, 1.524]
+        ],
+        "source": "International Plumbing Code 2024, table 308.5: cast-iron pipe 5 feet"
+      },
+      {
+        "for": ["duct"],
+        "by": "outer",
+        "rows": [
+          [null, 3.048]
+        ],
+        "source": "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead"
+      }
+    ],
+    "drain_units": [
+      {
+        "for": ["drain"],
+        "by": "inner",
+        "rows": [
+          [0.037, null],
+          [0.046, 3],
+          [0.057, 6],
+          [0.07, 12],
+          [0.09, 20],
+          [0.115, 160],
+          [0.14, null],
+          [0.165, 620],
+          [null, null]
+        ],
+        "source": "International Plumbing Code, table 710.1(2), horizontal branches: 1 1/2 inch 3, 2 inch 6, 2 1/2 inch 12, 3 inch 20, 4 inch 160, 6 inch 620 fixture units"
+      }
+    ],
+    "speed": [
+      {
+        "for": ["cold water"],
+        "by": "inner",
+        "rows": [
+          [null, 2.4384]
+        ],
+        "source": "Copper Development Association: cold water at most 8 feet per second"
+      },
+      {
+        "for": ["hot water"],
+        "by": "inner",
+        "rows": [
+          [null, 1.524]
+        ],
+        "source": "Copper Development Association: hot water up to 140 °F at most 5 feet per second"
+      }
+    ]
+  }
+}

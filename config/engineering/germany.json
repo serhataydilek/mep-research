@@ -1,0 +1,80 @@
+{
+  "country": "Germany",
+  "wall_m": 0.001,
+  "wall_source": "usual wall of copper and stainless steel tube, 1 mm",
+  "hanger_reach_m": 2.0,
+  "tables": {
+    "insulation": [
+      {
+        "for": ["hot water", "heating"],
+        "by": "inner",
+        "rows": [
+          [0.022, 0.02],
+          [0.035, 0.03],
+          [0.1, "1 x size"],
+          [null, 0.1]
+        ],
+        "source": "Gebäudeenergiegesetz, Anlage 8 No. 1: 20 mm up to 22 mm inside, 30 mm up to 35 mm, the inner diameter up to 100 mm, 100 mm above"
+      },
+      {
+        "for": ["cooling"],
+        "by": "inner",
+        "rows": [
+          [0.022, 0.009],
+          [null, 0.019]
+        ],
+        "source": "Gebäudeenergiegesetz, Anlage 8 No. 2: 9 mm up to 22 mm inside, 19 mm above"
+      }
+    ],
+    "gap": [
+      {
+        "for": ["cold water", "hot water", "water", "heating", "cooling", "drain", "vent", "gas", "sprinkler", "air"],
+        "by": "outer",
+        "rows": [
+          [null, 0.01]
+        ],
+        "source": "value chosen for this project, not from a standard"
+      }
+    ],
+    "hanger": [
+      {
+        "for": ["copper"],
+        "by": "outer",
+        "rows": [
+          [0.015, 1.25],
+          [0.018, 1.5],
+          [0.022, 2.0],
+          [0.028, 2.25],
+          [0.035, 2.75],
+          [null, null]
+        ],
+        "source": "DIN 1988, distances of fixings for copper pipes with water"
+      },
+      {
+        "for": ["stainless steel"],
+        "by": "outer",
+        "rows": [
+          [0.015, 1.25],
+          [0.018, 1.5],
+          [0.022, 2.0],
+          [0.028, 2.25],
+          [0.035, 2.75],
+          [0.042, 3.0],
+          [0.054, 3.5],
+          [null, null]
+        ],
+        "source": "makers' guide values for stainless steel pipes with press fittings (SANHA NiroSan, table 12)"
+      },
+      {
+        "for": ["plastic"],
+        "by": "outer",
+        "rows": [
+          [null, "10 x size"]
+        ],
+        "source": "makers' guide value for HT drain pipes that lie: 10 times the diameter"
+      }
+    ],
+    "drain_units": [],
+    "speed": []
+  }
+}

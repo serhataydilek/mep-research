@@ -77,6 +77,7 @@ class Settings:
     move_drains: bool = True
     least_fall: tuple[tuple[float | None, float], ...] = ((None, 0.01),)  # largest outer diameter of a drain in metres, and drop per metre
     least_fall_source: str = "the usual least fall of 1 cm per metre"
+    engineering: str = ""  # rules for insulation, hangers and sizes, see config/engineering/
 
 
 @dataclass(frozen=True)
