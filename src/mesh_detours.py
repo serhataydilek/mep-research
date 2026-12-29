@@ -492,7 +492,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                 continue
             # A buried pipe stays buried: the run may only take in more of it if all of it lies in the ground.
             new = np.array(sorted(set(map(tuple, pieces)) - set(map(tuple, region.pieces)))).reshape(-1, 5)
-            if any(not inside_mesh(pieces[:, :3], item.triangles).all() and (inside_mesh(region.pieces[:, :3], item.triangles).all() or inside_mesh(new[:, :3], item.triangles).any()) for item in earth):
+            if any(not _buried(pieces, item).all() and (_buried(region.pieces, item).all() or _buried(new, item).any()) for item in earth):
                 continue
             yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
 
@@ -545,6 +545,14 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             cut_steps.append(steps)
             result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends))
     return [replace(region, shifted=tuple(shifted(region, steps))) if shift and region.sizes and region.ends else region for region, steps in zip(result, cut_steps)]
+
+
+def _buried(pieces: np.ndarray, item: MeshObstacle) -> np.ndarray:
+    """Which pieces have their middle inside a body.  Only those in its box need the slow test."""
+    points = pieces[:, :3]
+    result = ((points >= item.low) & (points <= item.high)).all(axis=1)
+    result[result] = inside_mesh(points[result], item.triangles)
+    return result
 
 
 def _is_bend(graph: _Graph, node: int) -> bool:
