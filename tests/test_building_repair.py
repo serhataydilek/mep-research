@@ -836,9 +836,9 @@ class PublishedResultTests(unittest.TestCase):
         payload["readback"] = {"ok": True, "clashes": 2, "new_parts": 9, "second_program": {"program": "web-ifc 1"}}
         self.assertTrue(table({"house": payload}).endswith("| 6 | 9 new parts, 2 clashes, also opened in web-ifc 1 |"))
         moved = {**payload, "ducts": {"summary": {"clashes_before": 8, "clashes_after": 3}}, "readback": {**payload["readback"], "moved_ducts": 5, "duct_clashes": 3}}
-        self.assertTrue(table({"house": moved}).endswith("| 8 | 3 | 0 | 0 | no drains | 6 | 9 new parts, 2 clashes, 5 ducts changed or added, 3 duct clashes, also opened in web-ifc 1 |"))
+        self.assertTrue(table({"house": moved}).endswith("| 8 | 3 | 0 | 0 | no drains | insulation too tight on 20 of 90 m, before 30 m; 12 hangers planned, no place on 3 m | 6 | 9 new parts, 2 clashes, 5 ducts changed or added, 3 duct clashes, also opened in web-ifc 1 |"))
         wet = {**payload, "drains": {"summary": {"clashes_before": 5, "clashes_after": 1, "length_m": 20.4, "length_with_fall_before_m": 3.2, "length_with_fall_after_m": 18.6}}, "readback": {**payload["readback"], "moved_drains": 7, "drain_clashes": 1}}
-        self.assertTrue(table({"house": wet}).endswith("| 0 | 0 | 5 | 1 | 19 of 20 m, before 3 m | 6 | 9 new parts, 2 clashes, 7 drains changed or added, 1 drain clashes, also opened in web-ifc 1 |"))
+        self.assertTrue(table({"house": wet}).endswith("| 0 | 0 | 5 | 1 | 19 of 20 m, before 3 m | insulation too tight on 20 of 90 m, before 30 m; 12 hangers planned, no place on 3 m | 6 | 9 new parts, 2 clashes, 7 drains changed or added, 1 drain clashes, also opened in web-ifc 1 |"))
         self.assertTrue(table({"house": {**payload, "readback": {**payload["readback"], "ok": False}}}).endswith("| check failed |"))
 
     def test_written_files_match_the_results(self) -> None:
