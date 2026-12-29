@@ -28,7 +28,7 @@ still missing. All results are in the [compatibility table](IFC_COMPATIBILITY.md
 
 | | Now | Finish line |
 |---|---|---|
-| Straight pipes and ducts understood | 92 to 100 % in buildings with real pipes; the rest is flexible, bent or without a shape and is listed | at least 95 % in every file, the rest listed with a reason |
+| Straight pipes and ducts understood | 92 to 100 % in seven models, the rest is flexible, bent or without a shape and is listed; none of the 24 pipes with sockets in the Infra-Plumbing scene | at least 95 % in every file, the rest listed with a reason |
 | Buildings | 8 published, 6 of them with clashes, from Revit, DDS-CAD, BimCraft and SketchUp; the same command for all | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
 | Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
