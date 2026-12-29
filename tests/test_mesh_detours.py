@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import combinations
 import unittest
 from unittest.mock import patch
 
@@ -350,6 +351,32 @@ class SafeShiftTests(FittingCase):
         seeds = {"q1": _nodes_near(graph, "q1", walls[:1]), "q2": _nodes_near(graph, "q2", walls[1:])}
         for region in _regions(graph, seeds, others, 0.4, 0.025, set()):
             self.assertEqual(_solve((region, others, RepairPolicy(), 0.025, 0.6, frozenset()))[1].clashing_ids, region.clashing)
+
+
+    def test_header_with_many_branches_does_not_try_every_choice_of_ends(self) -> None:
+        """Every choice of 30 ends would fill the memory, and a region with that many ends is not shifted anyway."""
+        count, pipes, tees, links = 14, {}, {}, []
+        for n in range(count):
+            x = 0.2 * n
+            tees[f"t{n}"], pipes[f"b{n}"] = (x, 0, 0), ((x, R, 0), (x, 6, 0), 0.02)
+            links.append((f"t{n}", f"b{n}"))
+            if n:
+                pipes[f"h{n}"] = ((x - 0.2 + R, 0, 0), (x - R, 0, 0), R)
+                links += [(f"t{n - 1}", f"h{n}"), (f"h{n}", f"t{n}")]
+        network = PipeNetwork(pipes, tees, tuple(links))
+        network = replace(network, sizes={name: self.sizes for name in (*pipes, *tees)})
+        block = MeshObstacle("beam", box_mesh((-1, -0.1, -0.1), (4, 0.1, 0.1)))
+        graph, tried = _Graph(network), []
+
+        def counted(*args):
+            for choice in combinations(*args):
+                tried.append(choice)
+                yield choice
+
+        with patch("src.mesh_detours.combinations", counted):
+            region, = _regions(graph, {f"h{n}": _nodes_near(graph, f"h{n}", [block]) for n in range(1, count)}, [*bodies(network), block], 0.4, 0.025, set())
+        self.assertEqual((len(region.ends), region.shifted), (count, ()))
+        self.assertLess(len(tried), 100)
 
 
 class EquipmentEndTests(FittingCase):

@@ -471,6 +471,8 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
 
     def shifted(region: _Region, steps: Mapping[Point, tuple[int, int]]) -> Iterator[_Region]:
         """The region with every choice of ends that can move on."""
+        if len(region.ends) > MOST_ENDS:
+            return  # an end that moves on becomes one or more ends, so there would still be too many
         moves = {end: move for end in region.ends if end.port.position in steps and (move := _onward(graph, *steps[end.port.position], (region.nodes | taken) - {steps[end.port.position][0]}, fixed_at, hold))}
         for chosen in sorted((choice for count in range(1, len(moves) + 1) for choice in combinations(sorted(moves, key=lambda end: end.port.position), count)),
                              key=lambda choice: sum(len(moves[end][1]) for end in choice)):
