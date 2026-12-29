@@ -24,8 +24,13 @@ class ReadbackTests(unittest.TestCase):
         cls.root = Path(folder.name)
         source = cls.root / "in"
         source.mkdir()
+        cls.build(source)
+
+    @classmethod
+    def build(cls, source: Path, gap: float = 0.0) -> None:
+        """Write, repair and export the building.  With a gap the first pipe is drawn too short, as some valves are."""
         model = Model("IFC4")
-        parts = [model.pipe((0, 0, 0), (1, 0, 0)), model.pipe((1, 0, 0), (5, 0, 0)), model.pipe((5, 0, 0), (6, 0, 0))]
+        parts = [model.pipe((0, 0, 0), (1 - gap, 0, 0)), model.pipe((1, 0, 0), (5, 0, 0)), model.pipe((5, 0, 0), (6, 0, 0))]
         model.join(parts[0], parts[1])
         model.join(parts[1], parts[2])
         cls.neighbour = parts[0].GlobalId
@@ -73,6 +78,25 @@ class ReadbackTests(unittest.TestCase):
                 model.remove(link)
         found = self.check(cut)
         self.assertTrue(found.broken)
+        self.assertFalse(found.ok)
+
+    def check_gap(self, change=None):
+        """The same with a first pipe that ends 35 mm before the pipe that it is connected to."""
+        with tempfile.TemporaryDirectory() as folder:
+            other = type("Other", (ReadbackTests,), {"root": Path(folder)})
+            (other.root / "in").mkdir()
+            other.build(other.root / "in", gap=0.035)
+            return ReadbackTests.check(other(), change), other.neighbour
+
+    def test_lost_connection_to_a_part_that_is_drawn_too_short_is_found(self) -> None:
+        def cut(model) -> None:
+            for link in model.by_type("IfcRelConnectsPorts"):
+                owners = [ifcopenshell.util.element.get_nest(port) for port in (link.RelatingPort, link.RelatedPort)]
+                if any(owner.is_a("IfcPipeSegment") and owner.Name.endswith(":0") for owner in owners):
+                    model.remove(link)
+        self.assertTrue(self.check_gap()[0].ok)
+        found, neighbour = self.check_gap(cut)
+        self.assertEqual(found.broken, (neighbour,))
         self.assertFalse(found.ok)
 
     def test_wrong_width_is_found(self) -> None:

@@ -494,6 +494,11 @@ class _Writer:
             for f, (one, two) in enumerate(zip(*(surface_distance(seen, self.report.elements[name][2], 1.0) for name in (far, near)))) if len(free) else ():
                 if one < JOINED_M:
                     choices.append((round(float(one + two), 6), b, f))
+            if len(free) and not any(choice[1] == b for choice in choices) and (line := self.report.straights.get(near)):
+                # Some programs draw a valve shorter than it is.  The new pipe then has to end where the old one ended.
+                ends = np.array([line.start, line.end], dtype=float)
+                was = ends[int(surface_distance(ends, self.report.elements[far][2], np.inf).argmin())]
+                choices += [(round(float(gap), 6), b, f) for f, gap in enumerate(np.linalg.norm(seen - was, axis=1)) if gap < JOINED_M]
         used_ends, used = set(), set()
         known: dict[tuple[int, int], str] = {}
         for _, b, f in sorted(choices):

@@ -274,6 +274,22 @@ class WriteTests(unittest.TestCase):
                 self.assertEqual([finding.code for finding in self.findings], [] if placed else ["NOT_JOINED"])
                 self.assertEqual(sum(parts[0].GlobalId in (link.first, link.second) for link in port_links(model.file)), placed)
 
+    def test_valve_that_is_drawn_too_short_stays_joined(self) -> None:
+        """Some programs draw a valve as a symbol that does not reach the pipes it is connected to."""
+        for gap in (0.0, 0.035):
+            with self.subTest(gap=gap):
+                model = Model("IFC4")
+                valve = model.add("IfcValve", "Valve", (0.9, 0, 0), (1 - gap, 0, 0))
+                parts = [valve, model.pipe((1, 0, 0), (5, 0, 0)), model.pipe((5, 0, 0), (6, 0, 0))]
+                model.join(parts[0], parts[1])
+                model.join(parts[1], parts[2])
+                at = model.at
+                item = place([[at((2, 0, 0)), at((4, 0, 0))]], kept=[[at((1, 0, 0)), at((2, 0, 0))], [at((4, 0, 0)), at((5, 0, 0))]])
+                item["removed_ids"] = [parts[1].GlobalId]
+                model.close()
+                self.assertEqual(write_file(model.file, [item], model.report(), "test"), [])
+                self.assertEqual(sum(valve.GlobalId in (link.first, link.second) for link in port_links(model.file)), 1)
+
     def test_file_without_ports_gets_none(self) -> None:
         model, _, item = self.building(ports=False)
         self.write(model, item)

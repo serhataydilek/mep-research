@@ -72,6 +72,19 @@ def _links(report: Report, through: set[str], *, stored_only: bool = False) -> d
     return found
 
 
+def _lost_far_links(original: Report, written: Report, replaced: set[str], new: set[str]) -> set[str]:
+    """Parts with fewer stored links than before to pipes that they do not touch, as with a valve that is drawn too short."""
+    def far(report: Report, through: set[str]) -> dict[str, list[float]]:
+        found: dict[str, list[float]] = {}
+        for link in report.links:
+            for name, other in ((link.first, link.second), (link.second, link.first)):
+                if link.source == "ports" and other in through and name not in through and {name, other} <= report.elements.keys():
+                    found.setdefault(name, []).append(mesh_gap(report.elements[name][2], report.elements[other][2], np.inf))
+        return found
+    before, after = far(original, replaced), far(written, new)
+    return {name for name, gaps in before.items() if max(gaps) >= JOINED_M and sum(gap <= max(gaps) + JOINED_M for gap in after.get(name, ())) < len(gaps)}
+
+
 def _groups(links: Mapping[str, set[str]]) -> list[set[str]]:
     groups, seen = [], set()
     for name in links:
@@ -312,6 +325,7 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     before, after = _links(original, replaced), _links(written, new)
     broken = _broken(before, after, replaced, moved)
     broken |= _broken(_links(original, replaced, stored_only=True), _links(written, new, stored_only=True), replaced, moved)
+    broken |= _lost_far_links(original, written, replaced - moved, new - moved)
     were_open = np.array([end for _, end in _open_ends(original, replaced, before)]).reshape(-1, 3)
     opened = {name for name, end in _open_ends(written, new, after) if not (np.linalg.norm(were_open - end, axis=1) < JOINED_M).any()}
     changed = {name for name, item in original.elements.items() if name not in replaced and name not in moved_parts and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
