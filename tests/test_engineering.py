@@ -94,7 +94,7 @@ class RulesTests(unittest.TestCase):
 
 class WordTests(unittest.TestCase):
     def test_use_of_a_part(self) -> None:
-        cases = (("pressure", "Hot Water", "hot water"), ("pressure", "S_TWW", "hot water"), ("pressure", "Zirkulation", "hot water"), ("pressure", "S_TWK", "cold water"), ("pressure", "Kaltwasser", "cold water"), ("pressure", "Trinkwasser", "water"),
+        cases = (("pressure", "Hot Water", "hot water"), ("pressure", "S_TWW", "hot water"), ("pressure", "Zirkulation", "hot water"), ("pressure", "S_TWK", "cold water"), ("pressure", "Kaltwasser", "cold water"), ("pressure", "Trinkwasser", "water"), ("pressure", "Varmvatten", "hot water"), ("pressure", "Kallvatten", "cold water"), ("heating", "Kylvatten", "cooling"), ("pressure", "Koud water", "cold water"),
                  ("heating", "H_VL", "heating"), ("heating", "Mechanical Pipe", "heating"), ("heating", "Chilled Water", "cooling"), ("heating", "Kühlwasser", "cooling"), ("drain", "Storm", "drain"), ("vent", "Vent", "vent"), ("air", "Zuluft", "air"),
                  ("pressure", "linked parts", "water"), ("unknown", "", "unknown"), ("gas", "Erdgas", "gas"), ("sprinkler", "Löschwasser", "sprinkler"), ("electrical", "Conduit", "unknown"))
         for kind, word, use in cases:

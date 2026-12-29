@@ -336,6 +336,21 @@ class ServiceTests(unittest.TestCase):
                 with self.subTest(name=name):
                     self.assertEqual(self.kind(name), kind)
 
+    def test_every_kind_in_dutch_swedish_and_norwegian(self) -> None:
+        for kind, names in {
+            "pressure": ("koud water 22", "Warmtapwater", "Kallvatten KV1", "Varmvattencirkulation", "Kaldtvann", "Varmtvann"),
+            "heating": ("CV aanvoer", "Verwarming retour", "Värme tillopp", "Kylvatten", "Varmeanlegg tur"),
+            "vent": ("Ontluchting riolering", "Avloppsluftning", "Avløpslufting"),
+            "drain": ("hwa afvoer", "Vuilwaterafvoer", "Spillvatten", "Dagvatten", "Spillvann", "Overvann"),
+            "gas": ("Gasleiding", "Naturgas"),
+            "sprinkler": ("Sprinklerinstallatie",),
+            "air": ("Luchttoevoer", "Ventilatie afzuiging", "Tilluft TF01", "Frånluft", "Avtrekk"),
+            "electrical": ("Kabelgoot", "Kabelstege"),
+        }.items():
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual(self.kind(name), kind)
+
     def test_system_wins_over_type_name(self) -> None:
         self.assertEqual(service_kind(["S_Schmutzwasser 3"], "Pipe Types:Cold Water", self.words), ("drain", "Schmutzwasser"))
         self.assertEqual(service_kind(["Level 2 North"], "Pipe Types:Cold Water", self.words), ("pressure", "Cold Water"))

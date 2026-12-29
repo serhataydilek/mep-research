@@ -2,26 +2,44 @@
   "pressure": [
     "Hot Water", "Cold Water", "Domestic Water", "Potable Water", "Drinking Water", "Hot Water Return", "DHW", "DCW", "DHWR",
     "DomesticColdWater", "DomesticHotWater", "WaterSupply", "PWC", "PWH", "PWHC",
-    "Trinkwasser", "Kaltwasser", "Warmwasser", "Zirkulation", "Trinkwarmwasser", "TKaltwasser", "TWarmwasser", "S_TWK", "S_TWW"
+    "Trinkwasser", "Kaltwasser", "Warmwasser", "Zirkulation", "Trinkwarmwasser", "TKaltwasser", "TWarmwasser", "S_TWK", "S_TWW",
+    "Koud water", "Koudwater", "Warm water", "Warmwater", "Tapwater", "Warmtapwater", "Drinkwater", "Kallvatten", "Varmvatten",
+    "Varmvattencirkulation", "Tappvatten", "Tappvarmvatten", "Kaldtvann", "Varmtvann", "Tappevann"
   ],
   "heating": [
     "Heating", "Hydronic", "Mechanical Pipe", "Chilled Water", "ChilledWater", "Condenser Water", "CondenserWater", "Heating Hot Water",
     "Hydronic Supply", "Hydronic Return", "Heizung", "Heizungswasser", "Kühlwasser", "Vorlauf", "Rücklauf", "Heizung Vorlauf",
-    "Heizung Rücklauf", "H_VL", "H_RL"
+    "Heizung Rücklauf", "H_VL", "H_RL",
+    "Verwarming", "CV", "Gekoeld water", "Koeling", "Värme", "Värmesystem", "Kylvatten", "Kyla", "Köldbärare", "Varmeanlegg",
+    "Radiatorvarme", "Kjølevann", "Isvann"
   ],
-  "vent": ["Vent", "Sanitary Vent", "Waste Vent", "Soil Vent", "Plumbing Vent", "Entlüftung", "Entlüftungsleitung", "Strangentlüftung"],
+  "vent": [
+    "Vent", "Sanitary Vent", "Waste Vent", "Soil Vent", "Plumbing Vent", "Entlüftung", "Entlüftungsleitung", "Strangentlüftung",
+    "Ontluchting", "Ontluchting riolering", "Rioolontluchting", "Avloppsluftning", "Avløpslufting"
+  ],
   "drain": [
     "Waste", "Sanitary", "Sewer", "Sewage", "Soil", "Storm", "Drain", "Drainage", "Rain Water", "Rainwater", "Condensate", "Waste Water",
     "Wastewater", "StormWater", "Storm Water", "Storm Drain", "Sanitary Sewer", "Sanitary Waste",
-    "Abwasser", "Schmutzwasser", "Regenwasser", "Fallleitung", "Kondensat", "S_SW", "S_RW"
+    "Abwasser", "Schmutzwasser", "Regenwasser", "Fallleitung", "Kondensat", "S_SW", "S_RW",
+    "Hwa", "Hwa afvoer", "Hemelwater", "Hemelwaterafvoer", "Vuilwater", "Vuilwaterafvoer", "Riolering", "Spillvatten",
+    "Dagvatten", "Avlopp", "Spillvann", "Overvann", "Avløp", "Takvann"
   ],
-  "gas": ["Gas", "Natural Gas", "Medical Gas", "Erdgas", "Gasleitung"],
+  "gas": [
+    "Gas", "Natural Gas", "Medical Gas", "Erdgas", "Gasleitung",
+    "Aardgas", "Gasleiding", "Naturgas"
+  ],
   "sprinkler": [
-    "Sprinkler", "Fire Protection", "FireProtection", "Fire Protection Wet", "Fire Protection Dry", "Sprinkleranlage", "Löschwasser"
+    "Sprinkler", "Fire Protection", "FireProtection", "Fire Protection Wet", "Fire Protection Dry", "Sprinkleranlage", "Löschwasser",
+    "Sprinklerinstallatie", "Sprinkleranläggning", "Sprinkleranlegg"
   ],
   "air": [
     "Air", "Supply Air", "Return Air", "Exhaust Air", "Outside Air", "Fresh Air", "Exhaust", "Ventilation", "AirConditioning", "Duct",
-    "Lüftung", "Zuluft", "Abluft", "Außenluft", "Fortluft", "Umluft", "ZUL", "ABL", "AUL", "FOL", "UML"
+    "Lüftung", "Zuluft", "Abluft", "Außenluft", "Fortluft", "Umluft", "ZUL", "ABL", "AUL", "FOL", "UML",
+    "Ventilatie", "Luchttoevoer", "Luchtafvoer", "Luchtkanaal", "Afzuiging", "Tilluft", "Frånluft", "Uteluft", "Avluft",
+    "Avtrekk", "Fraluft", "Ventilasjon"
   ],
-  "electrical": ["Conduit", "Cable", "Cable Tray", "Electrical", "Wire", "Lighting", "Kabeltrasse", "Kabelrinne", "Leerrohr", "Elektro"]
+  "electrical": [
+    "Conduit", "Cable", "Cable Tray", "Electrical", "Wire", "Lighting", "Kabeltrasse", "Kabelrinne", "Leerrohr", "Elektro",
+    "Kabelgoot", "Kabelstege", "Kabelränna", "Kabelbro"
+  ]
 }

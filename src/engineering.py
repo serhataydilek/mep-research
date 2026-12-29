@@ -22,9 +22,10 @@ SAME_SIZE_M = 1e-4
 
 # The service words of config/service_words.json that say more than the kind of service does.
 USE_OF_WORD = {
-    "hot water": ("hot water", "hot water return", "dhw", "dhwr", "domestichotwater", "pwh", "pwhc", "warmwasser", "trinkwarmwasser", "twarmwasser", "zirkulation", "s_tww"),
-    "cold water": ("cold water", "dcw", "domesticcoldwater", "pwc", "kaltwasser", "tkaltwasser", "s_twk"),
-    "cooling": ("chilled water", "chilledwater", "condenser water", "condenserwater", "kühlwasser"),
+    "hot water": ("hot water", "hot water return", "dhw", "dhwr", "domestichotwater", "pwh", "pwhc", "warmwasser", "trinkwarmwasser", "twarmwasser", "zirkulation", "s_tww",
+                  "warm water", "warmwater", "warmtapwater", "varmvatten", "varmvattencirkulation", "tappvarmvatten", "varmtvann"),
+    "cold water": ("cold water", "dcw", "domesticcoldwater", "pwc", "kaltwasser", "tkaltwasser", "s_twk", "koud water", "koudwater", "kallvatten", "kaldtvann"),
+    "cooling": ("chilled water", "chilledwater", "condenser water", "condenserwater", "kühlwasser", "gekoeld water", "koeling", "kylvatten", "kyla", "köldbärare", "kjølevann", "isvann"),
 }
 USE_OF_KIND = {"pressure": "water", "heating": "heating", "drain": "drain", "vent": "vent", "gas": "gas", "sprinkler": "sprinkler", "air": "air"}
 MATERIAL_WORDS = (  # the first that matches counts
