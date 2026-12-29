@@ -299,10 +299,14 @@ def _copies(files: Mapping[str, dict[str, Any]], structure: tuple[str, ...]) -> 
             if not ids:
                 continue
             known = np.array([boxes[first][part] for part in ids])
+            by_x = np.argsort(known[:, 0], kind="stable")
+            sorted_x = known[by_x, 0]
             for part, box in boxes[second].items():
                 if part in copies[second]:
                     continue
-                for k in np.flatnonzero(np.abs(known - box).max(axis=1) <= SAME_PLACE_M):
+                # Only parts that begin at the same X are compared.  The window is wider than needed, so rounding cannot lose one.
+                near = np.sort(by_x[slice(*np.searchsorted(sorted_x, (box[0] - 2 * SAME_PLACE_M, box[0] + 2 * SAME_PLACE_M)))])
+                for k in near[np.abs(known[near] - box).max(axis=1) <= SAME_PLACE_M]:
                     one, two = files[first]["straights"].get(ids[k]), files[second]["straights"].get(part)
                     sizes_match = not (one and two) or np.allclose((one.width_m, one.height_m), (two.width_m, two.height_m), rtol=0.02)
                     if files[first]["elements"][ids[k]][0] == files[second]["elements"][part][0] and sizes_match:
