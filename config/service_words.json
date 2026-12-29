@@ -4,7 +4,7 @@
     "DomesticColdWater", "DomesticHotWater", "WaterSupply", "PWC", "PWH", "PWHC",
     "Trinkwasser", "Kaltwasser", "Warmwasser", "Zirkulation", "Trinkwarmwasser", "TKaltwasser", "TWarmwasser", "S_TWK", "S_TWW",
     "Koud water", "Koudwater", "Warm water", "Warmwater", "Tapwater", "Warmtapwater", "Drinkwater", "Kallvatten", "Varmvatten",
-    "Varmvattencirkulation", "Tappvatten", "Tappvarmvatten", "Kaldtvann", "Varmtvann", "Tappevann",
+    "Varmvattencirkulation", "Tappvatten", "Tappvarmvatten", "Kaldtvann", "Varmtvann", "Tappevann", "Forbruksvann",
     "Medium KV", "Medium VV", "Medium VVC"
   ],
   "heating": [
@@ -12,7 +12,7 @@
     "Hydronic Supply", "Hydronic Return", "Heizung", "Heizungswasser", "Kühlwasser", "Vorlauf", "Rücklauf", "Heizung Vorlauf",
     "Heizung Rücklauf", "H_VL", "H_RL",
     "Verwarming", "CV", "Gekoeld water", "Koeling", "Värme", "Värmesystem", "Kylvatten", "Kyla", "Köldbärare", "Varmeanlegg",
-    "Radiatorvarme", "Kjølevann", "Isvann", "Varme", "Gulvvarme", "Golvvärme", "Kulde"
+    "Radiatorvarme", "Kjølevann", "Isvann", "Kjøleromsystemer", "Varmeinstallasjoner", "Varmesystem", "Varme", "Gulvvarme", "Golvvärme", "Kulde"
   ],
   "vent": [
     "Vent", "Sanitary Vent", "Waste Vent", "Soil Vent", "Plumbing Vent", "Entlüftung", "Entlüftungsleitung", "Strangentlüftung",

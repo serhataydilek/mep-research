@@ -469,8 +469,19 @@ def service_kind(system_names: Sequence[str], type_name: str, words: Mapping[str
     return "unknown", ""
 
 
+def _layers(element: Any) -> list[str]:
+    """The names of the drawing layers of a part."""
+    shapes = list(element.Representation.Representations) if getattr(element, "Representation", None) else []
+    items = [item for shape in shapes for item in shape.Items]
+    shapes += [item.MappingSource.MappedRepresentation for item in items if item.is_a("IfcMappedItem")]
+    layers = [layer for shape in shapes for layer in shape.LayerAssignments or ()]
+    for item in items:
+        layers += getattr(item, "LayerAssignment", None) or getattr(item, "LayerAssignments", None) or ()  # IFC4, IFC2X3
+    return sorted({layer.Name for layer in layers if layer.Name})
+
+
 def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[Kind, str]:
-    """The service of a part from its IFC systems, else from its name, its property Medium, or its IFC class."""
+    """The service of a part from its IFC systems, else from its name, its property Medium, its IFC class, or its layer."""
     names = []
     for system in ifcopenshell.util.system.get_element_systems(element):
         names += [text for text in (system.Name, system.ObjectType, getattr(system, "LongName", None), getattr(system, "PredefinedType", None)) if text]
@@ -486,4 +497,5 @@ def element_service(element: Any, words: Mapping[str, Sequence[str]]) -> tuple[K
             for prefix, service in CLASS_SERVICES:
                 if part.is_a().startswith(prefix):
                     return service, part.is_a()
+        return service_kind(_layers(element), "", words)
     return kind, word

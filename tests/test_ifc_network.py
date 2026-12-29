@@ -388,6 +388,20 @@ class ServiceTests(unittest.TestCase):
                 element.Name = "Natural Gas"
                 self.assertEqual(element_service(element, self.words)[0], "gas")
 
+    def test_layer_tells_the_service_when_nothing_else_does(self) -> None:
+        for layer, kind in (("LEDNINGSNETT FOR KJØLEROMSYSTEMER", "heating"), ("LEDNINGSNETT FOR FORBRUKSVANN", "pressure"), ("LEDNINGSNETT FOR SPILLVANN", "drain"), ("0", "unknown")):
+            for schema in ("IFC2X3", "IFC4"):
+                with self.subTest(layer=layer, schema=schema):
+                    model = ifcopenshell.file(schema=schema)
+                    context = model.createIfcGeometricRepresentationContext(None, "Model", 3, 1e-5, model.createIfcAxis2Placement3D(model.createIfcCartesianPoint((0.0, 0.0, 0.0))))
+                    shape = model.createIfcShapeRepresentation(context, "Body", "Brep", [model.createIfcCartesianPoint((0.0, 0.0, 0.0))])
+                    element = model.createIfcFlowSegment(ifcopenshell.guid.new(), Representation=model.createIfcProductDefinitionShape(None, None, [shape]))
+                    self.assertEqual(element_service(element, self.words), ("unknown", ""))
+                    model.createIfcPresentationLayerAssignment(layer, None, [shape])
+                    self.assertEqual(element_service(element, self.words)[0], kind)
+                    element.Name = "Supply Air"
+                    self.assertEqual(element_service(element, self.words)[0], "air")
+
     def test_short_names_of_water_count_only_as_medium(self) -> None:
         self.assertEqual(self.kind("Kabel 10 KV"), "unknown")
 

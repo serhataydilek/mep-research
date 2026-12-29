@@ -25,7 +25,7 @@ USE_OF_WORD = {
     "hot water": ("hot water", "hot water return", "dhw", "dhwr", "domestichotwater", "pwh", "pwhc", "warmwasser", "trinkwarmwasser", "twarmwasser", "zirkulation", "s_tww",
                   "warm water", "warmwater", "warmtapwater", "varmvatten", "varmvattencirkulation", "tappvarmvatten", "varmtvann", "medium vv", "medium vvc"),
     "cold water": ("cold water", "dcw", "domesticcoldwater", "pwc", "kaltwasser", "tkaltwasser", "s_twk", "koud water", "koudwater", "kallvatten", "kaldtvann", "medium kv"),
-    "cooling": ("chilled water", "chilledwater", "condenser water", "condenserwater", "kühlwasser", "gekoeld water", "koeling", "kylvatten", "kyla", "köldbärare", "kjølevann", "isvann", "kulde"),
+    "cooling": ("chilled water", "chilledwater", "condenser water", "condenserwater", "kühlwasser", "gekoeld water", "koeling", "kylvatten", "kyla", "köldbärare", "kjølevann", "isvann", "kulde", "kjøleromsystemer"),
 }
 USE_OF_KIND = {"pressure": "water", "heating": "heating", "drain": "drain", "vent": "vent", "gas": "gas", "sprinkler": "sprinkler", "air": "air"}
 MATERIAL_WORDS = (  # the first that matches counts
