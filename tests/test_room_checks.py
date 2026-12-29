@@ -117,6 +117,22 @@ class RepairedBuildingTests(unittest.TestCase):
         self.assertEqual({(item.other_id, item.by_repair) for item in room.issues}, {("beam", True)})
         self.assertAlmostEqual(min(item.value for item in room.issues), 0.02, places=3)
 
+    def test_duct_with_an_offset_becomes_pieces(self) -> None:
+        building = Drains()
+        building.pipe("duct", (0, 0, 0), (6, 0, 0), 0.3, "air")
+        building.fitting("bend", (6.2, 0, 0), 0.4, "air")
+        building.link("duct", "bend")
+        ducts = {"moved": [{"part_id": "duct", "stretches": [[0, 3, 0.0], [3, 6, -0.2]]}], "offsets": [{"part_id": "duct", "start_m": 2, "length_m": 0.5, "from_m": 0.0, "to_m": -0.2, "angle_deg": 45}], "adjusted": []}
+        after, changed = repaired_building(building.report, {"places": [], "ducts": ducts, "drains": None})
+        self.assertNotIn("duct", after.elements)
+        lines = {name: (line.start, line.end) for name, line in after.straights.items()}
+        self.assertEqual({name: tuple(np.round(end, 3).tolist() for end in ends) for name, ends in lines.items()},
+                         {"duct, piece 0": ([0, 0, 0], [2, 0, 0]), "duct, piece 1": ([2.5, 0, -0.2], [6, 0, -0.2])})
+        self.assertEqual({name for name in after.elements if name.startswith("duct")}, {*lines, "duct, offset 0"})
+        self.assertEqual({after.services[name][1] for name in after.elements if name.startswith("duct")}, {"air"})
+        self.assertEqual(changed, {*lines, "duct, offset 0"} - {"duct, piece 0"})
+        self.assertIn(("bend", "duct, piece 1"), {(link.first, link.second) for link in after.links})
+
     def test_results_without_repairs_change_nothing(self) -> None:
         building = Drains().stack()
         after, changed = repaired_building(building.report, {"places": []})
