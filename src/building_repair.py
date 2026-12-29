@@ -40,6 +40,7 @@ from .ifc_network import (
 from .duct_joints import loose_contacts
 from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, at_its_end, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
+from .pipe_data import PipeData, read_pipe_data
 from .pipe_fittings import STRAIGHT_COSINE, read_sizes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,6 +99,7 @@ class Report:
     file_of: dict[str, str] = field(default_factory=dict)
     straights: dict[str, Straight] = field(default_factory=dict)
     services: dict[str, tuple[str, Kind, str]] = field(default_factory=dict)  # class, kind and matching word of every service part
+    data: dict[str, PipeData] = field(default_factory=dict)  # size, material and flow of every straight round pipe, as far as the file has them
     links: list[Link] = field(default_factory=list)
     uncertain: list[Link] = field(default_factory=list)  # parts that look joined, but no link says so
     copies: dict[str, dict[str, str]] = field(default_factory=dict)  # for each file, parts of other files with the IFC id of their copy in it
@@ -245,11 +247,12 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
     # Something that is not a service part, such as a sink drawn as furniture, holds the pipe that is joined to it.
     services |= {name: (model.by_guid(name).is_a(), "unknown", "") for name in linked - set(parts)}
     _spread_services(services, links)
+    data = {name: read_pipe_data(parts[name], line.width_m) for name, line in straights.items() if line.shape == "round" and services[name][1] != "air"}
     programs = [(item.ApplicationFullName or "", item.Version or "") for item in model.by_type("IfcApplication")]
     programs = [name if version in name else f"{name} {version}" for name, version in programs]
     return {
         "elements": {name: (classes.get(name, item[0]), item[1], item[2]) for name, item in meshes.items()},
-        "straights": straights, "services": services, "links": links, "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
+        "straights": straights, "services": services, "data": data, "links": links, "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
         "info": {
             "sha256": digest, "schema": model.schema, "program": programs[0] if programs else "", "parts": len(meshes),
             "segments": len(segments), "segments_read": len(straights), "segments_not_read": dict(sorted(reasons.items())),
@@ -406,7 +409,7 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
     for file, data in files.items():
         own = {part: names[file, part] for part in {**data["elements"], **data["services"]} if part not in copies[file]}
         report.files[file] = {**data["info"], "parts_ignored": len(copies[file]) + len(set_aside[file])}
-        for target, key in ((report.elements, "elements"), (report.straights, "straights"), (report.services, "services")):
+        for target, key in ((report.elements, "elements"), (report.straights, "straights"), (report.services, "services"), (report.data, "data")):
             # A part that was set aside keeps its service, so that what is linked to it stays in place.
             target.update({own[part]: item for part, item in data[key].items() if part in own and (key == "services" or part not in set_aside[file])})
         for key, target in (("links", links), ("uncertain", uncertain)):
