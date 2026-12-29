@@ -1,0 +1,230 @@
+{
+ "building": {
+  "credit": "Building model: NVW DCR, LOD 300, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+   "NVW_DCR-LOD300_Arch.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 7354,
+    "parts_ignored": 0,
+    "program": "VectorWorks 2010 SP4 (Build 126481) by Nemetschek North America 15_0_4_1",
+    "schema": "IFC2X3",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "2b5cd912a7dc9b844c9a1ad594cc9703eabebe4d4f768d5ebe86a0e72e5f998b"
+   },
+   "NVW_DCR-LOD300_Eng-CON.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 1130,
+    "parts_ignored": 2,
+    "program": "Scia Engineer 2010",
+    "schema": "IFC2X3",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "7e472badde2eda169b8d0ceaee178bf26f589d416bec799c3467b86ac75d7475"
+   },
+   "NVW_DCR-LOD300_Eng-HVAC.ifc": {
+    "ducts_of_unknown_direction": 7,
+    "links": {
+     "geometry": 31,
+     "ports": 5611
+    },
+    "parts": 5723,
+    "parts_ignored": 0,
+    "program": "DDS-CAD MEP Version 7.2 Release build 3/9-2010",
+    "schema": "IFC2X3",
+    "segments": 2997,
+    "segments_not_read": {
+     "NO_SHAPE": 17
+    },
+    "segments_read": 2980,
+    "services": {
+     "air": 2072,
+     "heating": 908,
+     "unknown": 17
+    },
+    "sha256": "c9cb1ba6020b3c37b6e7fec31a11d85decf752bb1a12e81309e619e1eb9ffcf4"
+   }
+  },
+  "name": "DCR (LOD 300)"
+ },
+ "dataset": "DCR (LOD 300)",
+ "drains": {
+  "summary": {
+   "bends_added": 0,
+   "branches": 0,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 0,
+   "clashes_before": 0,
+   "clashes_with_ducts": 0,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.0,
+   "length_m": 0,
+   "length_with_fall_after_m": 0,
+   "length_with_fall_before_m": 0,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 0,
+   "pieces_by_fall_after": {},
+   "pieces_by_fall_before": {},
+   "sidesteps": 0
+  }
+ },
+ "ducts": {
+  "summary": {
+   "bends_added": 14,
+   "clashes_after": 33,
+   "clashes_before": 38,
+   "hoses_adjusted": 0,
+   "largest_move_m": 0.225,
+   "offsets": 7,
+   "parts_moved": 9,
+   "runs": 206,
+   "uprights_adjusted": 1
+  }
+ },
+ "engineering": {
+  "summary": {
+   "by_repair": {},
+   "drain_units": {
+    "checked": 0,
+    "of": 0
+   },
+   "hangers": {
+    "in_ground_m": 0.0,
+    "in_walls": 24,
+    "length_m": 3693.4,
+    "missing_after_m": 14.9,
+    "missing_before_m": 14.9,
+    "on_floor_m": 8.2,
+    "planned": 2501
+   },
+   "insulation": {
+    "checked_m": 0.0,
+    "short_after_m": 0.0,
+    "short_before_m": 0.0
+   },
+   "issues": {
+    "BLOCKED_ABOVE": 16,
+    "NOTHING_ABOVE": 1
+   },
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 908
+   }
+  }
+ },
+ "findings": [
+  {
+   "code": "SHAPES_MISSING",
+   "level": "warning",
+   "text": "The shapes of some parts of NVW_DCR-LOD300_Arch.ifc cannot be built, so these parts are not checked: 10 IfcWallStandardCase."
+  },
+  {
+   "code": "DUPLICATE_PARTS",
+   "level": "warning",
+   "text": "2 parts of NVW_DCR-LOD300_Eng-CON.ifc stand at the same place as parts of NVW_DCR-LOD300_Arch.ifc. The copies in NVW_DCR-LOD300_Eng-CON.ifc are ignored."
+  },
+  {
+   "code": "ONE_FILE",
+   "level": "warning",
+   "text": "All pipes and ducts are in one file. Pipes, fixtures and equipment of the same file are not compared with each other."
+  },
+  {
+   "code": "DIRECTION_UNKNOWN",
+   "level": "info",
+   "text": "7 rectangular ducts do not show in which direction they run."
+  },
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 203 places parts look joined, but the files do not say so. These parts stay in place."
+  },
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "31 of 5642 links between parts are not stored in the files and were read from positions."
+  },
+  {
+   "code": "NO_COUNTRY",
+   "level": "info",
+   "text": "The settings name no country, so the values of United States are used for insulation, hangers and sizes. Set \"engineering\" to one of: germany, us."
+  }
+ ],
+ "numbers_only": true,
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "reasons": {
+  "drains": {},
+  "ducts": {
+   "The duct is joined to a duct and has no straight piece between, where it could change its height.": 1,
+   "There is no free height within 0.6 m beside a beam and a ceiling or cladding. A smaller duct or another route is needed.": 28,
+   "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 4
+  },
+  "places": {}
+ },
+ "schema_version": 2,
+ "summary": {
+  "bends": 138,
+  "bends_added": 122,
+  "bends_removed": 16,
+  "clashes_after": 0,
+  "clashes_before": 36,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 0,
+  "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_drains": 0,
+  "clashes_solved_by_ducts": 0,
+  "equipment_connections": 57,
+  "fittings": 152,
+  "fittings_with_derived_size": 0,
+  "movable_parts": 1022,
+  "new_pipe_clashes": 0,
+  "new_pipe_length_m": 89.16,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 26,
+  "places_partly_repaired": 0,
+  "places_repaired": 26,
+  "places_with_design_fault": 0,
+  "repairs_withdrawn": 0,
+  "valves_moved": 0
+ }
+}

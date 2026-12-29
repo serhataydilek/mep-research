@@ -1,0 +1,239 @@
+{
+ "building": {
+  "credit": "Building model: HiTOS, services only, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+   "SGD_HiTOS_Eng-ELE.ifc": {
+    "ducts_of_unknown_direction": 126,
+    "links": {
+     "geometry": 57,
+     "ports": 161
+    },
+    "parts": 783,
+    "parts_ignored": 0,
+    "program": "DDS-CAD Version 6.40 5/2-2007 11:08",
+    "schema": "IFC2X3",
+    "segments": 348,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 118,
+     "NO_SHAPE": 43
+    },
+    "segments_read": 187,
+    "services": {
+     "electrical": 298,
+     "unknown": 50
+    },
+    "sha256": "2748d72f9085f140e329d5fffaea649a10ca67193e66911b8adeb6bdece6806f"
+   },
+   "SGD_HiTOS_Eng-HVAC.ifc": {
+    "ducts_of_unknown_direction": 57,
+    "links": {
+     "geometry": 4487,
+     "ports": 1989
+    },
+    "parts": 5146,
+    "parts_ignored": 0,
+    "program": "DDS-CAD Version 6.40 5/2-2007 11:08",
+    "schema": "IFC2X3",
+    "segments": 2577,
+    "segments_not_read": {},
+    "segments_read": 2577,
+    "services": {
+     "air": 1579,
+     "heating": 421,
+     "unknown": 577
+    },
+    "sha256": "eb6219af65fe726bfa62240a5b0cbac97d959cdf4f247b79cca1f23084cee344"
+   }
+  },
+  "name": "HiTOS (services only)"
+ },
+ "dataset": "HiTOS (services only)",
+ "drains": {
+  "summary": {
+   "bends_added": 0,
+   "branches": 0,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 0,
+   "clashes_before": 0,
+   "clashes_with_ducts": 0,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.0,
+   "length_m": 0,
+   "length_with_fall_after_m": 0,
+   "length_with_fall_before_m": 0,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 0,
+   "pieces_by_fall_after": {},
+   "pieces_by_fall_before": {},
+   "sidesteps": 0
+  }
+ },
+ "ducts": {
+  "summary": {
+   "bends_added": 60,
+   "clashes_after": 56,
+   "clashes_before": 80,
+   "hoses_adjusted": 0,
+   "largest_move_m": 0.5,
+   "offsets": 30,
+   "parts_moved": 152,
+   "runs": 186,
+   "uprights_adjusted": 12
+  }
+ },
+ "engineering": {
+  "summary": {
+   "by_repair": {},
+   "drain_units": {
+    "checked": 0,
+    "of": 0
+   },
+   "hangers": {
+    "in_ground_m": 0.0,
+    "in_walls": 0,
+    "length_m": 1845.3,
+    "missing_after_m": 1424.4,
+    "missing_before_m": 1433.5,
+    "on_floor_m": 0.0,
+    "planned": 0
+   },
+   "insulation": {
+    "checked_m": 0.0,
+    "short_after_m": 0.0,
+    "short_before_m": 0.0
+   },
+   "issues": {
+    "BLOCKED_ABOVE": 42,
+    "NOTHING_ABOVE": 326
+   },
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 421
+   }
+  }
+ },
+ "findings": [
+  {
+   "code": "SHAPES_MISSING",
+   "level": "warning",
+   "text": "The shapes of some parts of SGD_HiTOS_Eng-ELE.ifc cannot be built, so these parts are not checked: 1 IfcBuildingElementProxy."
+  },
+  {
+   "code": "NO_STRUCTURE",
+   "level": "warning",
+   "text": "No beams, columns, footings or piles were found, so clashes with the structure cannot be seen."
+  },
+  {
+   "code": "UNKNOWN_SERVICE",
+   "level": "info",
+   "text": "627 pipes or ducts have no known service. They are checked but never moved: no name (577), Inntaksrør (50)."
+  },
+  {
+   "code": "NOT_STRAIGHT",
+   "level": "info",
+   "text": "118 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "DIRECTION_UNKNOWN",
+   "level": "info",
+   "text": "183 rectangular ducts do not show in which direction they run."
+  },
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 60 places parts look joined, but the files do not say so. These parts stay in place."
+  },
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "4544 of 6694 links between parts are not stored in the files and were read from positions."
+  },
+  {
+   "code": "NO_COUNTRY",
+   "level": "info",
+   "text": "The settings name no country, so the values of United States are used for insulation, hangers and sizes. Set \"engineering\" to one of: germany, us."
+  }
+ ],
+ "numbers_only": true,
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "reasons": {
+  "drains": {},
+  "ducts": {
+   "The duct is joined to a duct and a filter and has no straight piece between, where it could change its height.": 2,
+   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 33,
+   "The duct runs upright here, so it would have to move sideways.": 4,
+   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 1,
+   "There is no free height within 0.6 m beside a duct and another pipe. A smaller duct or another route is needed.": 7,
+   "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 3,
+   "There is no free height within 0.6 m beside a valve or damper and another pipe. A smaller duct or another route is needed.": 6
+  },
+  "places": {
+   "It is not certain what the pipe is joined to, so it was not moved.": 1,
+   "The fitting is held by a part that stays.": 4,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 7
+  }
+ },
+ "schema_version": 2,
+ "summary": {
+  "bends": 6,
+  "bends_added": 6,
+  "bends_removed": 0,
+  "clashes_after": 16,
+  "clashes_before": 17,
+  "clashes_of_unknown_service": 41,
+  "clashes_out_of_scope": 1,
+  "clashes_out_of_scope_by_service": {
+   "unknown": 1
+  },
+  "clashes_solved_by_drains": 0,
+  "clashes_solved_by_ducts": 0,
+  "equipment_connections": 11,
+  "fittings": 6,
+  "fittings_with_derived_size": 0,
+  "movable_parts": 388,
+  "new_pipe_clashes": 0,
+  "new_pipe_length_m": 1.3,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 13,
+  "places_partly_repaired": 0,
+  "places_repaired": 1,
+  "places_with_design_fault": 7,
+  "repairs_withdrawn": 0,
+  "valves_moved": 0
+ }
+}

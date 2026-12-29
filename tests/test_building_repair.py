@@ -869,7 +869,8 @@ class PublishedResultTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.payloads = load_results()
+        cls.published = load_results()
+        cls.payloads = {name: payload for name, payload in cls.published.items() if not payload.get("numbers_only")}
 
     def test_all_test_buildings_are_published(self) -> None:
         self.assertLessEqual({"medical_dental", "digitalhub", "duplex"}, set(self.payloads))
@@ -882,10 +883,9 @@ class PublishedResultTests(unittest.TestCase):
         for name, payload in self.payloads.items():
             checks = payload["engineering"]
             with self.subTest(name):
-                if not payload.get("numbers_only"):
-                    self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
-                    self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
-                    self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
+                self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
+                self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
+                self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
                 # The repairs leave more room for insulation than the design, not less.
                 self.assertLessEqual(checks["summary"]["insulation"]["short_after_m"], checks["summary"]["insulation"]["short_before_m"])
 
@@ -898,10 +898,25 @@ class PublishedResultTests(unittest.TestCase):
         for word in ("position_m", "points_m", "part_id", "element_id", "removed_ids"):
             self.assertNotIn(word, text)
 
+    def test_buildings_with_numbers_only_keep_the_promises_that_numbers_show(self) -> None:
+        for name in sorted(self.published.keys() - self.payloads.keys()):
+            payload = self.published[name]
+            with self.subTest(name):
+                summary, ducts, drains, answer = payload["summary"], payload["ducts"]["summary"], payload["drains"]["summary"], payload["readback"]
+                self.assertEqual((summary["new_pipe_clashes"], summary["new_pipe_to_new_pipe_clashes"]), (0, 0))
+                for part in (summary, ducts, drains):
+                    self.assertLessEqual(part["clashes_after"], part["clashes_before"])
+                self.assertEqual(sum(payload["reasons"]["places"].values()), summary["places"] - summary["places_repaired"])
+                self.assertEqual(sum(payload["reasons"]["ducts"].values()), ducts["clashes_after"])
+                self.assertEqual((answer["ok"], answer["clashes"], answer["drain_clashes"]), (True, summary["clashes_after"], drains["clashes_after"]))
+                self.assertEqual(answer["duct_clashes"], ducts["clashes_after"] - drains["duct_clashes_solved"])
+                self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
+                self.assertNotIn("position_m", json.dumps(payload))
+
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")
-        self.assertIn(table(self.payloads), text)
-        for payload in self.payloads.values():
+        self.assertIn(table(self.published), text)
+        for payload in self.published.values():
             self.assertIn(payload["building"]["name"], text)
 
     def test_table_counts_come_from_the_results(self) -> None:

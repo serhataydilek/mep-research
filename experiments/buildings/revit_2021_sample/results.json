@@ -1,0 +1,252 @@
+{
+ "building": {
+  "credit": "Building model: Ifc4_Revit sample from github.com/youshengCode/IfcSampleFiles. No terms of use were found, so only numbers are published.",
+  "files": {
+   "Ifc4_Revit_ARC.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 411,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2021 (ENU)",
+    "schema": "IFC4",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "c4dd3612f126a0ca5a57f0e75d28f3e5da62751def85a452d849883c2892b518"
+   },
+   "Ifc4_Revit_MEP.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 2,
+     "ports": 4047
+    },
+    "parts": 6787,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2021 (ENU)",
+    "schema": "IFC4",
+    "segments": 1348,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 113
+    },
+    "segments_read": 1235,
+    "services": {
+     "air": 837,
+     "drain": 33,
+     "electrical": 20,
+     "heating": 389,
+     "pressure": 55,
+     "sprinkler": 14
+    },
+    "sha256": "829c08715d56256e04d04fa7be40ec68928e0397631c3b846efd72d003f96495"
+   },
+   "Ifc4_Revit_STR.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 4133,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2021 (ENU)",
+    "schema": "IFC4",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "8c16c7ecf76786568c5374e624575cbd3586ec646468dad6f9ea3c9a4e97239f"
+   }
+  },
+  "name": "Revit 2021 sample"
+ },
+ "dataset": "Revit 2021 sample",
+ "drains": {
+  "summary": {
+   "bends_added": 0,
+   "branches": 4,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 2,
+   "clashes_before": 2,
+   "clashes_with_ducts": 0,
+   "drops": 0,
+   "duct_clashes_solved": 0,
+   "largest_move_m": 0.02512,
+   "length_m": 16.7,
+   "length_with_fall_after_m": 16.7,
+   "length_with_fall_before_m": 9.26,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 46,
+   "pieces_by_fall_after": {
+    "ok": 17
+   },
+   "pieces_by_fall_before": {
+    "level": 10,
+    "ok": 7
+   },
+   "sidesteps": 0
+  }
+ },
+ "ducts": {
+  "summary": {
+   "bends_added": 48,
+   "clashes_after": 53,
+   "clashes_before": 122,
+   "hoses_adjusted": 0,
+   "largest_move_m": 0.45,
+   "offsets": 24,
+   "parts_moved": 39,
+   "runs": 106,
+   "uprights_adjusted": 6
+  }
+ },
+ "engineering": {
+  "summary": {
+   "by_repair": {
+    "NO_ROOM_FOR_INSULATION": 30
+   },
+   "drain_units": {
+    "checked": 0,
+    "of": 22
+   },
+   "hangers": {
+    "in_ground_m": 0.0,
+    "in_walls": 66,
+    "length_m": 2225.6,
+    "missing_after_m": 337.6,
+    "missing_before_m": 343.4,
+    "on_floor_m": 4.4,
+    "planned": 1085
+   },
+   "insulation": {
+    "checked_m": 860.6,
+    "short_after_m": 129.4,
+    "short_before_m": 134.4
+   },
+   "issues": {
+    "BLOCKED_ABOVE": 98,
+    "NOTHING_ABOVE": 12,
+    "NO_ROOM_FOR_INSULATION": 300
+   },
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 444
+   }
+  }
+ },
+ "findings": [
+  {
+   "code": "ONE_FILE",
+   "level": "warning",
+   "text": "All pipes and ducts are in one file. Pipes, fixtures and equipment of the same file are not compared with each other."
+  },
+  {
+   "code": "NOT_STRAIGHT",
+   "level": "info",
+   "text": "113 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 8 places parts look joined, but the files do not say so. These parts stay in place."
+  },
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "2 of 4049 links between parts are not stored in the files and were read from positions."
+  },
+  {
+   "code": "SIZES_GUESSED",
+   "level": "info",
+   "text": "22 of 112 new fittings have a guessed size, because the building has no fitting of that size."
+  },
+  {
+   "code": "NO_COUNTRY",
+   "level": "info",
+   "text": "The settings name no country, so the values of United States are used for insulation, hangers and sizes. Set \"engineering\" to one of: germany, us."
+  }
+ ],
+ "numbers_only": true,
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "reasons": {
+  "drains": {
+   "The drain runs upright here, and there is no room to go around.": 2
+  },
+  "ducts": {
+   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 2,
+   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 6,
+   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Right Return - Back Discharge” and has no straight piece between, where it could change its height.": 7,
+   "The duct is joined to “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 16,
+   "The duct runs upright here, so it would have to move sideways.": 1,
+   "There is a free height, but the ducts around it leave no room to get there.": 6,
+   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 7,
+   "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 2,
+   "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 4
+  },
+  "places": {
+   "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.": 1,
+   "No way round was found near the pipe within the limits of the search.": 2,
+   "The pipe ends at a part that stays, and there is no room to leave it beside another pipe.": 1,
+   "The pipe is fixed inside a beam, so no route can clear it. The design has to change.": 1,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 2
+  }
+ },
+ "schema_version": 2,
+ "summary": {
+  "bends": 91,
+  "bends_added": 73,
+  "bends_removed": 18,
+  "clashes_after": 46,
+  "clashes_before": 94,
+  "clashes_of_unknown_service": 0,
+  "clashes_out_of_scope": 0,
+  "clashes_out_of_scope_by_service": {},
+  "clashes_solved_by_drains": 0,
+  "clashes_solved_by_ducts": 1,
+  "equipment_connections": 0,
+  "fittings": 112,
+  "fittings_with_derived_size": 22,
+  "movable_parts": 914,
+  "new_pipe_clashes": 0,
+  "new_pipe_length_m": 106.76,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 27,
+  "places_partly_repaired": 0,
+  "places_repaired": 20,
+  "places_with_design_fault": 3,
+  "repairs_withdrawn": 0,
+  "valves_moved": 0
+ }
+}

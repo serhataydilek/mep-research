@@ -1,0 +1,33 @@
+{
+ "broken": [],
+ "changed": [],
+ "clashes": 0,
+ "dataset": "DCR (LOD 300)",
+ "drain_clashes": 0,
+ "duct_clashes": 33,
+ "expected_clashes": 0,
+ "expected_drain_clashes": 0,
+ "expected_duct_clashes": 33,
+ "files": {
+  "NVW_DCR-LOD300_Arch.ifc": "2b5cd912a7dc9b844c9a1ad594cc9703eabebe4d4f768d5ebe86a0e72e5f998b",
+  "NVW_DCR-LOD300_Eng-CON.ifc": "7e472badde2eda169b8d0ceaee178bf26f589d416bec799c3467b86ac75d7475",
+  "NVW_DCR-LOD300_Eng-HVAC.ifc": "145a359f808c53e6a7899a3d05e966982e1506e7c75ed5ce8b3d23accd08861e"
+ },
+ "moved_drains": 0,
+ "moved_ducts": 24,
+ "new_parts": 392,
+ "ok": true,
+ "open_ends": [],
+ "second_program": {
+  "differences": [],
+  "files": [
+   "NVW_DCR-LOD300_Arch.ifc",
+   "NVW_DCR-LOD300_Eng-CON.ifc",
+   "NVW_DCR-LOD300_Eng-HVAC.ifc"
+  ],
+  "parts_compared": 406,
+  "program": "web-ifc 0.0.81"
+ },
+ "warnings": [],
+ "wrong": []
+}
