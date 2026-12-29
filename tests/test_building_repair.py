@@ -22,7 +22,7 @@ from src.building_repair import (
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
-from src.compatibility_table import DOCUMENT, load_results, table
+from src.compatibility_table import DOCUMENT, load_results, numbers_only, table
 from src.drain_network import LEVEL
 from src.mesh_detours import FixedEnd, Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port, inside_mesh, surface_distance
@@ -882,11 +882,21 @@ class PublishedResultTests(unittest.TestCase):
         for name, payload in self.payloads.items():
             checks = payload["engineering"]
             with self.subTest(name):
-                self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
-                self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
-                self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
+                if not payload.get("numbers_only"):
+                    self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
+                    self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
+                    self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
                 # The repairs leave more room for insulation than the design, not less.
                 self.assertLessEqual(checks["summary"]["insulation"]["short_after_m"], checks["summary"]["insulation"]["short_before_m"])
+
+    def test_numbers_only_give_the_same_row_without_any_geometry(self) -> None:
+        payload = self.payloads["medical_dental"]
+        short = numbers_only(payload)
+        self.assertEqual(table({"house": {**short, "readback": payload["readback"]}}), table({"house": payload}))
+        self.assertEqual(sum(short["reasons"]["ducts"].values()), sum(bool(item["explanation"]) for item in payload["ducts"]["clashes"]))
+        text = json.dumps(short)
+        for word in ("position_m", "points_m", "part_id", "element_id", "removed_ids"):
+            self.assertNotIn(word, text)
 
     def test_table_matches_results(self) -> None:
         text = DOCUMENT.read_text(encoding="utf-8")
