@@ -33,9 +33,9 @@ ArchiCAD, MagiCAD or Trimble Nova, are needed before "most IFC files" can be cla
 | Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
 | Fittings and bends | real fitting sizes; clinic repairs add 249 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
 | Output | IFC files, read back and checked again; opened in web-ifc | the same, and opened once in the engineer's own program |
-| Ducts | clinic: 691 of 768 clashes solved, 12 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
-| Waste and storm | clinic: 98 of 184 clashes solved, the rest with a reason; 506 of 668 m with enough fall | same rules as pipes, with fall for drains |
-| Engineering | clearance only | insulation, supports, sizes and vent low points checked |
+| Ducts | clinic: 691 of 768 clashes solved, 13 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
+| Waste and storm | clinic: 99 of 184 clashes solved, the rest with a reason; 506 of 668 m with enough fall | same rules as pipes, with fall for drains |
+| Engineering | insulation, hangers, sizes and vent low points checked with values of the US or Germany; every finding and everything not checked is listed | insulation, supports, sizes and vent low points checked |
 
 "Perfect" does not mean approved for construction. A responsible engineer still has to approve the result.
 
@@ -62,17 +62,24 @@ A stage counts as done only when it works on **every** test building, not on one
 5. **Ducts.** Round first, then rectangular with width, height and turning direction.
    *Done when* every duct clash in every test building is solved, or listed with a reason, and no new clash is made.
    Detailed plan: [ducts](superpowers/plans/2026-12-28-ducts.md).
-   *Result:* in the clinic 679 of 768 duct clashes are solved: 668 of 728 with the structure and 11 of 40 with drains. Each of the 89 others
+   *Result:* in the clinic 678 of 768 duct clashes are solved: 667 of 728 with the structure and 11 of 40 with drains. Each of the 90 others
    has a reason. No new clash is made. Of the other four buildings only DigitalHub has a duct clash, a single one with a drain that needs a lower ceiling and stays. So the method is proven on one building only. Ducts move up or down, but never sideways.
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
    Detailed plan: [drains](superpowers/plans/2026-12-28-drains.md).
-   *Result:* in the clinic 98 of 184 drain clashes are solved, and 12 duct clashes and 2 pipe clashes with them. Each of the 86 others has a
+   *Result:* in the clinic 99 of 184 drain clashes are solved, and 13 duct clashes and 2 pipe clashes with them. Each of the 85 others has a
    reason: most often a footing or beam leaves no room for the fall, or a floor or roof drain sits in a beam. No new clash is made. 506 of 668 m
    have enough fall, against 2 m as drawn; in the Duplex 18 of 24 m, against none. 10 of 122 branches in the clinic and 11 of 18 in the Duplex
    have no known way out, and pieces whose flow is not known are listed as such. The least fall is a setting (1 % if nothing is given, the
    sizes of the IPC for the clinic). The clinic has 3 vent low points; 2 of them come from the pipe repair and need a change by hand.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.
+   Detailed plan: [engineering checks](superpowers/plans/2026-12-29-engineering-checks.md).
+   *Result:* room for insulation, hangers, sizes and vent low points are checked in every test building, as drawn and after the repair.
+   In the clinic 176 of 1148 m of insulated pipe have too little room, 240 m as drawn; in the Duplex 87 of 170 m, 118 m as drawn. For 1247 hangers
+   a place was found in the clinic, for 122 m of pipes and ducts none. Pipes were moved away from their neighbours only where that added no
+   bend and no new clash. The ducts and drains that are moved after them take other places then: 4 duct clashes stay that were solved before, and
+   4 other duct clashes and 1 drain clash are solved, so 180 stay in all instead of 181. Speed and drain load can be checked only where the files store them: 139 of 1732 water pipes and 101 of 670 drains
+   in the clinic, none in DigitalHub. The values come from secondary sources and have to be compared with the codes of the project.
 
 **Alongside, from stage 1:** add test buildings from other programs. For each one, record the licence,
 the checksum and the results in one compatibility table. Merge finished stages into `main`.

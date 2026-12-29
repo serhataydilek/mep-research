@@ -92,6 +92,44 @@
    "uprights_adjusted": 0
   }
  },
+ "engineering": {
+  "country": "United States",
+  "hangers": [],
+  "issues": [],
+  "not_checked": [],
+  "rules": "us",
+  "sources": [],
+  "summary": {
+   "by_repair": {},
+   "drain_units": {
+    "checked": 0,
+    "of": 0
+   },
+   "hangers": {
+    "in_ground_m": 0.0,
+    "in_walls": 0,
+    "length_m": 0.0,
+    "missing_after_m": 0.0,
+    "missing_before_m": 0.0,
+    "on_floor_m": 0.0,
+    "planned": 0
+   },
+   "insulation": {
+    "checked_m": 0.0,
+    "short_after_m": 0.0,
+    "short_before_m": 0.0
+   },
+   "issues": {},
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 0
+   }
+  }
+ },
  "findings": [
   {
    "code": "NO_STRUCTURE",
@@ -107,6 +145,11 @@
    "code": "NOT_STRAIGHT",
    "level": "info",
    "text": "24 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "NO_COUNTRY",
+   "level": "info",
+   "text": "The settings name no country, so the values of United States are used for insulation, hangers and sizes. Set \"engineering\" to one of: germany, us."
   }
  ],
  "places": [],

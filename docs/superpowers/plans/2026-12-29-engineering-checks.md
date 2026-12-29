@@ -32,7 +32,7 @@
 | Insulation, hot water | 25 mm, from 1 1/2 inch 38 mm (IECC, 105 to 140 °F) | inner diameter up to 22 mm: 20 mm; up to 35: 30; up to 100: the diameter; above: 100 (GEG Anlage 8) |
 | Insulation, heating | 38 mm, from 1 1/2 inch 51 mm (IECC, 141 to 200 °F) | as hot water |
 | Insulation, cooling | no value | 9 mm up to 22 mm, 19 mm above (GEG Anlage 8 No. 2) |
-| Hangers, pipes | IPC table 308.5: copper tube 1.83 m, from 1 1/2 inch 3.05 m; steel 3.66; plastic 1.22; cast iron 1.52 | copper, DIN 1988: 12 and 15 mm 1.25 m; 18: 1.50; 22: 2.00; 28: 2.25; 35: 2.75 |
+| Hangers, pipes | IPC table 308.5: copper tube 1.83 m, from 1 1/2 inch 3.05 m; steel 3.66; PVC and ABS 1.22; PEX up to 1 inch 0.81; CPVC up to 1 inch 0.91; cast iron 1.52 | copper, DIN 1988: 12 and 15 mm 1.25 m; 18: 1.50; 22: 2.00; 28: 2.25; 35: 2.75 |
 | Hangers, ducts | 3.05 m (Chicago Building Code; the IMC refers to SMACNA) | no value |
 | Drain sizes | IPC table 710.1(2): 1 1/2 inch 3 units, 2: 6, 2 1/2: 12, 3: 20, 4: 160, 6: 620; never smaller downstream (IPC 704.2) | never smaller downstream |
 | Water speed | cold 2.4 m/s, hot 1.5 m/s (Copper Development Association) | no value |

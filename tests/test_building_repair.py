@@ -876,9 +876,14 @@ class PublishedResultTests(unittest.TestCase):
 
     def test_every_duct_clash_is_solved_or_explained(self) -> None:
         clinic = self.payloads["medical_dental"]["ducts"]
-        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 89])
+        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 90])
+        # Moving drains solves more of them.  Pipes, ducts and drains together must not get worse.
+        whole = self.payloads["medical_dental"]
+        ducts = clinic["summary"]["clashes_after"] - whole["drains"]["summary"]["duct_clashes_solved"]
+        self.assertLessEqual(ducts, 77)
+        self.assertLessEqual(whole["summary"]["clashes_after"] + ducts + whole["drains"]["summary"]["clashes_after"], 180)
         structure = [item for item in clinic["clashes"] if not item["class"].startswith("IfcFlow")]
-        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 60))
+        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 61))
         for name, payload in self.payloads.items():
             with self.subTest(building=name):
                 ducts, policy = payload["ducts"], payload["ducts"]["policy"]

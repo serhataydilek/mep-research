@@ -93,6 +93,129 @@
    "uprights_adjusted": 0
   }
  },
+ "engineering": {
+  "country": "United States",
+  "hangers": [
+   [
+    "3$sHkgli1DBeWl7x6gZMiA",
+    3.745,
+    0.062,
+    0.3,
+    "0j9R5v8qX5CQhc746aDW5a",
+    0.0
+   ]
+  ],
+  "issues": [
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 5.05,
+    "limit": 3.048,
+    "part_id": "2F0xGVOuvCXOT$17z2BQaT",
+    "position_m": [
+     8.041,
+     2.5,
+     3.4
+    ],
+    "source": 0,
+    "text": "No floor, roof or beam is close enough above. There is no hanger for 5.0 m, and at most 3.0 m are allowed.",
+    "value": 5.05
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 3.0,
+    "limit": 1.524,
+    "part_id": "3oWjoPbcL9_AY41W9TORgb",
+    "position_m": [
+     0.85,
+     4.35,
+     3.45
+    ],
+    "source": 1,
+    "text": "No floor, roof or beam is close enough above. The first 3.0 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
+    "value": 3.0
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 1.762,
+    "limit": 1.524,
+    "part_id": "1GxU$gIvr8lR7nrjCcK2Yh",
+    "position_m": [
+     7.0,
+     3.793,
+     3.4
+    ],
+    "source": 1,
+    "text": "No floor, roof or beam is close enough above. The first 1.8 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
+    "value": 1.762
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 1.762,
+    "limit": 1.524,
+    "part_id": "2_rykFHEn2TQP0ljTp7x3p",
+    "position_m": [
+     10.0,
+     3.793,
+     3.4
+    ],
+    "source": 1,
+    "text": "No floor, roof or beam is close enough above. The first 1.8 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
+    "value": 1.762
+   }
+  ],
+  "not_checked": [
+   "7 m of pipes: the rules have no thickness of insulation for cooling.",
+   "5 of 5 water pipes: the rules have no speed of the water for them.",
+   "3 m of pipes and ducts lie in a floor or on it: no hangers are planned.",
+   "3 m of pipes and ducts are runs shorter than half the distance between hangers: what they are joined to has to hold them.",
+   "3 m of upright pipes and ducts: their fixings are not planned."
+  ],
+  "rules": "us",
+  "sources": [
+   "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead",
+   "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead; half of it at the end of a run: value chosen for this project, not from a standard"
+  ],
+  "summary": {
+   "by_repair": {},
+   "drain_units": {
+    "checked": 0,
+    "of": 0
+   },
+   "hangers": {
+    "in_ground_m": 0.0,
+    "in_walls": 1,
+    "length_m": 16.5,
+    "missing_after_m": 11.6,
+    "missing_before_m": 11.6,
+    "on_floor_m": 2.6,
+    "planned": 0
+   },
+   "insulation": {
+    "checked_m": 0.0,
+    "short_after_m": 0.0,
+    "short_before_m": 0.0
+   },
+   "issues": {
+    "NOTHING_ABOVE": 4
+   },
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 5
+   }
+  }
+ },
  "findings": [
   {
    "code": "NO_STRUCTURE",
