@@ -158,6 +158,16 @@ class RepairDuctsTests(unittest.TestCase):
         self.assertEqual((result["summary"]["clashes_after"], result["clashes"][0]["reason"]), (0, ""))
         self.assertTrue(result["offsets"])  # the duct dips only at the beam
 
+    def test_very_short_reducer_far_from_the_origin_counts(self) -> None:
+        """Some programs draw reducers of 1 mm.  A tolerance that grows with the distance from the origin loses them."""
+        ducts = Ducts().between_risers()
+        ducts.part("pipe", "IfcFlowSegment", (159, 0, 1), (161, 0.02, 1.02), "heating", "pipes.ifc")
+        reducer = {"kind": "reducer", "position_m": [160.0, 0.0, 1.0], "ends_m": [[159.9995, 0.0, 1.0], [160.0005, 0.0, 1.0]], "radius_m": 0.01, "body_radius_m": 0.011}
+        place = {"place_id": 0, "removed_ids": ["pipe"], "new_pipes": [], "kept_pipes": [], "fittings": [reducer], "moved_parts": []}
+        after = with_new_pipes(ducts.report, [place])
+        low, high = reach(after.elements["repaired place 0, piece 0"][2])
+        self.assertEqual((low[0], high[0]), (159.9995, 160.0005))
+
     def test_reasons(self) -> None:
         def base():
             return Ducts().between_risers()

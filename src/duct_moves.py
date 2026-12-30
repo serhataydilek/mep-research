@@ -233,8 +233,9 @@ def with_new_pipes(report: Report, places: Sequence[Mapping[str, Any]]) -> Repor
     for place in places:
         file = file_of[place["removed_ids"][0]] if place["removed_ids"] else ""
         shapes = [("IfcFlowSegment", tube_mesh(line["points_m"], line["radius_m"])) for line in (*place["new_pipes"], *place["kept_pipes"])]
-        shapes += [("IfcFlowFitting", np.concatenate([tube_mesh([item["position_m"], end], item["body_radius_m"]) for end in item["ends_m"] if not np.allclose(end, item["position_m"])]))
-                   for item in place["fittings"]]
+        for item in place["fittings"]:  # a reducer can be 1 mm long
+            legs = [tube_mesh([item["position_m"], end], item["body_radius_m"]) for end in item["ends_m"] if end != item["position_m"]]
+            shapes += [("IfcFlowFitting", np.concatenate(legs))] if legs else []
         for number, (kind, mesh) in enumerate(shapes):
             name = f"repaired place {place['place_id']}, piece {number}"
             elements[name], services[name], file_of[name] = (kind, "new pipe", mesh), (kind, "pressure", ""), file
