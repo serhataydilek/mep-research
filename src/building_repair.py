@@ -955,9 +955,12 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
     joined_to = _neighbours(links)
     own = [_joined_parts(item.removed_ids, joined_to, found) for item in repairs]
     # A pipe that ran inside the ground and still does, without cutting its surface, does not clash with it.
-    in_ground = {(piece, name) for name in found.network.ground & set(others) for piece in new
-                 if (old := [report.straights[part] for part in repairs[_repair_number(piece)].removed_ids if part in report.straights])
-                 and inside_mesh(np.array([point for item in old for point in (item.start, item.end)]), others[name]).all() and not len(mesh_contacts(new[piece], others[name]))}
+    boxes = {name: (mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))) for name in sorted(found.network.ground & set(others)) if len(mesh := others[name])}
+    ran_in: dict[int, list[str]] = {}
+    for n, item in enumerate(repairs):
+        old = np.array([point for part in item.removed_ids if (line := report.straights.get(part)) for point in (line.start, line.end)]).reshape(-1, 3)
+        ran_in[n] = [name for name, (low, high) in boxes.items() if len(old) and (old >= low).all() and (old <= high).all() and inside_mesh(old, others[name]).all()]
+    in_ground = {(piece, name) for piece in new for name in ran_in[_repair_number(piece)] if not len(mesh_contacts(new[piece], others[name]))}
     lines = {f"{n}/new/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.new_pipes)}
 
     def allowed(piece: str, name: str) -> bool:
@@ -985,7 +988,9 @@ def _measure(repairs: Sequence[Repair], report: Report, found: Clashes, elements
                     if _off_line(middle, *ends) > 0.001 and len(cut := mesh_contacts(part.triangles, tube_mesh(ends, radius))):
                         new_clashes[f"{n}/new/{part.part_id}", f"{n}/own/{k}"] = cut[0].tolist()
     ids = sorted(new)
-    crossing = [(a, b) for n, a in enumerate(ids) for b in ids[n + 1:] if a.split("/")[0] != b.split("/")[0] and len(mesh_contacts(new[a], new[b]))]
+    low, high = (np.array([getattr(new[name], side)(axis=(0, 1)) for name in ids]).reshape(-1, 3) for side in ("min", "max"))
+    crossing = [(a, ids[k]) for n, a in enumerate(ids) for k in np.flatnonzero(((low[n + 1:] <= high[n]) & (high[n + 1:] >= low[n])).all(axis=1)) + n + 1
+                if a.split("/")[0] != ids[k].split("/")[0] and len(mesh_contacts(new[a], new[ids[k]]))]
     wrong: dict[int, set[str]] = {_repair_number(piece): set() for piece, _ in new_clashes}
     for piece, name in new_clashes:
         wrong[_repair_number(piece)].add(name)
