@@ -23,7 +23,7 @@ from src.building_repair import (
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
-from src.compatibility_table import DOCUMENT, load_results, numbers_only, table
+from src.compatibility_table import DOCUMENT, load_results, numbers_only, table, without_ids
 from src.drain_network import LEVEL
 from src.mesh_detours import FixedEnd, Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port, inside_mesh, surface_distance
@@ -908,6 +908,14 @@ class PublishedResultTests(unittest.TestCase):
         text = json.dumps(short)
         for word in ("position_m", "points_m", "part_id", "element_id", "removed_ids"):
             self.assertNotIn(word, text)
+
+    def test_warnings_are_published_as_counts_without_ids(self) -> None:
+        text = "IfcCovering {} belonged to the removed part {} and is left where it was."
+        answer = {"ok": True, "warnings": [text.format("3uuSjyhYn84OgqGZfvyS7$", "103jakeo18YgDLWbI_0rA$"), text.format("3vz7CTvPTB7RC27CywJMNa", "3$w9XnjpX5gv5Yy7IHuczI"), "One file was skipped."]}
+        self.assertEqual(without_ids(answer), {"ok": True, "warnings": ["2 x IfcCovering … belonged to the removed part … and is left where it was.", "1 x One file was skipped."]})
+        for name, payload in self.published.items():
+            if payload.get("numbers_only"):
+                self.assertNotRegex(json.dumps({key: value for key, value in payload.items() if key != "building"}), r"(?<![\w$])[0-3][\w$]{21}(?![\w$])", name)
 
     def test_buildings_with_numbers_only_keep_the_promises_that_numbers_show(self) -> None:
         for name in sorted(self.published.keys() - self.payloads.keys()):

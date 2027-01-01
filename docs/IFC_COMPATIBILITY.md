@@ -13,6 +13,7 @@ on. All numbers come from `experiments/buildings/*/results.json`, and the last c
 | Duplex Apartment | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2011 | IFC2X3 | 650 of 658 (99 %) | 485 stored, 868 from positions | 28 | 19 | 11 | 4 of 7 | 0 | 0 | 0 | 0 | 18 of 24 m, before 0 m | insulation too tight on 87 of 170 m, before 118 m; 8 hangers planned, no place on 3 m | 9 | 132 new parts, 11 clashes, 69 drains changed or added, 0 drain clashes, also opened in web-ifc 0.0.81 |
 | HiTOS (services only) | DDS-CAD Version 6.40 5/2-2007 11:08 | IFC2X3 | 2764 of 2925 (94 %) | 2150 stored, 4544 from positions | 627 | 17 | 16 | 1 of 13 | 80 | 56 | 0 | 0 | no drains | 0 hangers planned, no place on 1424 m | 42 | 15 new parts, 16 clashes, 224 ducts changed or added, 56 duct clashes, also opened in web-ifc 0.0.81 |
 | Infra-Plumbing scene | IFC manager for sketchup 5.6.0 | IFC4 | 0 of 24 (0 %) | 0 stored, 0 from positions | 0 | 0 | 0 | 0 of 0 | 0 | 0 | 0 | 0 | no drains | 0 hangers planned, no place on 0 m | 0 | 0 new parts, 0 clashes, also opened in web-ifc 0.0.81 |
+| LTU A-House | Autodesk Revit 2014 (ENU), MagiCAD HPV 2013.4 | IFC2X3 | 33129 of 33152 (100 %) | 0 stored, 63720 from positions | 624 | 842 | 367 | 216 of 357 | 261 | 206 | 256 | 214 | 1401 of 1661 m, before 1210 m | insulation too tight on 5852 of 9283 m, before 5990 m; 12903 hangers planned, no place on 3927 m | 69 | 3952 new parts, 367 clashes, 209 ducts changed or added, 200 duct clashes, 1095 drains changed or added, 214 drain clashes, also opened in web-ifc 0.0.81 |
 | Medical-Dental Clinic | Autodesk Revit 2013, Autodesk Revit Architecture 2011, Autodesk Revit MEP 2013 | IFC2X3 | 4223 of 4441 (95 %) | 10221 stored, 14 from positions | 39 | 287 | 18 | 104 of 111 | 768 | 90 | 184 | 85 | 506 of 668 m, before 2 m | insulation too tight on 176 of 1148 m, before 240 m; 1247 hangers planned, no place on 122 m | 4 | 1256 new parts, 18 clashes, 2239 ducts changed or added, 77 duct clashes, 1340 drains changed or added, 85 drain clashes, also opened in web-ifc 0.0.81 |
 | Revit 2021 sample | Autodesk Revit 2021 (ENU) | IFC4 | 1235 of 1348 (92 %) | 4047 stored, 2 from positions | 0 | 94 | 46 | 20 of 27 | 122 | 53 | 2 | 2 | 17 of 17 m, before 9 m | insulation too tight on 129 of 861 m, before 134 m; 1085 hangers planned, no place on 338 m | 0 | 300 new parts, 46 clashes, 93 ducts changed or added, 53 duct clashes, 46 drains changed or added, 2 drain clashes, also opened in web-ifc 0.0.81 |
 <!-- end of table -->
@@ -75,12 +76,13 @@ and is still treated as an obstacle.
 
 ## Known limits
 
-- **Few programs tested.** Four large models come from Revit and two from DDS-CAD, which are 2007 and 2010 exports. The BimCraft and
-  SketchUp models are small examples and prove little about real projects. A building from MagiCAD (LTU A-House) is read
-  and checked, but its repair is not finished. No building with real pipes from ArchiCAD or Trimble Nova was found.
+- **Few programs tested.** Four large models come from Revit, two from DDS-CAD, which are 2007 and 2010 exports, and one from
+  MagiCAD (2013). The BimCraft and SketchUp models are small examples and prove little about real projects. No building with
+  real pipes from ArchiCAD or Trimble Nova was found.
 - **HiTOS is hardly repaired** (1 of 13 places). In 7 places a pipe ends inside a duct, 577 pipes have no information about their
   service and are never moved, and the structure is missing.
-- **Large, crowded buildings take hours.** LTU A-House has 842 pipe clashes at 284 places.
+- **Large, crowded buildings take hours.** LTU A-House has almost 40,000 movable parts and 842 pipe clashes. Its repair took
+  eight hours with two processes, and 141 of its 357 places stay open. The reasons are counted in its `results.json`.
 - **Pipes with a socket** (Infra-Plumbing) are reported as not straight, because their width changes.
 - **Flexible ducts** and bent conduits are not understood as straight pieces. A flexible duct can still follow its ends.
 - **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
@@ -91,8 +93,9 @@ and is still treated as an obstacle.
   edge of the model may leave the building lower than before; the results list these ends.
 - **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
   have no fittings at all.
-- **Drain clashes come almost only from one building**, the clinic. Its drains are drawn level, so most of them had no fall to keep.
-- **Duct clashes** are solved less often in the other buildings (DCR 5 of 38, HiTOS 24 of 80, Revit 2021 sample 69 of 122) than in the
+- **Drain clashes come almost only from two buildings**, the clinic (99 of 184 solved) and LTU A-House (42 of 256). The drains of the
+  clinic are drawn level, so most of them had no fall to keep. In LTU A-House water would mostly have to climb, or the drain runs upright.
+- **Duct clashes** are solved less often in the other buildings (DCR 5 of 38, HiTOS 24 of 80, LTU A-House 61 of 261, Revit 2021 sample 69 of 122) than in the
   clinic. In DCR most of them have no free height between a beam and the ceiling.
 - **Clashes inside one file** are only checked between pipes and ducts or structure. Two pipes, or a pipe
   and a fixture, are not compared. If all pipes are in one file, the program warns about this.
@@ -153,7 +156,7 @@ files are not changed. Files without repairs are copied.
 ## Buildings without terms of use
 
 No terms of use were found for these models. They are not part of this repository, and only numbers are published: their
-`results.json` has no places, ids or coordinates. Checksums are in `config/buildings/`.
+`results.json` and `readback.json` have no places, ids or coordinates. Checksums are in `config/buildings/`.
 
 - **DCR, HiTOS and LTU A-House:** from the DURAARK data set at TIB Hannover, <https://tib.eu/data/duraark/BuildingData/>
   (`01_IFC/NVW_DCR-LOD_ifc.zip`, `01_IFC/SGD_HiTOS_ifc.zip`, `03_IFC_E57/LTU_A-House_2014-09-25_ifc.zip`)

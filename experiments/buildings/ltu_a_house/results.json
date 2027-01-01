@@ -1,0 +1,367 @@
+{
+ "building": {
+  "credit": "Building model: LTU A-House, from the DURAARK data set (TIB Hannover). No terms of use were found, so only numbers are published.",
+  "files": {
+   "LTU_A-House_Air.ifc": {
+    "ducts_of_unknown_direction": 792,
+    "links": {
+     "geometry": 12906
+    },
+    "parts": 16570,
+    "parts_ignored": 0,
+    "program": "MagiCAD HPV 2013.4",
+    "schema": "IFC2X3",
+    "segments": 7354,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 4
+    },
+    "segments_read": 7350,
+    "services": {
+     "air": 7256,
+     "heating": 98
+    },
+    "sha256": "bfc99fc94996261567b6283fa20e31bd7a0dced9e102ac918fa8343e679edeae"
+   },
+   "LTU_A-House_Cooling.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 15996
+    },
+    "parts": 20979,
+    "parts_ignored": 6,
+    "program": "MagiCAD HPV 2013.4",
+    "schema": "IFC2X3",
+    "segments": 8342,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 4
+    },
+    "segments_read": 8338,
+    "services": {
+     "heating": 8248,
+     "unknown": 94
+    },
+    "sha256": "fb7f48affa392a1fddbf03871013d4d371cf17e885f8fd1639e196616a7c53e8"
+   },
+   "LTU_A-House_Heating.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 20334
+    },
+    "parts": 22503,
+    "parts_ignored": 0,
+    "program": "MagiCAD HPV 2013.4",
+    "schema": "IFC2X3",
+    "segments": 10009,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 11
+    },
+    "segments_read": 9998,
+    "services": {
+     "heating": 10009
+    },
+    "sha256": "2e29cd13a0304e43f0d3b15326c9dbef845fa2f4e8805a8b2de5c049d4bf1ee6"
+   },
+   "LTU_A-House_K-modell.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {},
+    "parts": 6083,
+    "parts_ignored": 0,
+    "program": "Autodesk Revit 2014 (ENU)",
+    "schema": "IFC2X3",
+    "segments": 0,
+    "segments_not_read": {},
+    "segments_read": 0,
+    "services": {},
+    "sha256": "cb6f4250571e7a55771f6f5e901c2d46d8d8145bc5f16c1ca6617814dac40326"
+   },
+   "LTU_A-House_Sanitation.ifc": {
+    "ducts_of_unknown_direction": 0,
+    "links": {
+     "geometry": 14484
+    },
+    "parts": 18266,
+    "parts_ignored": 0,
+    "program": "MagiCAD HPV 2013.4",
+    "schema": "IFC2X3",
+    "segments": 7447,
+    "segments_not_read": {
+     "NOT_STRAIGHT": 4
+    },
+    "segments_read": 7443,
+    "services": {
+     "drain": 2742,
+     "pressure": 4175,
+     "unknown": 530
+    },
+    "sha256": "bb659515201c946ab89ad2d5d8bb0488f8a9569baf073631b5a47b896d19f0e6"
+   }
+  },
+  "name": "LTU A-House"
+ },
+ "dataset": "LTU A-House",
+ "drains": {
+  "summary": {
+   "bends_added": 40,
+   "branches": 180,
+   "branches_with_unknown_outlet": 0,
+   "clashes_after": 214,
+   "clashes_before": 256,
+   "clashes_with_ducts": 17,
+   "drops": 14,
+   "duct_clashes_solved": 6,
+   "largest_move_m": 0.78548,
+   "length_m": 1661.19,
+   "length_with_fall_after_m": 1401.16,
+   "length_with_fall_before_m": 1210.24,
+   "low_points_after": 0,
+   "low_points_before": 0,
+   "parts_moved": 1055,
+   "pieces_by_fall_after": {
+    "against the flow": 16,
+    "level": 1,
+    "ok": 1519,
+    "too flat": 102
+   },
+   "pieces_by_fall_before": {
+    "against the flow": 26,
+    "level": 16,
+    "ok": 1409,
+    "too flat": 187
+   },
+   "sidesteps": 3
+  }
+ },
+ "ducts": {
+  "summary": {
+   "bends_added": 64,
+   "clashes_after": 206,
+   "clashes_before": 261,
+   "hoses_adjusted": 0,
+   "largest_move_m": 0.35,
+   "offsets": 32,
+   "parts_moved": 128,
+   "runs": 2820,
+   "uprights_adjusted": 17
+  }
+ },
+ "engineering": {
+  "summary": {
+   "by_repair": {
+    "BLOCKED_ABOVE": 22,
+    "NOTHING_ABOVE": 25,
+    "NO_ROOM_FOR_INSULATION": 80
+   },
+   "drain_units": {
+    "checked": 0,
+    "of": 1901
+   },
+   "hangers": {
+    "in_ground_m": 1156.6,
+    "in_walls": 144,
+    "length_m": 20021.5,
+    "missing_after_m": 3926.6,
+    "missing_before_m": 3898.4,
+    "on_floor_m": 3655.7,
+    "planned": 12903
+   },
+   "insulation": {
+    "checked_m": 9283.2,
+    "short_after_m": 5851.5,
+    "short_before_m": 5989.7
+   },
+   "issues": {
+    "BLOCKED_ABOVE": 551,
+    "NOTHING_ABOVE": 964,
+    "NO_ROOM_FOR_INSULATION": 10401,
+    "SMALLER_DOWNSTREAM": 4
+   },
+   "low_points": {
+    "after": 0,
+    "before": 0
+   },
+   "speed": {
+    "checked": 0,
+    "of": 22508
+   }
+  }
+ },
+ "findings": [
+  {
+   "code": "DUPLICATE_PARTS",
+   "level": "warning",
+   "text": "6 parts of LTU_A-House_Cooling.ifc stand at the same place as parts of LTU_A-House_Air.ifc. The copies in LTU_A-House_Cooling.ifc are ignored."
+  },
+  {
+   "code": "UNKNOWN_SERVICE",
+   "level": "info",
+   "text": "624 pipes or ducts have no known service. They are checked but never moved: no name (624)."
+  },
+  {
+   "code": "NOT_STRAIGHT",
+   "level": "info",
+   "text": "23 pipes or ducts are bent, flexible or not understood. They stay in place."
+  },
+  {
+   "code": "DIRECTION_UNKNOWN",
+   "level": "info",
+   "text": "792 rectangular ducts do not show in which direction they run."
+  },
+  {
+   "code": "UNCERTAIN_JOINTS",
+   "level": "info",
+   "text": "At 134 places parts look joined, but the files do not say so. These parts stay in place."
+  },
+  {
+   "code": "LINKS_FROM_GEOMETRY",
+   "level": "info",
+   "text": "63633 of 63633 links between parts are not stored in the files and were read from positions."
+  },
+  {
+   "code": "SIZES_GUESSED",
+   "level": "info",
+   "text": "59 of 1609 new fittings have a guessed size, because the building has no fitting of that size."
+  },
+  {
+   "code": "NO_COUNTRY",
+   "level": "info",
+   "text": "The settings name no country, so the values of United States are used for insulation, hangers and sizes. Set \"engineering\" to one of: germany, us."
+  }
+ ],
+ "numbers_only": true,
+ "policy": {
+  "clash_files": null,
+  "clearances_tried_m": [
+   0.025,
+   0.01
+  ],
+  "inside_allowed": [],
+  "maximum_penetration_m": 0.6,
+  "movable_kinds": [
+   "pressure",
+   "heating",
+   "vent"
+  ],
+  "penetrable_classes": [
+   "IfcWall",
+   "IfcSlab",
+   "IfcCovering"
+  ],
+  "structure_classes": [
+   "IfcBeam",
+   "IfcColumn",
+   "IfcFooting",
+   "IfcPile"
+  ],
+  "windows_m": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "reasons": {
+  "drains": {
+   "The drain is joined to parts that stay, and has no pipe between that could get steeper.": 6,
+   "The drain runs upright here, and there is no room to go around.": 54,
+   "The drain would only be clear below the ceiling, so it needs a lower ceiling or another route.": 2,
+   "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design.": 1,
+   "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.": 135,
+   "There is no free height within 0.6 m beside a beam and a duct. A smaller drain or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller drain or another route is needed.": 2,
+   "There is no free height within 0.6 m beside a ceiling or cladding and a column. A smaller drain or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a ceiling or cladding and another pipe. A smaller drain or another route is needed.": 2,
+   "There is no free height within 0.6 m beside a column and a floor slab. A smaller drain or another route is needed.": 4,
+   "There is no free height within 0.6 m beside a column and another pipe. A smaller drain or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a column. A smaller drain or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a duct and a floor slab. A smaller drain or another route is needed.": 2,
+   "There is no free height within 0.6 m beside a duct. A smaller drain or another route is needed.": 2
+  },
+  "ducts": {
+   "The duct is joined to a duct and a filter and has no straight piece between, where it could change its height.": 1,
+   "The duct is joined to a duct and a fixture or air grille and has no straight piece between, where it could change its height.": 7,
+   "The duct is joined to a duct and a valve or damper and has no straight piece between, where it could change its height.": 5,
+   "The duct is joined to a duct and has no straight piece between, where it could change its height.": 41,
+   "The duct is joined to a filter and a fixture or air grille and has no straight piece between, where it could change its height.": 6,
+   "The duct is joined to a filter and has no straight piece between, where it could change its height.": 26,
+   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 14,
+   "The duct is joined to a part that stays and has no straight piece between, where it could change its height.": 2,
+   "The duct is joined to a valve or damper and has no straight piece between, where it could change its height.": 1,
+   "The duct runs upright here, so it would have to move sideways.": 8,
+   "The duct would only be clear below the ceiling, so it needs a lower ceiling or a smaller duct.": 1,
+   "There is a free height, but the ducts around it leave no room to get there.": 3,
+   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 7,
+   "There is no free height within 0.6 m beside a beam and a ceiling or cladding. A smaller duct or another route is needed.": 6,
+   "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 3,
+   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.": 44,
+   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 17,
+   "There is no free height within 0.6 m beside a ceiling or cladding and a column. A smaller duct or another route is needed.": 4,
+   "There is no free height within 0.6 m beside a ceiling or cladding. A smaller duct or another route is needed.": 5,
+   "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 3,
+   "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 1,
+   "There is no free height within 0.6 m beside a floor slab and another pipe. A smaller duct or another route is needed.": 1
+  },
+  "places": {
+   "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.": 4,
+   "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand. 1 of these clashes went away because the drain was moved.": 1,
+   "It is not certain what the pipe is joined to, so it was not moved.": 6,
+   "No way round was found near the pipe that stays clear of a ceiling or cladding and another pipe.": 1,
+   "No way round was found near the pipe that stays clear of a ceiling or cladding.": 5,
+   "No way round was found near the pipe that stays clear of a ceiling or cladding. 2 of these clashes went away because another pipe was moved.": 1,
+   "No way round was found near the pipe that stays clear of a fixture or air grille.": 4,
+   "No way round was found near the pipe that stays clear of another pipe.": 2,
+   "No way round was found near the pipe within the limits of the search.": 68,
+   "No way round was found near the pipe within the limits of the search. 1 of these clashes went away because another pipe was moved.": 2,
+   "No way round was found near the pipe within the limits of the search. 2 of these clashes went away because another pipe was moved.": 2,
+   "Real elbows and tees do not fit into the free space.": 1,
+   "The fitting is held by a part that stays.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a beam.": 2,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a ceiling or cladding and another pipe.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a ceiling or cladding.": 7,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a ceiling or cladding. 1 of these clashes went away because another pipe was moved.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a duct and a valve or damper.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a duct.": 9,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a fixture or air grille and a valve or damper.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab and a valve or damper.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab. 1 of these clashes went away because another pipe was moved.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a valve or damper and another pipe.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a valve or damper.": 2,
+   "The pipe ends at a part that stays, and there is no room to leave it beside another pipe.": 3,
+   "The pipe ends at a part that stays, and there is no room to leave it beside another pipe. 1 of these clashes went away because the drain was moved.": 1,
+   "The pipe is fixed inside a beam, so no route can clear it. The design has to change.": 2,
+   "The pipe is fixed inside a fixture or air grille, so no route can clear it. The design has to change.": 3,
+   "The pipe is fixed inside a valve or damper, so no route can clear it. The design has to change.": 1,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 4,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change. 3 of these clashes went away because the duct was moved.": 1
+  }
+ },
+ "schema_version": 2,
+ "summary": {
+  "bends": 1345,
+  "bends_added": 627,
+  "bends_removed": 718,
+  "clashes_after": 367,
+  "clashes_before": 842,
+  "clashes_of_unknown_service": 37,
+  "clashes_out_of_scope": 32,
+  "clashes_out_of_scope_by_service": {
+   "heating": 23,
+   "pressure": 2,
+   "unknown": 7
+  },
+  "clashes_solved_by_drains": 2,
+  "clashes_solved_by_ducts": 3,
+  "equipment_connections": 334,
+  "fittings": 1609,
+  "fittings_with_derived_size": 59,
+  "movable_parts": 39835,
+  "new_pipe_clashes": 0,
+  "new_pipe_length_m": 1069.73,
+  "new_pipe_to_new_pipe_clashes": 0,
+  "places": 357,
+  "places_partly_repaired": 0,
+  "places_repaired": 216,
+  "places_with_design_fault": 11,
+  "repairs_withdrawn": 0,
+  "valves_moved": 0
+ }
+}

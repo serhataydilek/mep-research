@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -40,6 +41,11 @@ def numbers_only(payload: Mapping[str, Any]) -> dict[str, Any]:
         if payload.get(kind):
             kept[kind] = {"summary": payload[kind]["summary"]}
     return {"numbers_only": True, **kept}
+
+
+def without_ids(answer: Mapping[str, Any]) -> dict[str, Any]:
+    """The check of the written files, with its warnings counted instead of listed part by part."""
+    return {**answer, "warnings": [f"{count} x {text}" for text, count in Counter(re.sub(r"(?<![\w$])[0-3][\w$]{21}(?![\w$])", "…", line) for line in answer["warnings"]).most_common()]}
 
 
 def _written(answer: Mapping[str, Any] | None) -> str:
@@ -95,7 +101,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         write = lambda name, data: (folder / name).write_text(json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
         write("results.json", numbers_only(payload))
         if (check := path.with_name("ifc_readback.json")).exists():
-            write("readback.json", json.loads(check.read_text(encoding="utf-8")))
+            write("readback.json", without_ids(json.loads(check.read_text(encoding="utf-8"))))
     before, rest = DOCUMENT.read_text(encoding="utf-8").split(START)
     DOCUMENT.write_text(before + START + table(load_results()) + END + rest.split(END)[1], encoding="utf-8")
     print(DOCUMENT)
