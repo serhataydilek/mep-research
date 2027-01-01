@@ -24,10 +24,11 @@ from .duct_joints import loose_contacts
 from .drain_moves import moved_line
 from .drain_network import fall_of
 from .drain_repair import DRAINS, changed_drains
-from .duct_moves import changed_ducts
+from .duct_repair import changed_ducts
 from .mesh_detours import mesh_contacts, mesh_gap
 from .mesh_routing import surface_distance
 from .pipe_fittings import without_kinks
+from .slides import changed_ids, slides_from
 
 MOVED_M = 0.001
 JOINED_M = 0.02  # joined parts are at most this far apart
@@ -278,7 +279,7 @@ def _compare_moved(original: Report, results: Mapping[str, Any], written: Report
     """Changed ducts and drains, new pieces with the part they come from, what differs from the results, and joints that are lost."""
     ducts, drains = results.get("ducts"), results.get("drains")
     expected = {**(changed_ducts(original, ducts) if ducts else {}), **(changed_drains(original, drains) if drains else {})}
-    stated = {item["part_id"] for item in (*(ducts["moved"] + ducts["adjusted"] if ducts else ()), *(drains["moved"] if drains else ()))}
+    stated = (changed_ids(drains) if drains else set()) | (changed_ids(ducts) if ducts else set())
     if not expected and not stated:
         return set(), {}, [], set()
     wrong = [f"{name} should have moved, but the results do not say so." if name in expected else f"{name} is reported as moved without a new place." for name in sorted(stated ^ expected.keys())]
@@ -412,7 +413,7 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     service = lambda name: written.services.get(name, ("", ""))[1]
     air = whole(pair for pair, (kind, _) in outside.items() if kind == "air") if ducts else 0
     wet = whole(pair for pair, (kind, _) in outside.items() if kind in DRAINS or kind == "air" and service(pair[1]) in DRAINS) if drains else 0
-    drained = {item["part_id"] for item in (results.get("drains") or {}).get("moved", ())}  # some of them have no service of their own
+    drained = changed_ids(results["drains"]) if results.get("drains") else set()  # some of them have no service of their own
     counts = Counter(pieces_of.get(name, name) in drained for name in (*moved_parts, *pieces_of))
     return Readback(whole(found.clashes), results["summary"]["clashes_after"], len(new - moved), tuple(sorted(broken | lost)), tuple(sorted(opened)), tuple(sorted(changed)), tuple(wrong + wrong_moved),
                     air, ducts.get("clashes_after", 0) - drains.get("duct_clashes_solved", 0), counts[False], wet, drains.get("clashes_after", 0), counts[True])

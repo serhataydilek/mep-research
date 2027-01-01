@@ -4,7 +4,8 @@ import unittest
 import numpy as np
 
 from src.building_repair import surface_clashes
-from src.duct_moves import follow, move_ducts, moves_from, new_clashes, offset_mesh, repair_ducts, with_new_pipes
+from src.duct_moves import follow, move_ducts, moves_from, new_clashes, offset_mesh, with_new_pipes
+from src.duct_repair import repair_ducts
 from src.building_viewer import page_ducts
 from src.duct_runs import Moves, Offset, Stretch, offset_size, read_runs
 from src.ifc_network import Straight
@@ -119,7 +120,7 @@ class MoveDuctsTests(unittest.TestCase):
 
     def test_clash_that_stays_is_reported(self) -> None:
         ducts = Ducts().between_risers()
-        ducts.part("column", "IfcColumn", (3, -0.1, 0), (3.2, 0.1, 9))
+        ducts.part("column", "IfcColumn", (3, -0.9, 0), (3.2, 0.9, 9))
         result = move_ducts(ducts.report, {("level", "column")}, jobs=1)
         self.assertEqual((set(result.left), result.meshes), ({("level", "column")}, {}))
 
@@ -173,7 +174,7 @@ class RepairDuctsTests(unittest.TestCase):
             return Ducts().between_risers()
 
         ducts = base()
-        ducts.part("column", "IfcColumn", (3, -0.1, 0), (3.2, 0.1, 9))
+        ducts.part("column", "IfcColumn", (3, -0.9, 0), (3.2, 0.9, 9))
         self.assertEqual(self.reasons(ducts), {("level", "NO_FREE_HEIGHT")})
         ducts = base()
         ducts.part("beam", "IfcBeam", (3, -1, 3.0), (3.2, 1, 9))
@@ -262,8 +263,9 @@ class NothingIsTornOffTests(unittest.TestCase):
         ducts.duct("one", (0, 0, 3), (3, 0, 3))
         ducts.duct("two", (3, 0, 3), (6, 0, 3), file="more.ifc")
         self.beam(ducts, 1)
-        _, meshes = self.result(ducts)
-        self.assertEqual((self.height_at(meshes, "one", 2.99), self.height_at(meshes, "two", 3.01)), (0.0, 0.0))
+        answer, meshes = self.result(ducts)
+        self.assertEqual(answer["summary"]["clashes_after"], 0)
+        self.assertEqual(self.height_at(meshes, "one", 2.99), self.height_at(meshes, "two", 3.01))
 
     def test_grille_without_a_connection(self) -> None:
         for top, file in ((2.85, "ducts.ifc"), (2.85, "grilles.ifc"), (2.87, "grilles.ifc")):
@@ -361,7 +363,7 @@ class DuctPageTests(unittest.TestCase):
     def test_page_shows_moved_ducts_at_both_places(self) -> None:
         ducts = Ducts().between_risers()
         ducts.part("beam", "IfcBeam", (3, -1, 3.1), (3.2, 1, 9))
-        ducts.part("column", "IfcColumn", (9, 9, 0), (9.2, 9.2, 9))
+        ducts.part("column", "IfcColumn", (9, 8, 0), (9.2, 10, 9))
         ducts.duct("other", (8, 9.1, 3), (10, 9.1, 3))
         ducts.fitting("grille", (8.2, 9.1, 2.7), kind="IfcFlowTerminal")
         ducts.link("grille", "other")

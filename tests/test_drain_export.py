@@ -19,16 +19,16 @@ from tests.test_ifc_export import Model, errors
 class DrainModel(Model):
     """Water comes down on the left, runs to the right and goes down there."""
 
-    def __init__(self, schema, ports=True, *, turned=False, length=6.0):
+    def __init__(self, schema, ports=True, *, turned=False, length=6.0, drop=0.0):
         super().__init__(schema, ports)
         old = schema == "IFC2X3"
         self.segment, self.elbow = ("IfcFlowSegment", "IfcFlowFitting") if old else ("IfcPipeSegment", "IfcPipeFitting")
-        ends = (0.06, 0, 0), (length - 0.06, 0, 0)
+        ends = (0.06, 0, 0), (length - 0.06, 0, -drop)
         inlet = self.drain((0, 0, 3), (0, 0, 0.06))
         first = self.corner((0, 0, 0))
         level = self.drain(*(ends[::-1] if turned else ends))
-        second = self.corner((length, 0, 0))
-        outlet = self.drain((length, 0, -0.06), (length, 0, -3))
+        second = self.corner((length, 0, -drop))
+        outlet = self.drain((length, 0, -drop - 0.06), (length, 0, -3))
         for one, two in ((inlet, first), (first, level), (level, second), (second, outlet)):
             self.join(one, two)
 
@@ -154,6 +154,22 @@ class DrainExportTests(unittest.TestCase):
                 self.assertEqual(sorted(part.is_a("IfcFlowFitting") for part in new), [False, False, True, True])
                 loose = [port for port in self.after.by_type("IfcPort") if ifcopenshell.util.system.get_connected_port(port) is None]
                 self.assertEqual(len(loose), 2)  # where the inlet and the outlet end, as before
+
+    def test_drain_that_goes_around_a_column(self) -> None:
+        for schema in ("IFC2X3", "IFC4"):
+            with self.subTest(schema=schema):
+                model = DrainModel(schema, drop=0.15)
+                model.add("IfcColumn", "Column", (3, 0.1, -4), (3, 0.1, 4), 0.1)
+                answer = self.round_trip(model)
+                summary = self.results["drains"]["summary"]
+                self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["slides"], summary["bends_added"]), (1, 0, 1, 4))
+                self.assertTrue(answer.ok, answer)
+                self.assertEqual(errors(self.after) - errors(self.before), set())
+                new = [part for part in self.after.by_type("IfcElement") if "aside" in (part.Name or "")]
+                self.assertEqual(len(new), 2)
+                for part in new:
+                    self.assertTrue(all(ifcopenshell.util.system.get_connected_port(port) for port in ifcopenshell.util.system.get_ports(part)))
+                    self.assertEqual(part.is_a(), "IfcFlowFitting" if schema == "IFC2X3" else "IfcPipeFitting")
 
     def test_same_drains_in_a_second_file_move_too(self) -> None:
         beam = (4.8, -2, 0.4), (4.8, 2, 0.4), 0.7

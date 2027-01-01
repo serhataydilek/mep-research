@@ -1086,7 +1086,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     ducts, drains = None, None
     solved = {"another pipe": _solved_beside([(clash["part_id"], clash["element_id"]) for place in places if place["status"] != "CLEARED" for clash in place["original_clashes"]], replaced, after)}
     if settings.move_ducts:
-        from .duct_moves import changed_ducts, repair_ducts  # they are built on this module
+        from .duct_repair import changed_ducts, repair_ducts  # they are built on this module
 
         ducts = repair_ducts(report, places, {pair: place for pair, (service, place) in pairs.items() if service == "air"}, jobs=jobs)
         outside.pop("air", None)

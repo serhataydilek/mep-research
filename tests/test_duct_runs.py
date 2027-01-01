@@ -88,18 +88,21 @@ class ReadRunsTests(unittest.TestCase):
         ducts.link("hose", "level")
         self.assertIn(RunEnd("hose", "flexible", "level"), read_runs(ducts.report)[0].ends)
 
-    def test_grille_fan_and_uncertain_joint_hold_the_run(self) -> None:
+    def test_grille_and_fan_hold_the_run(self) -> None:
         for kind in ("IfcFlowTerminal", "IfcFlowMovingDevice", "IfcEnergyConversionDevice"):
             with self.subTest(kind):
                 ducts = Ducts().between_risers()
                 ducts.fitting("fixed", (3, 0, 2.7), kind=kind)
                 ducts.link("fixed", "level")
                 self.assertIn(RunEnd("fixed", "fixed", "level"), read_runs(ducts.report)[0].ends)
+
+    def test_duct_that_may_be_joined_comes_along(self) -> None:
         ducts = Ducts().between_risers()
         ducts.duct("near", (3, 0.15, 3), (3, 2, 3))
         ducts.link("near", "level", uncertain=True)
-        ends = {end for run in read_runs(ducts.report) for end in run.ends if end.kind == "fixed"}
-        self.assertEqual(ends, {RunEnd("near", "fixed", "level"), RunEnd("level", "fixed", "near")})
+        run, = [run for run in read_runs(ducts.report) if "level" in run.parts]
+        self.assertIn("near", run.parts)
+        self.assertNotIn("fixed", {end.kind for end in run.ends})
 
     def test_part_of_another_service_holds_the_run(self) -> None:
         ducts = Ducts().between_risers()

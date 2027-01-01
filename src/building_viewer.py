@@ -16,7 +16,7 @@ from .building_repair import ROOT, Report, default_output, describe, load_buildi
 from .drain_network import Joints, read_branches
 from .drain_repair import changed_drains
 from .engineering_report import CODES
-from .duct_moves import follow, moves_from
+from .duct_repair import changed_ducts
 from .duct_runs import read_runs
 
 TEMPLATE = ROOT / "viewer" / "building" / "template.html"
@@ -24,7 +24,7 @@ SCALE_M = 0.002
 DETAILED = 1200  # small parts with more triangles than this are left out of the context
 LIMITS = (
     "Every new pipe and fitting was checked against the full 3D shapes of all files. The gap can be smaller where a new pipe meets the old one, because that end cannot move. Not covered: "
-    "pressure loss, wall openings, fire protection and all rules that are not named under engineering checks. Pipes of the same file were not compared with each other. Ducts only move up or down. Drains and vents move up or down and step aside around a part; how they are sized, vented and joined to the sewer has to be checked by hand. Room height has to be checked by hand."
+    "pressure loss, wall openings, fire protection and all rules that are not named under engineering checks. Pipes of the same file were not compared with each other. Ducts move up or down, and aside where that does not help. Drains and vents move up or down and step aside around a part; how they are sized, vented and joined to the sewer has to be checked by hand. Room height has to be checked by hand."
 )
 
 
@@ -67,7 +67,7 @@ def _listed(groups: Mapping[int, Sequence[Mapping[str, Any]]], heights: Mapping[
 def page_ducts(ducts: Mapping[str, Any], report: Report) -> dict[str, Any]:
     """Ducts that moved, at their old and new places, and the clashes of every run."""
     runs = read_runs(report)
-    meshes = follow(report, runs, moves_from(ducts))
+    meshes = changed_ducts(report, ducts)
     run_of = {name: number for number, run in enumerate(runs) for name in run.parts}
     groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for clash in ducts["clashes"]:

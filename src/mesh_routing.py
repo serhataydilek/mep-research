@@ -18,7 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 from math import ceil, inf
-from typing import Sequence
+from typing import Any, Sequence
+import weakref
 
 import numpy as np
 
@@ -156,8 +157,19 @@ def inside_mesh(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     near = ((points >= triangles.min(axis=(0, 1))) & (points <= triangles.max(axis=(0, 1)))).all(axis=1)
     if not near.any():
         return result
-    result[near] = _odd_hits(points[near], closed(triangles))
+    result[near] = _odd_hits(points[near], _closed(triangles))
     return result
+
+
+_CLOSED: dict[int, tuple[Any, np.ndarray]] = {}
+
+
+def _closed(triangles: np.ndarray) -> np.ndarray:
+    """The mesh without openings, remembered as long as the mesh is in use."""
+    key = id(triangles)
+    if (known := _CLOSED.get(key)) is None or known[0]() is not triangles:
+        known = _CLOSED[key] = weakref.ref(triangles, lambda _: _CLOSED.pop(key, None)), closed(triangles)
+    return known[1]
 
 
 def _odd_hits(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:

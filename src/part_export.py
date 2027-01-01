@@ -58,7 +58,7 @@ def _changes_with_height(item: Any) -> bool:
 
 
 class PartWriter:
-    word, fitting = "duct", "IfcDuctFitting"
+    word, fitting, notes_name = "duct", "IfcDuctFitting", "MEP_Repair"
     sizes: frozenset[str] = frozenset()
 
     def __init__(self, writer: Any, report: Report, meshes: Mapping[str, Sequence[np.ndarray]], seed: Any) -> None:
@@ -82,26 +82,27 @@ class PartWriter:
         make = {"length": "IfcLengthMeasure", "text": "IfcText", "yes": "IfcBoolean", "number": "IfcReal"}
         for values, parts in self.notes.items():
             properties = [self.model.createIfcPropertySingleValue(name, None, self.model.create_entity(make[kind], value / self.writer.scale if kind == "length" else value)) for name, kind, value in values]
-            self.added[self.writer.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.writer.root("IfcPropertySet", "MEP_Repair", HasProperties=properties))] += parts
+            self.added[self.writer.root("IfcRelDefinesByProperties", RelatedObjects=[], RelatingPropertyDefinition=self.writer.root("IfcPropertySet", self.notes_name, HasProperties=properties))] += parts
         for relation, parts in self.added.items():
             side = "RelatedElements" if relation.is_a("IfcRelContainedInSpatialStructure") else "RelatedObjects"
             setattr(relation, side, [*(getattr(relation, side) or ()), *parts])
 
     # Whole parts
 
-    def move(self, name: str, height: float) -> None:
+    def move(self, name: str, way: np.ndarray, *notes: Note) -> None:
         part = self.writer.index[name]
-        self.writer.move(part, _shift(height * UP))
-        self.followed |= {cover.id() for cover in self.writer.follow(name, _shift(height * UP))}
-        self.untrue(part, _changes_with_height)
-        self.note(part, ("Moved Up", "length", height))
+        self.writer.move(part, _shift(way))
+        self.followed |= {cover.id() for cover in self.writer.follow(name, _shift(way))}
+        if way[2]:
+            self.untrue(part, _changes_with_height)
+        self.note(part, *notes)
 
     def beside(self, name: str) -> list[str]:
         """What is joined to a part."""
         links = [{link.first, link.second} for link in (*self.report.links, *self.report.uncertain)]
         return sorted({other for pair in links if name in pair for other in pair - {name} if other in self.report.elements})
 
-    def lift(self, part: Any, height_at: Callable[[np.ndarray], np.ndarray]) -> bool:
+    def lift(self, part: Any, height_at: Callable[[np.ndarray], np.ndarray], way: np.ndarray = UP) -> bool:
         """Move the points of a surface that belongs to this part alone.  A new surface would mean thousands of new entities."""
         body, shapes = self.writer.body(part), part.Representation
         if len(shapes.Representations) != 1 or len(body.Items) != 1 or not body.Items[0].is_a("IfcFacetedBrep"):
@@ -115,7 +116,7 @@ class PartWriter:
             return False
         frame = self.writer.world(part.ObjectPlacement)
         local = np.array([point.Coordinates for point in points.values()], float) * self.writer.scale
-        up = np.linalg.inv(frame)[:3, :3] @ UP
+        up = np.linalg.inv(frame)[:3, :3] @ way
         moved = (local + height_at(local @ frame[:3, :3].T + frame[:3, 3])[:, None] * up) / self.writer.scale
         for point, place in zip(points.values(), moved.round(6).tolist()):
             point.Coordinates = place
@@ -298,4 +299,5 @@ class PartWriter:
             self.writer.trim(part, relation, *([stale] if stale else []))
 
     def note(self, part: Any, *values: tuple[str, str, Any]) -> None:
-        self.notes[values].append(part)
+        if values:
+            self.notes[values].append(part)

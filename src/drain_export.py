@@ -11,8 +11,9 @@ import numpy as np
 
 from .building_repair import Report
 from .drain_moves import moved_line, plan_length
-from .drain_repair import changed_drains, stored_moves
+from .drain_repair import at_new_falls, stored_moves
 from .drain_sidesteps import offsets_of
+from .duct_export import SlideWriter
 from .duct_moves import offset_line
 from .duct_runs import Offset
 from .part_export import UP, Cut, CutPiece, Note, PartWriter
@@ -25,13 +26,17 @@ def fall_note(drains: Mapping[str, Any], name: str) -> tuple[Note, ...]:
     return tuple(("Fall", "number", item["after"]) for item in drains["falls"] if item["part_id"] == name and item["verdict"] != "flow unknown")
 
 
+def no_slope(writer: PartWriter, part: Any) -> None:
+    writer.untrue(part, lambda item: item.is_a("IfcPropertySingleValue") and bool(SLOPE_WORDS.search(item.Name)))
+
+
 class DrainWriter(PartWriter):
     word, fitting = "drain", "IfcPipeFitting"
     sizes = frozenset({"Reference", "Size", "Overall Size", "Diameter", "Outside Diameter", "Outer Diameter", "Inside Diameter", "Inner Diameter", "Schedule/Type", "Roughness"})
 
     def __init__(self, writer: Any, drains: Mapping[str, Any], report: Report) -> None:
         self.moves, self.drains = stored_moves(drains), drains
-        super().__init__(writer, report, changed_drains(report, drains), (drains["moved"], drains["drops"], drains["sidesteps"]))
+        super().__init__(writer, report, at_new_falls(report, drains)[1], (drains["moved"], drains["drops"], drains["sidesteps"]))
 
     def write(self) -> None:
         for name in self.names:
@@ -39,11 +44,11 @@ class DrainWriter(PartWriter):
             self.writer.owner = part.OwnerHistory
             if name in self.moves.drops:
                 self.cut(name, self.with_drop(name))
-                self.no_slope(part)
+                no_slope(self, part)
             elif name in self.moves.sidesteps:
                 self.cut(name, self.with_sidestep(name))
             elif first == second:
-                self.move(name, first)
+                self.move(name, first * UP, ("Moved Up", "length", first))
             else:
                 self.tilt(name, first, second)
         self.finish()
@@ -62,11 +67,8 @@ class DrainWriter(PartWriter):
             self.move_port(port, lift)
         self.shape(name, part, old, self.meshes[name][0], (np.array(new.start), np.array(new.end)))
         self.untrue(part, None)
-        self.no_slope(part)
+        no_slope(self, part)
         self.note(part, ("Start Moved Up", "length", first), ("End Moved Up", "length", second), *fall_note(self.drains, name))
-
-    def no_slope(self, part: Any) -> None:
-        self.untrue(part, lambda item: item.is_a("IfcPropertySingleValue") and bool(SLOPE_WORDS.search(item.Name)))
 
     def with_drop(self, name: str) -> Cut:
         line, drop, (first, _) = self.report.straights[name], self.moves.drops[name], self.moves.heights[name]
@@ -94,3 +96,13 @@ class DrainWriter(PartWriter):
         return Cut([CutPiece((start + low * along + out * aside, start + high * along + out * aside), (high + step.length_m / 2) * old_length / length, (note,)) for (low, high, out), note in zip(places, notes)],
                    [(label, offset_line(new, offset, aside), aside) for offset in offsets_of(step)],
                    lambda n, place: (ends[0] + place / old_length * (ends[1] - ends[0])) * UP + places[n][2] * aside)
+
+
+class DrainSlideWriter(SlideWriter):
+    word, fitting, sizes = DrainWriter.word, DrainWriter.fitting, DrainWriter.sizes
+
+    def change_end(self, name: str, kind: str, end: int, shift: np.ndarray, slide: Any) -> None:
+        super().change_end(name, kind, end, shift, slide)
+        part = self.writer.index[name]
+        no_slope(self, part)
+        self.note(part, *fall_note(self.results, name))

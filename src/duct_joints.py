@@ -64,7 +64,8 @@ def insulation(report: Report) -> set[Pair]:
     if not len(ducts) or not covers:
         return set()
     low, high = np.array([report.elements[name][2].min(axis=(0, 1)) for name in ducts]), np.array([report.elements[name][2].max(axis=(0, 1)) for name in ducts])
-    found = set()
+    stays = set(map(str, ducts))
+    found = {(part, cover) for cover, part in report.insulation.items() if part in stays and cover in report.elements}  # as the file says it
     for cover in covers:
         mesh = report.elements[cover][2]
         below, above = low - mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1)) - high

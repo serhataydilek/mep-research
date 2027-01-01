@@ -100,7 +100,10 @@ def is_upright(report: Report, name: str) -> bool:
 
 
 def read_runs(report: Report) -> list[Run]:
-    """All runs, in the order of their first part."""
+    """All runs, in the order of their first part.
+
+    Ducts that touch each other, and may be joined, belong to one run: they move together, so that they touch as before.
+    """
     ducts = {name for name, (_, service, _) in report.services.items() if service == "air" and name in report.elements}
     kinds: dict[str, EndKind] = {}
     for name in ducts:
@@ -137,7 +140,7 @@ def read_runs(report: Report) -> list[Run]:
         while todo:
             if (name := todo.pop()) not in parts:
                 parts.add(name)
-                todo += joined.get(name, set()) & rigid
+                todo += (joined.get(name, set()) | unsure.get(name, set()) | loose.get(name, set())) & rigid
         seen |= parts
         ends = {end(other, name) for name in parts for other in joined.get(name, set()) - rigid}
         ends |= {RunEnd(other, "fixed", name) for name in parts for other in (unsure.get(name, set()) | loose.get(name, set())) - parts}
@@ -344,6 +347,7 @@ class Heights:
         self.held_at: dict[str, set[str]] = defaultdict(set)  # what touches a part and stays
         for end in (end for run in runs for end in run.ends):
             self.held_at[end.at].add(end.part)
+        self.beside = _neighbours([*((link.first, link.second) for link in report.uncertain), *loose_contacts(report)])  # parts that may be joined
         self._cut()
         self.alone = np.zeros((len(self.run_of), len(self.shifts)))
         self.pairs: dict[tuple[int, int], np.ndarray] = {}
@@ -359,7 +363,7 @@ class Heights:
         if line is None or not self.policy.offsets or self.report.services[part][0] != "IfcFlowSegment" or abs(line.end[2] - line.start[2]) > 0.002:
             return []
         (rise, kind), length = division, float(np.linalg.norm(np.subtract(line.end, line.start)))
-        taken = sorted([(0.0, 0.0), (length, length), *(joint_on(self.report, part, other) for other in self.joined.get(part, set()) | self.held_at[part])])
+        taken = sorted([(0.0, 0.0), (length, length), *(joint_on(self.report, part, other) for other in self.joined.get(part, set()) | self.beside.get(part, set()) | self.held_at[part])])
         free, reached = [], 0.0
         usual, least = offset_size(rise, _depth(line))[0], offset_size(self.policy.step_m, _depth(line))[0]
         taken = sorted([*taken, *(item for item in self._obstacles(part, line, kind) if kind == "all" or item[1] - item[0] < 0.5)])
@@ -415,6 +419,10 @@ class Heights:
         for link in self.report.links:
             if link.first in holder and link.second in holder:
                 leader[find(self._cell_at(link.first, link.second))] = find(self._cell_at(link.second, link.first))
+        for part, others in self.beside.items():
+            for other in others:
+                if part < other and part in holder and other in holder:
+                    leader[find(self._cell_at(part, other))] = find(self._cell_at(other, part))
         nodes: dict[int, int] = {}
         for cell in range(len(cells)):
             nodes.setdefault(find(cell), len(nodes))

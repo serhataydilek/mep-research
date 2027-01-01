@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
 import numpy as np
 
 from .building_repair import Report
-from .drain_repair import after_drains, after_pipes_and_ducts, changed_drains, stored_moves, with_single_pieces
-from .duct_moves import changed_ducts, moves_from
+from .drain_repair import after_pipes_and_ducts, at_new_falls, with_single_pieces
+from .duct_moves import Meshes, moves_from
+from .duct_repair import at_new_heights
+from .duct_runs import Offset
+from .slides import UP, changed_ids, slide_meshes, slides_from
 from .ifc_network import Link, Straight
 
 
@@ -30,44 +34,59 @@ def _on_an_old_pipe(report: Report, after: Report, piece: str, places: Mapping[i
     return False
 
 
-def _with_duct_pieces(report: Report, after: Report, ducts: Mapping[str, Any]) -> tuple[Report, set[str]]:
-    """The building with its moved ducts as straight parts: a duct with offsets becomes one piece for each height.  Also the parts that moved."""
-    shapes, moves = changed_ducts(report, ducts), moves_from(ducts)
+def _with_pieces(report: Report, building: Report, shapes: Meshes, after: Report, results: Mapping[str, Any]) -> tuple[Report, set[str]]:
+    """The building with its changed ducts or drains as straight parts: one with offsets becomes a piece for each place.  Also the parts that moved.
+
+    ``building`` has them at their new heights, where nothing went aside yet, and ``shapes`` are those that changed for it.
+    """
     changed, straights, split = set(shapes), {}, {}
+    straights |= {name: line for name, line in building.straights.items() if name in shapes}
     elements, services, file_of = dict(after.elements), dict(after.services), dict(after.file_of)
 
-    def lifted(line: Straight, start_m: float, end_m: float, first: float, second: float) -> Straight:
+    def shifted(line: Straight, start_m: float, end_m: float, first: np.ndarray, second: np.ndarray) -> Straight:
         start, along = np.array(line.start), np.subtract(line.end, line.start) / np.linalg.norm(np.subtract(line.end, line.start))
-        one, two = start + start_m * along + [0, 0, first], start + end_m * along + [0, 0, second]
-        return replace(line, start=tuple(one.tolist()), end=tuple(two.tolist()))
+        return replace(line, start=tuple((start + start_m * along + first).tolist()), end=tuple((start + end_m * along + second).tolist()))
 
-    length = lambda line: float(np.linalg.norm(np.subtract(line.end, line.start)))
-    for part, stretches in moves.stretches.items():
-        if (line := report.straights.get(part)) is None or part not in shapes and len(stretches) > 1:
-            continue
-        if len(stretches) == 1:
-            straights[part] = lifted(line, 0, length(line), stretches[0].height_m, stretches[0].height_m)
-            continue
-        offsets = sorted((offset for offset in moves.offsets if offset.part == part), key=lambda offset: offset.start_m)
-        starts, ends = [stretches[0].start_m, *(offset.start_m + offset.length_m for offset in offsets)], [*(offset.start_m for offset in offsets), stretches[-1].end_m]
-        names = [f"{part}, piece {number}" for number in range(len(stretches))]
-        split[part] = names, [f"{part}, offset {number}" for number in range(len(offsets))]
-        for name, stretch, low, high in zip(names, stretches, starts, ends):
-            straights[name] = lifted(line, low, high, stretch.height_m, stretch.height_m)
+    def cut(part: str, line: Straight, meshes: Sequence[np.ndarray], own: Sequence[Offset], places: Sequence[tuple[float, float, float]], way: np.ndarray) -> None:
+        nonlocal changed
+        starts, ends = [places[0][0], *(offset.start_m + offset.length_m for offset in own)], [*(offset.start_m for offset in own), places[-1][1]]
+        names = [f"{part}, piece {number}" for number in range(len(places))]
+        split[part] = names, [f"{part}, offset {number}" for number in range(len(own))]
+        for name, (_, _, far), low, high in zip(names, places, starts, ends):
+            straights[name] = shifted(line, low, high, far * way, far * way)
+        straights.pop(part, None)
         kind, title, _ = elements.pop(part)
         service, file = services.pop(part), file_of.pop(part)
-        for name, mesh in zip((*names, *split[part][1]), shapes[part]):
+        for name, mesh in zip((*names, *split[part][1]), meshes):
             elements[name], services[name], file_of[name] = (kind, title, mesh), service if name in names else ("IfcFlowFitting", *service[1:]), file
-        changed -= {part}
-        changed |= {name for name, stretch in zip(names, stretches) if stretch.height_m} | set(split[part][1])
-    for item in ducts["adjusted"]:
-        if item["kind"] == "upright" and (line := report.straights.get(item["part_id"])):
-            first, second = (item["first_m"], item["second_m"])[::1 if line.end[2] > line.start[2] else -1]
-            straights[item["part_id"]] = lifted(line, 0, length(line), first, second)
+        changed = changed - {part} | {name for name, (_, _, far) in zip(names, places) if far} | set(split[part][1])
+
+    length = lambda line: float(np.linalg.norm(np.subtract(line.end, line.start)))
+    offsets: dict[str, list[Offset]] = defaultdict(list)
+    moves = moves_from(results) if "offsets" in results else None  # only ducts have them
+    for offset in sorted(moves.offsets if moves else (), key=lambda offset: offset.start_m):
+        offsets[offset.part].append(offset)
+    for part, stretches in moves.stretches.items() if moves else ():
+        if len(stretches) > 1 and part in shapes and part in report.straights:
+            cut(part, report.straights[part], shapes[part], offsets[part], [(item.start_m, item.end_m, item.height_m) for item in stretches], UP)
+    for slide in slides_from(results):
+        meshes, way = slide_meshes(building, slide), np.array(slide.direction)
+        changed |= meshes.keys()
+        elements |= {name: (*elements[name][:2], np.concatenate(pieces)) for name, pieces in meshes.items()}
+        for name in slide.whole:
+            if line := building.straights.get(name):
+                straights[name] = shifted(line, 0, length(line), slide.shift_m * way, slide.shift_m * way)
+        for name, kind, end in slide.ends:
+            if line := building.straights.get(name):
+                straights[name] = shifted(line, 0, length(line), (1 - end) * slide.shift_m * way, end * slide.shift_m * way)
+        for part in dict.fromkeys(offset.part for offset in slide.offsets):
+            line, own = building.straights[part], [offset for offset in slide.offsets if offset.part == part]
+            bounds = [0.0, *(offset.start_m + offset.length_m / 2 for offset in own), length(line)]
+            cut(part, line, meshes[part], own, list(zip(bounds, bounds[1:], [own[0].from_m, *(offset.to_m for offset in own)])), way)
     of = lambda name: split[name][0] if name in split else [name]
     links = [Link(*sorted((one, two)), link.source) for link in after.links for one in of(link.first) for two in of(link.second)]
-    for names, offsets in split.values():
-        links += [Link(*sorted(pair), "geometry") for number, offset in enumerate(offsets) for pair in ((names[number], offset), (offset, names[number + 1]))]
+    for names, between in split.values():
+        links += [Link(*sorted(pair), "geometry") for number, offset in enumerate(between) for pair in ((names[number], offset), (offset, names[number + 1]))]
     kept = {name: line for name, line in after.straights.items() if name not in split}
     return replace(after, elements=elements, services=services, file_of=file_of, straights=kept | straights, links=links), changed
 
@@ -80,13 +99,13 @@ def repaired_building(report: Report, results: Mapping[str, Any]) -> tuple[Repor
     places, ducts, drains = results["places"], results.get("ducts"), results.get("drains")
     after, _ = after_pipes_and_ducts(report, places, ducts)
     changed = {name for place in places for valve in place["moved_parts"] for name in valve["part_ids"]}
-    if ducts and ducts["moved"]:
-        after, moved = _with_duct_pieces(report, after, ducts)
+    if ducts and changed_ids(ducts):
+        after, moved = _with_pieces(report, *at_new_heights(report, ducts)[:2], after, ducts)
         changed |= moved
-    if drains and drains["moved"]:
-        shapes, moves = changed_drains(after, drains), stored_moves(drains)
-        after = after_drains(after, replace(moves, meshes=shapes))
-        changed |= shapes.keys()
+    if drains and changed_ids(drains):
+        lowered, shapes = at_new_falls(after, drains)
+        after, moved = _with_pieces(report, lowered, shapes, lowered, drains)
+        changed |= moved
     before = set(after.elements)
     after = with_single_pieces(after, report, places, "pipe of place")
     by_id = {place["place_id"]: place for place in places}
@@ -100,8 +119,7 @@ def repaired_building(report: Report, results: Mapping[str, Any]) -> tuple[Repor
     old = {name: frozenset(by_id[number(name)]["removed_ids"]) for name in pieces | laid}
     old |= {name: frozenset({name if name in report.elements else name.split(", ")[0]}) for name in changed}
     kept = {name for name in pieces if _on_an_old_pipe(report, after, name, by_id)}
-    if ducts and ducts["moved"]:
-        named = {item["part_id"] for item in ducts["moved"]}
+    if named := {name for results_of in (ducts, drains) if results_of for name in changed_ids(results_of)}:
         for name in after.elements.keys() - old.keys() - report.elements.keys():
             if (duct := name.split(", ")[0]) in named:
                 old[name] = frozenset({duct})

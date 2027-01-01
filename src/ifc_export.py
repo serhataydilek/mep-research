@@ -28,12 +28,15 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from .building_repair import Finding, Report, default_output, ifc_files, ifc_id, load_building, named_parts
-from .drain_export import DrainWriter
-from .duct_export import DuctWriter
+from .drain_export import DrainSlideWriter, DrainWriter
+from .drain_repair import at_new_falls
+from .duct_export import DuctWriter, SlideWriter
+from .duct_repair import at_new_heights
 from .insulation import RoomForInsulation, thickness_on
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
 from .pipe_fittings import without_kinks
+from .slides import changed_ids
 
 SHORTEST_M = 1e-4  # shorter pieces are rounding
 SAME_RADIUS_M = 1e-3
@@ -229,6 +232,7 @@ class _Writer:
         self.old_schema = model.schema == "IFC2X3"
         self.copies = Counter(part.GlobalId for part in self.index.values())
         self.room, self.covers = room, defaultdict(list)  # the insulation on each part
+        self.rides: dict[str, np.ndarray] = {}  # how parts with insulation moved
         for cover, part in sorted(report.insulation.items()):
             if cover in self.index and part in self.index:
                 self.covers[part].append(cover)
@@ -575,17 +579,20 @@ class _Writer:
                 item.ObjectPlacement = self.placement(frame, parent)
 
     def follow(self, name: str, matrix: np.ndarray) -> list[Any]:
-        """Move the insulation on a part that moved as one body.  Gives the insulation that is at its new place."""
-        result = []
-        for cover in self.covers.pop(name, []):
-            mesh = self.report.elements[cover][2] if cover in self.report.elements else None
-            if mesh is not None and self.room and self.room.new_cuts(cover, mesh @ matrix[:3, :3].T + matrix[:3, 3], name):
-                self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{self.index[name].is_a()} {ifc_id(name)} was moved and has no insulation at its new place, because it would cut into another part."))
-                self.take_out([self.index[cover]], name_dependents=False)
-                continue
-            self.move(self.index[cover], matrix)
-            result.append(self.index[cover])
-        return result
+        """Remember that the insulation on a part goes with it, when the part moves as one body.  Gives that insulation."""
+        self.rides[name] = matrix @ self.rides.get(name, np.eye(4))
+        return [self.index[cover] for cover in self.covers.get(name, ())]
+
+    def settle_insulation(self) -> None:
+        """Move insulation once its part is at its last place, or take it out where it would cut into something new."""
+        for name, matrix in self.rides.items():
+            for cover in self.covers.pop(name, []):
+                mesh = self.report.elements[cover][2] if cover in self.report.elements else None
+                if mesh is not None and self.room and self.room.new_cuts(cover, mesh @ matrix[:3, :3].T + matrix[:3, 3], name):
+                    self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{self.index[name].is_a()} {ifc_id(name)} was moved and has no insulation at its new place, because it would cut into another part."))
+                    self.take_out([self.index[cover]], name_dependents=False)
+                else:
+                    self.move(self.index[cover], matrix)
 
     def finish(self) -> list[int]:
         """Update the layers, once per file because they hold thousands of shapes.  Returns the entities that nothing uses any more."""
@@ -680,8 +687,13 @@ def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, bui
         writer.write(group)
     if ducts:
         DuctWriter(writer, ducts, report).write()
+        if ducts.get("slides"):
+            SlideWriter(writer, ducts, at_new_heights(report, ducts)[0]).write()
     if drains:
         DrainWriter(writer, drains, report).write()
+        if drains.get("slides"):
+            DrainSlideWriter(writer, drains, at_new_falls(report, drains)[0]).write()
+    writer.settle_insulation()
     unused = writer.finish()
     return sorted(set(writer.findings), key=lambda item: (item.code, item.text)), unused
 
@@ -737,9 +749,9 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
             raise ExportError(f"{name}, which place {group[0]['place_id']} changes, is in none of the files.")
         places[report.file_of[name]] += group
     ducts = results.get("ducts")
-    with_ducts = _files_with({item["part_id"] for item in (*ducts["moved"], *ducts["adjusted"])}, report) if ducts else set()
+    with_ducts = _files_with(changed_ids(ducts), report) if ducts else set()
     drains = results.get("drains")
-    with_drains = _files_with({item["part_id"] for item in drains["moved"]}, report) if drains else set()
+    with_drains = _files_with(changed_ids(drains), report) if drains else set()
     findings = []
     room = RoomForInsulation(report, results) if report.insulation else None
     output.parent.mkdir(parents=True, exist_ok=True)

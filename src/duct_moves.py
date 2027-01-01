@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from .building_repair import Pair, Report, _neighbours, describe, outside_pairs, surface_clashes
+from .building_repair import Pair, Report, _neighbours, describe, surface_clashes
 from .duct_joints import between, heights_on, insulation, joint_on
 from .duct_runs import NEVER_STOPS, Heights, Moves, Offset, Run, RunPolicy, Stretch, at_far_end, hose_ends, read_runs, search
 from .ifc_network import Straight
@@ -192,7 +192,7 @@ def new_clashes(report: Report, meshes: Meshes, *, jobs: int = 4) -> set[Pair]:
     others = {f"{name}/": item[2] for name, item in report.elements.items() if name not in meshes and not item[0].startswith(NEVER_STOPS)}
     after = {tuple(sorted(pair)) if set(pair) <= set(meshes) else pair for pair in _contacts(report, pieces, {**others, **pieces}, jobs)}
     before = lambda one, two: surface_clashes({one: report.elements[one][2]}, {two: report.elements[two][2]}, report.straights)
-    own = insulation(report)
+    own = insulation(report) | {(part, cover) for cover, part in report.insulation.items()}
     return {pair for pair in after if pair not in own and not before(*pair)}
 
 
@@ -252,37 +252,6 @@ def with_new_pipes(report: Report, places: Sequence[Mapping[str, Any]]) -> Repor
 def explain(reason: str, blocked_by: Sequence[str], report: Report, policy: RunPolicy) -> str:
     parts = " and ".join(sorted({describe(name, report) for name in blocked_by}))
     return REASONS[reason].format(by=parts or "a part that stays", beside=f" beside {parts}" if parts else "", reach=policy.farthest_m) + "."
-
-
-def repair_ducts(report: Report, places: Sequence[Mapping[str, Any]], clashes: Mapping[Pair, Sequence[float]] | None = None, *, jobs: int = 4) -> dict[str, Any]:
-    """Move the ducts of a building whose pipes are repaired.  ``clashes`` are those of the ducts, with their places."""
-    if clashes is None:
-        clashes = {pair: place for pair, (service, place) in outside_pairs(report, jobs=jobs).items() if service == "air"}
-    wide, *less = report.settings.clearances_m
-    policy = RunPolicy(clearance_m=wide, least_clearance_m=min((wide, *less)))
-    after = with_new_pipes(report, places)
-    result = move_ducts(after, {pair for pair in clashes if set(pair) <= set(after.elements)}, policy, jobs=jobs)
-    adjusted = followers(after, result.runs, result.moves)
-    heights = [abs(stretch.height_m) for stretches in result.moves.stretches.values() for stretch in stretches]
-    return {
-        "summary": {
-            "clashes_before": len(clashes), "clashes_after": len(result.left), "parts_moved": len(result.moves.stretches),
-            "uprights_adjusted": sum(kind == "upright" for kind, *_ in adjusted.values()), "hoses_adjusted": sum(kind == "flexible" for kind, *_ in adjusted.values()),
-            "offsets": len(result.moves.offsets), "bends_added": 2 * len(result.moves.offsets), "largest_move_m": max(heights, default=0.0), "runs": len(result.runs),
-        },
-        "policy": {"clearance_m": policy.clearance_m, "least_clearance_m": policy.least_clearance_m, "step_m": policy.step_m, "farthest_m": policy.farthest_m, "shortest_upright_m": policy.shortest_upright_m},
-        "moved": [{"part_id": part, "stretches": [[round(item.start_m, 5), round(item.end_m, 5), item.height_m] for item in stretches]} for part, stretches in sorted(result.moves.stretches.items())],
-        "offsets": [{"part_id": item.part, "start_m": round(item.start_m, 5), "length_m": round(item.length_m, 5), "from_m": item.from_m, "to_m": item.to_m, "angle_deg": round(float(np.degrees(item.angle)), 5)}
-                    for item in result.moves.offsets],
-        "adjusted": [{"part_id": part, "kind": kind, "first_m": first, "second_m": second} for part, (kind, first, second) in sorted(adjusted.items())],
-        "clashes": [{"part_id": pair[0], "element_id": pair[1], "class": report.elements[pair[1]][0], "position_m": list(place), "reason": reason, "explanation": explain(reason, blocked, after, policy) if reason else ""}
-                    for pair, place in sorted(clashes.items()) for reason, blocked in [result.left.get(pair, ("", ()))]],
-    }
-
-
-def changed_ducts(report: Report, ducts: Mapping[str, Any]) -> dict[str, list[np.ndarray]]:
-    """The new shape of every duct that the results change."""
-    return follow(report, read_runs(report), moves_from(ducts)) if ducts["moved"] else {}
 
 
 def moves_from(ducts: Mapping[str, Any]) -> Moves:

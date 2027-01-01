@@ -125,9 +125,9 @@ class DuctExportTests(unittest.TestCase):
                     self.assertEqual(len(self.after.by_type("IfcStyledItem")), len(self.before.by_type("IfcStyledItem")) + 2)
 
     def test_hose_follows_and_keeps_its_far_end(self) -> None:
-        for shared in (False, True):  # points that another part uses too must not move
-            with self.subTest(shared=shared):
-                model = building("IFC4")
+        for shared, aside in ((False, False), (True, False), (False, True), (True, True)):  # points that another part uses too must not move
+            with self.subTest(shared=shared, aside=aside):
+                model = building("IFC4", beam=(4.0, 20.0) if aside else (4.0, 2.99))
                 f = model.file
                 hose = model.duct((5.5, 0.2, 2.9), (5.5, 1.7, 2.9))
                 solid = hose.Representation.Representations[0].Items[0]
@@ -145,12 +145,16 @@ class DuctExportTests(unittest.TestCase):
                     port = f.create_entity("IfcDistributionPort", model.guid(), model.owner, "Port", ObjectPlacement=model.port_of[two.id()][0].ObjectPlacement, FlowDirection="SOURCEANDSINK")
                     one.IsNestedBy[0].RelatedObjects = [*one.IsNestedBy[0].RelatedObjects, port]
                     f.createIfcRelConnectsPorts(model.guid(), model.owner, None, None, port, model.port_of[two.id()][0])
+                if aside:
+                    model.add("IfcColumn", "Column", (5.3, -0.25, 0), (5.3, -0.25, 9), 0.1)
                 f.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
                 answer = self.round_trip(model)
                 self.assertTrue(answer.ok, answer)
-                self.assertEqual([item["kind"] for item in self.results["ducts"]["adjusted"]].count("flexible"), 1)
-                self.assertLess(len(self.after.by_type("IfcCartesianPoint")), len(self.before.by_type("IfcCartesianPoint")) + 40)
-                self.assertTrue(ifcopenshell.util.element.get_pset(self.after.by_guid(hose.GlobalId), "MEP_Repair")["Redrawn"])
+                changed = [end for slide in self.results["ducts"]["slides"] for end in slide["ends"]] if aside else self.results["ducts"]["adjusted"]
+                self.assertEqual([item["kind"] for item in changed].count("flexible"), 1)
+                self.assertEqual(answer.clashes + answer.duct_clashes, 0)
+                self.assertLess(len(self.after.by_type("IfcCartesianPoint")), len(self.before.by_type("IfcCartesianPoint")) + (140 if aside else 40))
+                self.assertTrue(ifcopenshell.util.element.get_pset(self.after.by_guid(hose.GlobalId), "MEP_Repair_Slide" if aside else "MEP_Repair")["Redrawn"])
 
     def test_properties_that_are_no_longer_true_are_taken_out(self) -> None:
         self.round_trip(building("IFC4"))
@@ -199,6 +203,50 @@ class DuctExportTests(unittest.TestCase):
         answer = self.round_trip(model, back)
         self.assertFalse(answer.ok)
         self.assertIn(cover, " ".join(answer.wrong))
+
+    def test_duct_that_goes_around_a_column(self) -> None:
+        """A beam leaves no height free here, and the duct is long enough for four bends."""
+        for schema in ("IFC2X3", "IFC4"):
+            for round_ in (False, True):
+                with self.subTest(schema=schema, round=round_):
+                    model = self.beside_a_column(building(schema, round_=round_, beam=(4.0, 20.0)))
+                    answer = self.round_trip(model)
+                    slide, = self.results["ducts"]["slides"]
+                    self.assertEqual((answer.ok, len(slide["offsets"]), self.results["ducts"]["summary"]["clashes_after"], self.warnings), (True, 2, 0, []), answer)
+                    self.assertEqual(answer.moved_ducts, 1 + 2 * 2)
+                    new = [part for part in self.after.by_type("IfcElement") if "aside" in (part.Name or "")]
+                    self.assertEqual(len(new), 2)
+                    self.assertEqual(errors(self.after) - errors(self.before), set())
+
+    def test_short_run_slides_with_its_neighbours(self) -> None:
+        for schema in ("IFC2X3", "IFC4"):
+            with self.subTest(schema):
+                model = DuctModel(schema, True)
+                first = model.duct((0, -3, 2.9), (0, -0.2, 2.9))
+                one = model.corner((0, -0.2, 2.9), (0, 0.2, 2.9))
+                short = model.duct((0.2, 0, 2.9), (0.9, 0, 2.9))
+                two = model.corner((1.1, -0.2, 2.9), (1.1, 0.2, 2.9))
+                second = model.duct((1.1, 0.2, 2.9), (1.1, 3, 2.9))
+                model.joined(first, one, short, two, second)
+                model.add("IfcColumn", "Column", (0.5, -0.25, 0), (0.5, -0.25, 9), 0.1)
+                model.close()
+                answer = self.round_trip(model)
+                self.assertEqual((answer.ok, len(self.results["ducts"]["slides"]), self.results["ducts"]["summary"]["clashes_after"]), (True, 1, 0), answer)
+                self.assertEqual({item["kind"] for item in self.results["ducts"]["slides"][0]["ends"]}, {"straight"})
+                self.assertEqual(errors(self.after) - errors(self.before), set())
+
+    def beside_a_column(self, model):
+        model.add("IfcColumn", "Column", (4, -0.2, 0), (4, -0.2, 9), 0.1)
+        model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+        return model
+
+    def test_check_finds_a_slide_that_was_not_written(self) -> None:
+        def back(after):
+            for part in after.by_type("IfcElement"):
+                if "aside" in (part.Name or ""):
+                    after.remove(part)
+
+        self.assertFalse(self.round_trip(self.beside_a_column(building("IFC4", beam=(4.0, 20.0))), back).ok)
 
     def test_tap_in_the_side_of_a_riser(self) -> None:
         for ports in (True, False):

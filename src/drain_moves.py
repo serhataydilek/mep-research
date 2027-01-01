@@ -184,6 +184,44 @@ def dropped_mesh(mesh: np.ndarray, line: Straight, heights: tuple[float, float],
     return [first, second, offset_mesh(whole, Offset("", drop.start_m * longer, drop.length_m * longer, 0.0, drop.rise_m, drop.angle))]
 
 
+def drain_parts(joints: Joints) -> set[str]:
+    return {name for name, service in joints.fittings.items() if service in ("drain", "vent")} | joints.pipes
+
+
+class Contacts:
+    """What the drains touch without being joined to it."""
+
+    def __init__(self, report: Report, joints: Joints) -> None:
+        self.report, self.joints, self.moving, self.free_ends = report, joints, drain_parts(joints), set(joints.free_ends())
+        self.names = np.array(sorted(name for name, item in report.elements.items() if not item[0].startswith(NEVER_STOPS)))
+        self.low = np.array([report.elements[name][2].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
+        self.high = np.array([report.elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
+
+    def of(self, name: str) -> list[tuple[tuple[str, int], str]]:
+        """Ends of a part that touch a fixture or another part of the building services without being joined to it, and that part.
+
+        Within one file such pairs are among the uncertain joints, so that a fitting in a row is only compared with other files.
+        """
+        report, joints = self.report, self.joints
+        if name in joints.pipes:
+            open_ends = [(end, joints.point(end)[None]) for end in ((name, 0), (name, 1)) if end in self.free_ends]
+        else:
+            open_ends = [((name, 0), np.unique(report.elements[name][2].reshape(-1, 3), axis=0))]
+        in_row = name not in joints.pipes and len(joints.of(name)) > 1
+        found = []
+        for end, points in open_ends:
+            reach = TOUCH_M + (report.straights[name].width_m / 2 if name in joints.pipes else 0)
+            near = self.names[((self.low < points.max(axis=0) + reach) & (self.high > points.min(axis=0) - reach)).all(axis=1)]
+            for other in map(str, near):
+                if other == name or other in joints.of(name) or not (other in report.services or report.elements[other][0].startswith(FIXTURES)):
+                    continue
+                if in_row and (report.file_of.get(other) == report.file_of.get(name) or other not in self.moving):
+                    continue
+                if surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
+                    found.append((end, other))
+        return found
+
+
 class _Search:
     """Nodes with the heights they can take, and what every height costs them, alone and by pairs."""
 
@@ -192,9 +230,8 @@ class _Search:
         self.known = {frozenset(pair) for pair in clashes}
         self.joints = Joints(report)
         self.branches = read_branches(report, self.joints)
-        self.names = np.array(sorted(name for name, item in report.elements.items() if not item[0].startswith(NEVER_STOPS)))
-        self.low = np.array([report.elements[name][2].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
-        self.high = np.array([report.elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
+        self.contacts = Contacts(report, self.joints)
+        self.names, self.low, self.high = self.contacts.names, self.contacts.low, self.contacts.high
         self.unsure: dict[str, set[str]] = defaultdict(set)
         for link in report.uncertain:
             self.unsure[link.first].add(link.second)
@@ -214,7 +251,7 @@ class _Search:
     def _read_nodes(self, held: set[str]) -> None:
         report, joints = self.report, self.joints
         flows = {name: flow for branch in self.branches for name, flow in branch.flows.items()}
-        moving = {name for name, service in joints.fittings.items() if service in ("drain", "vent")} | joints.pipes
+        moving = self.contacts.moving
         self.uprights = sorted(name for name in joints.pipes if is_upright(report, name))
         free = {name for name in joints.pipes - set(self.uprights) if plan_length(report.straights[name]) >= STUB_M and abs(fall_of(report.straights[name])) < STEEP
                 and all(joints.end_at(name, other) is not None for other in joints.of(name))}
@@ -243,14 +280,15 @@ class _Search:
             if name in held:
                 stays |= set(ends(name))
         for name in moving:
-            for end, other in self._touching(name):
+            for end, other in self.contacts.of(name):
+                self.touching.add(frozenset((name, other)))
                 stays.add(end)
                 if other in moving:  # a pipe that is touched near one end can still turn about it
                     own = joints.point(end)[None, None].repeat(3, axis=1) if name in joints.pipes else report.elements[name][2]
                     near = [side for side in (0, 1) if other in joints.pipes and surface_distance(joints.point((other, side))[None], own, 1.0)[0] <= END_M + report.straights[other].width_m / 2]
                     stays |= {(other, near[0])} if near else set(ends(other))
         for name in self.uprights:  # its open end goes on where the file ends
-            stays |= {end for end in ends(name) if end in self._free}
+            stays |= {end for end in ends(name) if end in self.contacts.free_ends}
         roots = sorted({find(end) for name in moving for end in ends(name)})
         number = {root: index for index, root in enumerate(roots)}
         self.node = {end: number[find(end)] for name in moving for end in ends(name)}
@@ -263,37 +301,6 @@ class _Search:
             run = [min(one, two) if item in (one, two) else item for item in run]
         order = {item: index for index, item in enumerate(sorted(set(run)))}
         self.run_of = [order[item] for item in run]
-
-    @property
-    def _free(self) -> set[tuple[str, int]]:
-        if not hasattr(self, "_free_ends"):
-            self._free_ends = set(self.joints.free_ends())
-        return self._free_ends
-
-    def _touching(self, name: str) -> list[tuple[tuple[str, int], str]]:
-        """Ends of a part that touch a fixture or another part of the building services without being joined to it, and that part.
-
-        Within one file such pairs are among the uncertain joints, so that a fitting in a row is only compared with other files.
-        """
-        report, joints = self.report, self.joints
-        if name in joints.pipes:
-            open_ends = [(end, joints.point(end)[None]) for end in ((name, 0), (name, 1)) if end in self._free]
-        else:
-            open_ends = [((name, 0), np.unique(report.elements[name][2].reshape(-1, 3), axis=0))]
-        in_row = name not in joints.pipes and len(joints.of(name)) > 1
-        found = []
-        for end, points in open_ends:
-            reach = TOUCH_M + (report.straights[name].width_m / 2 if name in joints.pipes else 0)
-            near = self.names[((self.low < points.max(axis=0) + reach) & (self.high > points.min(axis=0) - reach)).all(axis=1)]
-            for other in map(str, near):
-                if other == name or other in joints.of(name) or not (other in report.services or report.elements[other][0].startswith(FIXTURES)):
-                    continue
-                if in_row and (report.file_of.get(other) == report.file_of.get(name) or other not in self.moving):
-                    continue
-                if surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
-                    found.append((end, other))
-                    self.touching.add(frozenset((name, other)))
-        return found
 
     # -- heights
 
