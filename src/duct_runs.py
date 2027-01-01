@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from multiprocessing import Pool
 from typing import Literal
 
@@ -20,6 +21,7 @@ from .duct_joints import between, heights_on, insulation, joint_on, loose_contac
 from .height_search import improve, lowest, retry
 from .ifc_network import Straight
 from .mesh_routing import inside_mesh
+from .near_parts import Boxes
 
 UPRIGHT_COSINE = 0.9998  # about one degree: a duct that leans more cannot get longer without leaving its place
 NEVER_STOPS = ("IfcWall", "IfcCurtainWall", "IfcOpening", "IfcSpace")  # ducts cross walls, and the opening moves with them
@@ -312,6 +314,11 @@ class _Cell:
     node: int
     mesh: np.ndarray
 
+    @cached_property
+    def outline(self) -> np.ndarray:
+        """Its outline in plan."""
+        return _hull(self.mesh.reshape(-1, 3)[:, :2])
+
 
 @dataclass(frozen=True)
 class _Zone:
@@ -343,6 +350,7 @@ class Heights:
         self.names = np.array(sorted(name for name, item in elements.items() if not item[0].startswith(NEVER_STOPS)))
         self.low = np.array([elements[name][2].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.high = np.array([elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
+        self.boxes = Boxes(self.low, self.high)
         self.rigid = {name for run in runs for name in run.parts}
         self.held_at: dict[str, set[str]] = defaultdict(set)  # what touches a part and stays
         for end in (end for run in runs for end in run.ends):
@@ -518,7 +526,7 @@ class Heights:
     def _beyond(self, upright: str, on_top: bool) -> list[str]:
         """The parts that an upright duct could meet when it gets longer."""
         low, high = beyond(self.report, upright, on_top, self.policy.farthest_m, self.policy.clearance_m)
-        return list(map(str, self.names[((self.low < high) & (self.high > low)).all(axis=1)]))
+        return list(map(str, self.names[self.boxes.touching(low, high)]))
 
     def _cost(self, cell: _Cell, name: str, other: np.ndarray, shifts: np.ndarray) -> np.ndarray:
         """1 for a clash that was there before, NEW_CLASH for one that was not."""
@@ -528,9 +536,9 @@ class Heights:
         known = pair in self.known
         cost = np.zeros(len(shifts))
         for clearance, price in ((self.policy.clearance_m, self.policy.close_price), (self.policy.least_clearance_m, NEW_CLASH)):
-            blocked = blocked_shifts(cell.mesh, other, clearance)
+            blocked = blocked_shifts(cell.mesh, other, clearance, cell.outline)
             if not known and any(low < 0 < high for low, high in blocked):  # it was as close as this before
-                blocked = blocked_shifts(cell.mesh, other, 0.0)
+                blocked = blocked_shifts(cell.mesh, other, 0.0, cell.outline)
             for low, high in blocked:
                 if self.report.elements[name][0].startswith(NOT_BEYOND):
                     low, high = closed_beyond(self.report.elements[name][0], cell.mesh, low, high)
@@ -561,7 +569,7 @@ class Heights:
         reach, side = self.policy.farthest_m + self.policy.clearance_m, self.policy.clearance_m
         margin = np.array([side, side, 2 * reach])
         low, high = mesh.min(axis=(0, 1)) - margin, mesh.max(axis=(0, 1)) + margin
-        return list(map(str, self.names[((self.low < high) & (self.high > low)).all(axis=1)]))
+        return list(map(str, self.names[self.boxes.touching(low, high)]))
 
     def _near(self, cell: _Cell) -> list[str]:
         left_out = {cell.part, *self.joined.get(cell.part, ()), *(end.part for end in self.runs[self.run_of[cell.node]].ends if end.kind != "fixed")}

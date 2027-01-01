@@ -24,6 +24,7 @@ from .duct_runs import IMPOSSIBLE, NEVER_STOPS, NEW_CLASH, NOT_BEYOND, Offset, _
 from .height_search import improve, lowest, retry
 from .ifc_network import Straight
 from .mesh_routing import surface_distance
+from .near_parts import Boxes
 
 CELL_M = 0.25  # a sloped pipe is measured in pieces this long
 TOUCH_M = 0.02
@@ -196,6 +197,7 @@ class Contacts:
         self.names = np.array(sorted(name for name, item in report.elements.items() if not item[0].startswith(NEVER_STOPS)))
         self.low = np.array([report.elements[name][2].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.high = np.array([report.elements[name][2].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
+        self.boxes = Boxes(self.low, self.high)
 
     def of(self, name: str) -> list[tuple[tuple[str, int], str]]:
         """Ends of a part that touch a fixture or another part of the building services without being joined to it, and that part.
@@ -211,7 +213,7 @@ class Contacts:
         found = []
         for end, points in open_ends:
             reach = TOUCH_M + (report.straights[name].width_m / 2 if name in joints.pipes else 0)
-            near = self.names[((self.low < points.max(axis=0) + reach) & (self.high > points.min(axis=0) - reach)).all(axis=1)]
+            near = self.names[self.boxes.touching(points.min(axis=0) - reach, points.max(axis=0) + reach)]
             for other in map(str, near):
                 if other == name or other in joints.of(name) or not (other in report.services or report.elements[other][0].startswith(FIXTURES)):
                     continue
@@ -418,7 +420,7 @@ class _Search:
         return np.minimum(low, high), np.maximum(low, high)
 
     def _in_box(self, low: np.ndarray, high: np.ndarray) -> list[str]:
-        return list(map(str, self.names[((self.low < high) & (self.high > low)).all(axis=1)]))
+        return list(map(str, self.names[self.contacts.boxes.touching(low, high)]))
 
     def _cells(self) -> list[_Cell]:
         cells = []
