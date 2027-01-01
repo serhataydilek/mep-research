@@ -364,7 +364,7 @@ class Heights:
         usual, least = offset_size(rise, _depth(line))[0], offset_size(self.policy.step_m, _depth(line))[0]
         taken = sorted([*taken, *(item for item in self._obstacles(part, line, kind) if kind == "all" or item[1] - item[0] < 0.5)])
         for low, high in taken:
-            start, end = reached + STUB_M, low - STUB_M
+            start, end = reached + STUB_M, min(low, length) - STUB_M  # an obstacle can lie beyond the end of the duct
             if end - start > least:
                 bounds = np.linspace(start, end, max(1, int((end - start) / usual)) + 1)
                 free += list(zip(bounds[:-1].tolist(), bounds[1:].tolist()))

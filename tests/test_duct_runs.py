@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from src.building_repair import Report, Settings
-from src.duct_runs import RunEnd, RunPolicy, best_divisions, blocked_shifts, choose_heights, offset_size, read_runs, run_groups
+from src.duct_runs import Heights, RunEnd, RunPolicy, best_divisions, blocked_shifts, choose_heights, offset_size, read_runs, run_groups
 from src.ifc_network import Link, Straight
 from src.mesh_detours import box_mesh
 
@@ -45,6 +45,21 @@ class Ducts:
         self.duct("down", (6, 0, 0), (6, 0, 2.85))
         self.link("up", "elbow 1", "level", "elbow 2", "down")
         return self
+
+
+class FreeLengthTests(unittest.TestCase):
+    def test_what_lies_beyond_the_end_of_a_duct_makes_no_free_length_there(self) -> None:
+        ducts = Ducts()
+        ducts.duct("level", (0, 0, 3), (4, 0, 3))
+        bracket = np.concatenate([box_mesh((3, -1, 3.9), (4.5, 1, 4)), box_mesh((4.3, -1, 2.9), (4.5, 1, 4))])  # over the duct, and down behind its end
+        ducts.part("bracket", "IfcBeam", (0, 0, 0), (1, 1, 1))
+        ducts.report.elements["bracket"] = "IfcBeam", "bracket", bracket
+        heights = Heights(ducts.report, read_runs(ducts.report), [("level", "bracket")], RunPolicy())
+        for kind in ("clashes", "all"):
+            with self.subTest(kind):
+                free = heights._free("level", (0.6, kind))
+                self.assertTrue(free)
+                self.assertLessEqual(max(end for _, end in free), 4.0)
 
 
 class ReadRunsTests(unittest.TestCase):
