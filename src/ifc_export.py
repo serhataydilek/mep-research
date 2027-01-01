@@ -452,7 +452,7 @@ class _Writer:
             result.append((part, cover))
         if missing > 0.05:
             self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{missing:.1f} m of the new pipes in place {self.place} have no insulation, because it would cut into another part. The old pipe had some."))
-        self.take_out([self.index[cover] for found in covers.values() for cover in found], name_dependents=False)
+        self.take_covers([cover for found in covers.values() for cover in found])
         return result
 
     def stay(self, items: Sequence[Piece], source: Sequence[str], taken: Sequence[str]) -> dict[int, Any]:
@@ -583,6 +583,9 @@ class _Writer:
         self.rides[name] = matrix @ self.rides.get(name, np.eye(4))
         return [self.index[cover] for cover in self.covers.get(name, ())]
 
+    def take_covers(self, covers: Sequence[str]) -> None:
+        self.take_out([self.index.pop(cover) for cover in covers], name_dependents=False)  # nobody may ask a removed entity for anything
+
     def settle_insulation(self) -> None:
         """Move insulation once its part is at its last place, or take it out where it would cut into something new."""
         for name, matrix in self.rides.items():
@@ -590,7 +593,7 @@ class _Writer:
                 mesh = self.report.elements[cover][2] if cover in self.report.elements else None
                 if mesh is not None and self.room and self.room.new_cuts(cover, mesh @ matrix[:3, :3].T + matrix[:3, 3], name):
                     self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{self.index[name].is_a()} {ifc_id(name)} was moved and has no insulation at its new place, because it would cut into another part."))
-                    self.take_out([self.index[cover]], name_dependents=False)
+                    self.take_covers([cover])
                 else:
                     self.move(self.index[cover], matrix)
 

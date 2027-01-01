@@ -13,7 +13,7 @@ import ifcopenshell.validate
 import numpy as np
 
 from src.building_repair import Report, Settings, _meshes, _separate_ids, load_building, read_insulation
-from src.ifc_export import ExportError, export_building, joints, pieces, write_file
+from src.ifc_export import ExportError, _Writer, export_building, joints, pieces, write_file
 from src.mesh_detours import mesh_contacts
 from src.ifc_network import port_links, read_straight
 
@@ -466,6 +466,15 @@ class WriteTests(unittest.TestCase):
                     self.assertIs(ifcopenshell.util.element.get_container(cover).is_a("IfcBuildingStorey"), True)
                     self.assertTrue(all(model.file.get_inverse(solid) for solid in cover.Representation.Representations[0].Items))
                 self.assertEqual(errors(model.file) - before, set())
+
+    def test_removed_insulation_is_forgotten(self) -> None:
+        """To ask a removed entity for its number can stop the whole program."""
+        model, _, item, old = self.insulated()
+        writers, finish = [], _Writer.finish
+        with mock.patch.object(_Writer, "finish", lambda writer: writers.append(writer) or finish(writer)):
+            meshes = self.write(model, item)
+        self.assertNotIn(old, writers[0].index)
+        self.assertLessEqual(writers[0].index.keys(), meshes.keys())
 
     def test_insulation_does_not_cut_into_a_beam(self) -> None:
         model, _, item, _ = self.insulated(blocked=True)
