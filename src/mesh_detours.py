@@ -111,14 +111,14 @@ class RepairPolicy:
     steps_per_reach: float = 1.5  # thin pipes get a finer grid, at most this many times radius plus clearance
     maximum_penetration_m: float = 0.6
     longer_in_wall_m: float = 0.25  # a pipe may run this much further inside a wall that holds its end
-    maximum_nodes: int = 150_000
+    maximum_nodes: int = 4_000_000
     tee_positions: int = 6
     bend_cost_m: float = 0.25  # a bend counts like this much pipe
     few_bends_only: bool = False  # accept only repairs that add at most FEW_BENDS bends
     rounds: int = 5
     # Window, margin, grid step and node limit of the searches for what is left.  The coarse grid gets thin
     # pipes round something large within the limit, the fine one finds narrow gaps.
-    last_searches: tuple[tuple[float, float, float, int], ...] = ((1.0, 1.5, 0.1, 150_000), (2.5, 1.5, 0.1, 300_000), (0.4, 0.4, 0.025, 600_000))
+    last_searches: tuple[tuple[float, float, float, int], ...] = ((1.0, 1.5, 0.1, 4_000_000), (2.5, 1.5, 0.1, 4_000_000), (0.4, 0.4, 0.025, 4_000_000))
 
 
 @dataclass(frozen=True)

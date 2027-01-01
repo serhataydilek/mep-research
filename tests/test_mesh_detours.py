@@ -389,7 +389,7 @@ class SafeShiftTests(FittingCase):
         asked, real = [], _solve
 
         def counted(job):
-            asked.append((sorted(job[0].clashing), job[2], job[3], job[4]))
+            asked.append((sorted(job[0].clashing), job[0].nodes, job[2], job[3], job[4]))
             return real(job)
 
         with patch("src.mesh_detours._solve", counted):
@@ -820,10 +820,10 @@ class RepairTests(unittest.TestCase):
     def test_coarse_search_helps_a_thin_pipe_with_a_long_way_round(self) -> None:
         network = PipeNetwork({"p": ((0, 0, 0), (10, 0, 0), 0.006)}, {}, ())
         slab = MeshObstacle("slab", box_mesh((4.4, -1.2, -1.2), (5.6, 1.2, 1.2)))
-        options = dict(windows_m=(1.0,), margins_m=(1.4,), clearances_m=(0.01,), maximum_nodes=60_000)
+        options = dict(windows_m=(1.0,), margins_m=(1.4,), clearances_m=(0.01,), maximum_nodes=100_000)
         repair, = self.solve(network, [slab], {"p": ["slab"]}, last_searches=(), **options)
         self.assertEqual((repair.status, repair.reasons), ("NOT_CLEARED", ("SEARCH_LIMIT",)))
-        repair, = self.solve(network, [slab], {"p": ["slab"]}, last_searches=((1.0, 1.5, 0.1, 60_000),), **options)
+        repair, = self.solve(network, [slab], {"p": ["slab"]}, last_searches=((1.0, 1.5, 0.1, 100_000),), **options)
         self.assertEqual(repair.status, "CLEARED", repair.reasons)
         self.assertGreaterEqual(repair.minimum_gap_m, 0.007)
         self.assertEqual(len(mesh_contacts(all_tubes(repair), slab.triangles)), 0)
@@ -833,8 +833,8 @@ class RepairTests(unittest.TestCase):
         network = PipeNetwork({"p": ((0, 0, 0), (12, 0, 0), 0.006)}, {}, ())
         slab, far = MeshObstacle("slab", box_mesh((4.4, -1.2, -1.2), (5.6, 1.2, 1.2))), beam("far", 7.6)
         with patch.object(_Progress, "solve_with_neighbours"):  # it would find the way as well, with much more work
-            repairs = self.solve(network, [slab, far], {"p": ["slab", "far"]}, windows_m=(0.4, 2.5), margins_m=(1.4, 1.4), clearances_m=(0.01,), maximum_nodes=60_000,
-                                 last_searches=((1.0, 1.5, 0.1, 60_000),))
+            repairs = self.solve(network, [slab, far], {"p": ["slab", "far"]}, windows_m=(0.4, 2.5), margins_m=(1.4, 1.4), clearances_m=(0.01,), maximum_nodes=2_400_000,
+                                 last_searches=((1.0, 1.5, 0.1, 100_000),))
         self.assertEqual([(item.status, item.reasons) for item in repairs], [("CLEARED", ())] * 2)
 
     def test_two_repairs_on_one_pipe_leave_only_the_untouched_pieces(self) -> None:

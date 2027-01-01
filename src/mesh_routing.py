@@ -17,14 +17,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from heapq import heappop, heappush
 from math import ceil, inf
 from typing import Sequence
 
 import numpy as np
 
+from .grid_occupancy import closed, mark_inside, mark_near
+from .grid_search import Costs, cheapest_route
+
 Point = tuple[float, float, float]
 EPSILON = 1e-6
+FIRST_MARGINS_M = (0.3, 0.8)  # the search looks close to both ends first
 _POINT_CHUNK, _TRIANGLE_CHUNK = 128, 4000
 
 
@@ -80,7 +83,7 @@ class RouteRequest:
 class RouteOutcome:
     status: str
     points: tuple[Point, ...] | None
-    expanded_nodes: int
+    expanded_nodes: int  # the nodes of all grids that were searched
 
 
 @dataclass(frozen=True)
@@ -147,7 +150,17 @@ def surface_distance(points: np.ndarray, triangles: np.ndarray, cap_m: float) ->
 
 
 def inside_mesh(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
-    """Parity test along a slightly tilted +x ray; exact for closed meshes."""
+    """Parity test along a slightly tilted +x ray.  Openings of the mesh, such as the ends of a tube, are closed for it."""
+    points = np.asarray(points, dtype=float)
+    result = np.zeros(len(points), dtype=bool)
+    near = ((points >= triangles.min(axis=(0, 1))) & (points <= triangles.max(axis=(0, 1)))).all(axis=1)
+    if not near.any():
+        return result
+    result[near] = _odd_hits(points[near], closed(triangles))
+    return result
+
+
+def _odd_hits(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     direction = np.array([1.0, 0.00131, 0.00217])
     a, edge1, edge2 = triangles[:, 0].astype(float), triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
     p = np.cross(direction, edge2)
@@ -194,100 +207,18 @@ def _occupancy(axes: Sequence[np.ndarray], obstacles: Sequence[MeshObstacle], re
     """Return (blocked, wall) node masks for nodes closer than ``reach`` to, or inside, a mesh."""
     shape = tuple(map(len, axes))
     blocked, wall = np.zeros(shape, dtype=bool), np.zeros(shape, dtype=bool)
-    for obstacle in obstacles:
-        target = wall if obstacle.penetrable else blocked
-        low, high = obstacle.triangles.min(axis=1), obstacle.triangles.max(axis=1)
-        window = [slice(np.searchsorted(line, low[:, n].min() - reach), np.searchsorted(line, high[:, n].max() + reach, "right"))
-                  for n, line in enumerate(axes)]
-        if any(part.start >= part.stop for part in window):
-            continue
-        for triangle, lo, hi in zip(obstacle.triangles, low - reach, high + reach):
-            box = tuple(slice(np.searchsorted(line, lo[n]), np.searchsorted(line, hi[n], "right")) for n, line in enumerate(axes))
-            if any(part.start >= part.stop for part in box) or target[box].all():
-                continue
-            nodes = np.stack(np.meshgrid(*(line[part] for line, part in zip(axes, box)), indexing="ij"), axis=-1)
-            distances = _squared_distances(nodes.reshape(-1, 3), triangle[None].astype(float))
-            target[box] |= (distances[:, 0] < reach * reach).reshape(nodes.shape[:3])
+    low, high = (np.array([line[end] for line in axes]) for end in (0, -1))
+    for target, penetrable in ((blocked, False), (wall, True)):
+        near = [item for item in obstacles if item.penetrable == penetrable and (item.low - reach <= high).all() and (item.high + reach >= low).all()]
+        if near:
+            mark_near(axes, np.concatenate([item.triangles for item in near]), reach, target)
         # Thick solids: nodes deeper than ``reach`` are inside without being near the surface.
-        nodes = np.stack(np.meshgrid(*(line[part] for line, part in zip(axes, window)), indexing="ij"), axis=-1)
-        open_nodes = ~target[tuple(window)]
-        if open_nodes.any() and len(obstacle.triangles) <= 2000:
-            deep = np.zeros(open_nodes.shape, dtype=bool)
-            deep[open_nodes] = inside_mesh(nodes[open_nodes], obstacle.triangles)
-            target[tuple(window)] |= deep
+        for item in near:
+            if len(item.triangles) <= 2000:
+                window = tuple(slice(np.searchsorted(line, item.low[n]), np.searchsorted(line, item.high[n], "right")) for n, line in enumerate(axes))
+                if target[window].size and not target[window].all():
+                    mark_inside([line[part] for line, part in zip(axes, window)], item.triangles, target[window])
     return blocked, wall
-
-
-def _search(
-    axes: Sequence[np.ndarray], blocked: np.ndarray, wall: np.ndarray, start: tuple[int, ...], goal: tuple[int, ...],
-    first_axis: Point, last_axis: Point, request: RouteRequest,
-) -> tuple[list[tuple[int, ...]] | None, int]:
-    """A* over (node, direction, whether the pipe may turn here); cost is metres plus bend and wall-crossing penalties."""
-    if blocked[start] or blocked[goal] or wall[start] or wall[goal]:
-        return None, 0
-    moves = [(axis, sign) for axis in range(3) if len(axes[axis]) > 1 for sign in (1, -1)]
-    lines = [line.tolist() for line in axes]
-    end = [lines[n][goal[n]] for n in range(3)]
-
-    def estimate(node: tuple[int, ...]) -> float:
-        return sum(abs(lines[n][node[n]] - end[n]) for n in range(3))
-
-    def aligned(move: tuple[int, int] | None, axis: Point) -> bool:
-        return move is not None and axis[move[0]] * move[1] > 1 - EPSILON
-
-    def opposed(move: tuple[int, int], axis: Point) -> bool:
-        return axis[move[0]] * move[1] < -0.5
-
-    best = {(start, None, True): 0.0}
-    parent: dict = {}
-    queue = [(estimate(start), 0.0, start, (-1, 0), None, inf)]  # the last value is the straight length since the last corner
-    leg = request.minimum_leg_m - EPSILON
-    expanded = 0
-    while queue:
-        _, negative, node, _, came, run = heappop(queue)
-        here = node, came, run >= leg
-        cost = -negative
-        if cost > best[here] + EPSILON:
-            continue
-        expanded += 1
-        if request.maximum_nodes is not None and expanded > request.maximum_nodes:
-            return None, expanded
-        if node == goal:
-            path, state = [], here
-            while state is not None:
-                path.append(state[0])
-                state = parent.get(state)
-            return path[::-1], expanded
-        for move in moves:
-            axis, sign = move
-            position = node[axis] + sign
-            if not 0 <= position < len(lines[axis]):
-                continue
-            following = (*node[:axis], position, *node[axis + 1:])
-            if blocked[following]:
-                continue
-            turning = not aligned(move, first_axis) if came is None else move != came
-            if (came is None and opposed(move, first_axis)) or (came is not None and move == (came[0], -came[1])):
-                continue
-            if turning and (wall[node] or run < leg):
-                continue
-            length = abs(lines[axis][position] - lines[axis][node[axis]])
-            straight = length + (0 if turning else run)
-            reached = cost + length * (request.penetration_cost if wall[following] else 1)
-            reached += request.bend_cost_m * turning
-            if following == goal:
-                if opposed((axis, -sign), last_axis):
-                    continue
-                last_turn = not aligned((axis, -sign), last_axis)
-                if last_turn and straight < leg:
-                    continue
-                reached += request.bend_cost_m * last_turn
-            state = following, move, straight >= leg
-            if reached < best.get(state, inf) - EPSILON:
-                best[state] = reached
-                parent[state] = here
-                heappush(queue, (reached + estimate(following), -reached, following, move, move, straight))
-    return None, expanded
 
 
 def _merge_collinear(points: Sequence[Point]) -> tuple[Point, ...]:
@@ -314,27 +245,44 @@ def route_request(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> R
             return RouteOutcome("INSUFFICIENT_FALL", None, 0)
         # Plan in plan view; every node must be free over the drain's full height range.
         axes[2] = _axis_lines(stubs[0][2], stubs[1][2], (), 0.02)
-    blocked, wall = _occupancy(axes, obstacles, request.radius_m + request.clearance_m + EPSILON)
-    if request.minimum_slope is not None:
-        blocked, wall = blocked.any(axis=2, keepdims=True), wall.any(axis=2, keepdims=True)
-        axes[2] = axes[2][:1]
-    start, goal = (tuple(int(np.argmin(np.abs(axes[n] - stub[n]))) for n in range(3)) for stub in stubs)
     unit = [tuple(np.asarray(port.axis) / np.linalg.norm(port.axis)) for port in (request.start, request.goal)]
-    nodes, expanded = _search(axes, blocked, wall, start, goal, *unit, request)
-    if nodes is None:
-        blocked_end = any(mask[node] for mask in (blocked, wall) for node in (start, goal))
-        limited = request.maximum_nodes is not None and expanded > request.maximum_nodes
-        return RouteOutcome("PORT_STUB_BLOCKED" if blocked_end else "SEARCH_LIMIT" if limited else "NO_PATH_IN_REGION", None, expanded)
+    costs = Costs(request.bend_cost_m, request.penetration_cost, request.minimum_leg_m)
+    sides = np.min(stubs, axis=0), np.max(stubs, axis=0)
+    distance, full, size, best = float((sides[1] - sides[0]).sum()), axes, 0, None
+    for margin in (*(item for item in FIRST_MARGINS_M if item < 0.7 * request.margin_m), None):
+        flat = request.minimum_slope is not None
+        axes = full if margin is None else [line if n == 2 and flat else line[(line >= sides[0][n] - margin - EPSILON) & (line <= sides[1][n] + margin + EPSILON)] for n, line in enumerate(full)]
+        nodes = int(np.prod([len(line) for line in axes]))
+        if request.maximum_nodes is not None and nodes > request.maximum_nodes:
+            break
+        blocked, wall = _occupancy(axes, obstacles, request.radius_m + request.clearance_m + EPSILON)
+        if flat:
+            blocked, wall = blocked.any(axis=2, keepdims=True), wall.any(axis=2, keepdims=True)
+            axes = [*axes[:2], axes[2][:1]]
+        start, goal = (tuple(int(np.argmin(np.abs(axes[n] - stub[n]))) for n in range(3)) for stub in stubs)
+        size += blocked.size
+        if any(mask[node] for mask in (blocked, wall) for node in (start, goal)):
+            return RouteOutcome("PORT_STUB_BLOCKED", None, size)
+        if answer := cheapest_route(axes, blocked, wall, start, goal, *unit, costs):
+            best = axes, answer[0]
+            if margin is not None and answer[1] <= distance + 2 * margin + 2 * request.bend_cost_m:
+                break  # a route that leaves this box and comes back has two bends and is longer
+    else:
+        if best is None:
+            return RouteOutcome("NO_PATH_IN_REGION", None, size)
+    if best is None:
+        return RouteOutcome("SEARCH_LIMIT", None, size)
+    axes, nodes = best
     path = [tuple(float(axes[n][node[n]]) for n in range(3)) for node in nodes]
     if request.minimum_slope is not None:
         lengths = np.concatenate([[0.0], np.cumsum([np.linalg.norm(np.subtract(b, a)) for a, b in zip(path, path[1:])])])
         if fall < request.minimum_slope * lengths[-1] - EPSILON:
-            return RouteOutcome("INSUFFICIENT_FALL", None, expanded)
+            return RouteOutcome("INSUFFICIENT_FALL", None, size)
         path = [(x, y, float(stubs[0][2] + fall * along / lengths[-1])) for (x, y, _), along in zip(path, lengths)]
     points = _merge_collinear([
         tuple(map(float, request.start.position)), *path, tuple(map(float, request.goal.position)),
     ])
-    return RouteOutcome("PATH_FOUND", points, expanded)
+    return RouteOutcome("PATH_FOUND", points, size)
 
 
 def _samples(points: Sequence[Point], step: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

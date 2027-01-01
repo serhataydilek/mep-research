@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -142,6 +143,24 @@ class MeshRoutingTests(unittest.TestCase):
     def test_search_stops_at_the_node_limit(self) -> None:
         outcome = route_request(request(maximum_nodes=5), [])
         self.assertEqual((outcome.status, outcome.points), ("SEARCH_LIMIT", None))
+
+    def test_small_boxes_first_give_as_short_a_route_as_the_whole_space(self) -> None:
+        random, routes, nodes = np.random.default_rng(3), [], [0, 0]
+        for _ in range(12):
+            middle = random.uniform((0.6, -0.6, -0.6), (2.4, 0.6, 0.6), (6, 3))
+            size = random.uniform(0.05, 0.8, (6, 3))
+            obstacles = [solid(str(n), *np.stack([m - s / 2, m + s / 2], axis=1).reshape(-1), penetrable=n == 0) for n, (m, s) in enumerate(zip(middle, size))]
+            ask = request(goal=(3, 0.2, 0.1), minimum_leg_m=0.15)
+            stepwise = route_request(ask, obstacles)
+            with patch("src.mesh_routing.FIRST_MARGINS_M", ()):
+                at_once = route_request(ask, obstacles)
+            self.assertEqual(stepwise.status, at_once.status)
+            if at_once.points:
+                routes.append([round(float(np.abs(np.diff(item.points, axis=0)).sum()) + 0.25 * len(item.points), 6) for item in (stepwise, at_once)])
+                nodes = [total + item.expanded_nodes for total, item in zip(nodes, (stepwise, at_once))]
+        self.assertGreater(len(routes), 5)
+        self.assertEqual([one for one, _ in routes], [two for _, two in routes])
+        self.assertLess(nodes[0], 0.7 * nodes[1])
 
 
 if __name__ == "__main__":
