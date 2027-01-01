@@ -192,7 +192,8 @@ def new_clashes(report: Report, meshes: Meshes, *, jobs: int = 4) -> set[Pair]:
     others = {f"{name}/": item[2] for name, item in report.elements.items() if name not in meshes and not item[0].startswith(NEVER_STOPS)}
     after = {tuple(sorted(pair)) if set(pair) <= set(meshes) else pair for pair in _contacts(report, pieces, {**others, **pieces}, jobs)}
     before = lambda one, two: surface_clashes({one: report.elements[one][2]}, {two: report.elements[two][2]}, report.straights)
-    own = insulation(report) | {(part, cover) for cover, part in report.insulation.items()}
+    covers = any(report.elements[name][0] == "IfcCovering" for pair in after for name in pair)
+    own = insulation(report) | {(part, cover) for cover, part in report.insulation.items()} if covers else set()
     return {pair for pair in after if pair not in own and not before(*pair)}
 
 
