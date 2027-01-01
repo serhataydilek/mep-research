@@ -170,6 +170,28 @@ def clean(points: Sequence[Point]) -> tuple[Point, ...]:
     return (*kept, points[-1])
 
 
+def _line_distance(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> float:
+    """The smallest distance between the straight pieces ab and cd."""
+    def to_piece(point: np.ndarray, start: np.ndarray, end: np.ndarray) -> float:
+        along = end - start
+        return float(np.linalg.norm(start + along * np.clip((point - start) @ along / max(along @ along, 1e-18), 0, 1) - point))
+
+    least = min(to_piece(a, c, d), to_piece(b, c, d), to_piece(c, a, b), to_piece(d, a, b))
+    across = np.cross(b - a, d - c)
+    if (size := float(across @ across)) > 1e-18:  # not parallel, so the nearest points may lie between the ends
+        s, t = float(np.cross(c - a, d - c) @ across) / size, float(np.cross(c - a, b - a) @ across) / size
+        if 0 <= s <= 1 and 0 <= t <= 1:
+            least = min(least, abs(float((c - a) @ across)) / size**0.5)
+    return least
+
+
+def touches_itself(points: Sequence[Point], radius: float) -> bool:
+    """Whether a pipe along these points runs into itself.  A small step to the side does not count."""
+    pieces = [(np.asarray(a, float), np.asarray(b, float)) for a, b in zip(points, points[1:])]
+    return any(_line_distance(*one, *two) < 2 * radius - ON_LINE_M for n, one in enumerate(pieces) for m, two in enumerate(pieces[n + 2:])
+               if m or (one[1] - one[0]) @ (two[1] - two[0]) < 0)
+
+
 def without_kinks(points: Sequence[Point]) -> np.ndarray:
     """A route without the points that lie on the straight line between their neighbours."""
     kept = [np.array(points[0], float)]

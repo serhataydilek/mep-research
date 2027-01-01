@@ -109,6 +109,17 @@ class MoveDrainsTests(unittest.TestCase):
         self.assertEqual([reason for reason, _ in moves.left.values()], ["NO_ROOM_FOR_FALL"])
         self.assertLessEqual(falls(drains, moves)["level"], 0.05 + 1e-6)
 
+    def test_short_pipe_drawn_the_wrong_way_is_not_turned_against_its_fittings(self) -> None:
+        """A rigid fitting does not bend with the pipe: from 14 % up to 1 % down the pipe would turn by nine degrees."""
+        for drawn, turned in ((-0.1, False), (-0.02, True)):
+            drains = Drains().stack(drawn, length=0.4)
+            moves = solve(drains)
+            line = drains.report.straights["level"]
+            slope = lambda line: (line.end[2] - line.start[2]) / 0.28
+            change = abs(slope(moved_line(line, moves.heights.get("level", (0.0, 0.0)))) - slope(line))
+            self.assertEqual(change > 1e-6, turned, drawn)
+            self.assertLessEqual(change, 0.05 + 1e-6)
+
     def test_long_pipe_drops_with_two_bends(self) -> None:
         for turned in (False, True):
             drains = Drains().stack()

@@ -50,6 +50,12 @@ class SurfaceDistanceTests(unittest.TestCase):
 
 
 class MeshRoutingTests(unittest.TestCase):
+    def test_ends_a_hair_out_of_line_are_joined_straight(self) -> None:
+        for off in (5e-6, 1e-4):  # models hold such differences; a piece across would be too short, so the pipe went round in a loop
+            outcome = route_request(request(goal=(3, off, 0), minimum_leg_m=0.1, minimum_stubs_m=(0.1, 0.1)), [])
+            self.assertEqual(len(outcome.points), 2, outcome.points)
+            self.assertEqual(outcome.points[-1], (3, off, 0))
+
     def assert_valid(self, req, obstacles, status="VALID"):
         route = route_request(req, obstacles)
         self.assertIsNotNone(route.points, route.status)

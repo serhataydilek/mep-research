@@ -8,7 +8,7 @@ import numpy as np
 
 from src.ifc_network import Link, Straight
 from src.mesh_detours import box_mesh, mesh_contacts, tube_mesh
-from src.pipe_fittings import FittingSizes, fit, minimum_leg, read_sizes
+from src.pipe_fittings import FittingSizes, fit, minimum_leg, read_sizes, touches_itself
 
 
 class Building:
@@ -90,6 +90,23 @@ class ReadSizesTests(unittest.TestCase):
         run = house.pipe((-1.0, 0.0, 0.0), (-0.03, 0.0, 0.0), 0.01), house.pipe((0.03, 0.0, 0.0), (1.0, 0.0, 0.0), 0.01)
         house.fitting(box_mesh((-0.03, -0.01, -0.01), (0.03, 0.03, 0.01)), *run, house.pipe((0.0, 0.03, 0.0), (0.0, 1.0, 0.0), 0.01))
         self.assertEqual(tuple(round(v, 6) for v in house.sizes().tee(0.02, 0.01)[:2]), (0.06, 0.06))
+
+
+class TouchesItselfTests(unittest.TestCase):
+    def test_pipe_that_comes_back_to_its_own_line_touches_itself(self) -> None:
+        loop = [(0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1), (0, 1, 0), (0, 3, 0)]
+        self.assertTrue(touches_itself(loop, 0.01))
+
+    def test_pipe_that_crosses_itself_touches_itself(self) -> None:
+        cross = [(0, 0, 0), (2, 0, 0), (2, 1, 0), (1, 1, 0), (1, -1, 0)]
+        self.assertTrue(touches_itself(cross, 0.01))
+        self.assertFalse(touches_itself([*cross[:3], (2, 1, 0.1), (1, 1, 0.1), (1, -1, 0.1)], 0.04))
+        self.assertTrue(touches_itself([*cross[:3], (2, 1, 0.1), (1, 1, 0.1), (1, -1, 0.1)], 0.06))
+
+    def test_bends_and_detours_do_not(self) -> None:
+        self.assertFalse(touches_itself([(0, 0, 0), (1, 0, 0), (1, 0.03, 0), (2, 0.03, 0)], 0.02))  # a small step to the side
+        self.assertFalse(touches_itself([(0, 0, 0), (1, 0, 0), (1, 0.05, 0), (0, 0.05, 0)], 0.02))  # back with room between
+        self.assertTrue(touches_itself([(0, 0, 0), (1, 0, 0), (1, 0.03, 0), (0, 0.03, 0)], 0.02))
 
 
 class FitTests(unittest.TestCase):

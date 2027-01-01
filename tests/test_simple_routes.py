@@ -35,6 +35,10 @@ class SimpleRouteTests(unittest.TestCase):
     def test_ports_on_one_line_are_joined_straight(self) -> None:
         self.assertEqual(self.routes((0, 0, 0), (1, 0, 0), (3, 0, 0), (-1, 0, 0)), [((0, 0, 0), (3, 0, 0))])
 
+    def test_ports_a_hair_out_of_line_are_joined_straight(self) -> None:
+        first = next(simple_routes(Port((0, 0, 0), (1, 0, 0)), Port((3, 1e-4, 0), (-1, 0, 0)), (0.2, 0.2), 0.2, 1.0))
+        self.assertEqual(first, ((0, 0, 0), (3, 1e-4, 0)))
+
     def test_ports_at_a_right_angle_need_one_bend(self) -> None:
         first = self.routes((0, 0, 0), (1, 0, 0), (2, 1, 0), (0, -1, 0))[0]
         self.assertEqual(first, ((0, 0, 0), (2, 0, 0), (2, 1, 0)))

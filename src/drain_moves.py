@@ -46,6 +46,7 @@ class DrainPolicy:
     step_m: float = 0.025
     farthest_m: float = 0.6  # besides what the fall needs
     steepest: float = 0.05
+    most_turn: float = 0.05  # a straight pipe changes its fall by no more than this, because its fittings do not bend with it
     shortest_upright_m: float = 0.1
 
 
@@ -381,6 +382,7 @@ class _Search:
         drawn = (line.end[2] - line.start[2]) / pipe.length
         slope = drawn + (end - start) / pipe.length
         steepest = max(self.policy.steepest, abs(drawn)) + 1e-9
+        too_far = np.abs(slope - drawn) > self.policy.most_turn + 1e-9
         if pipe.flow is None and not pipe.vent:
             return [_Way(None, drawn, IMPOSSIBLE * (np.abs(slope - drawn) > 1e-9))]
         if pipe.vent:
@@ -392,7 +394,8 @@ class _Search:
             cost = np.where(fall >= abs(keep) - 1e-9, 0.1 * price * np.clip(fall - abs(keep), 0, None) / self.policy.steepest, np.where(fall >= down * drawn - 1e-9, price, IMPOSSIBLE))
             cost = np.where(fall > steepest, IMPOSSIBLE, cost)
         rise = end - start - (keep - drawn) * pipe.length
-        fits = (np.abs(rise) > 1e-6 if pipe.vent else down * rise > 1e-6) & (drop_size(rise, line.width_m)[0] + 2 * DROP_END_M <= pipe.length)
+        cost = np.where(too_far, IMPOSSIBLE, cost)
+        fits = (abs(keep - drawn) <= self.policy.most_turn + 1e-9) & (np.abs(rise) > 1e-6 if pipe.vent else down * rise > 1e-6) & (drop_size(rise, line.width_m)[0] + 2 * DROP_END_M <= pipe.length)
         ways = [_Way(None, keep, cost)]
         if fits.any():
             ways += [_Way(place, keep, np.where(fits, DROP_PRICE + MOVE_PRICE * np.abs(rise), IMPOSSIBLE)) for place in DROP_PLACES]

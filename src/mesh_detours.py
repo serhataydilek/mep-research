@@ -27,7 +27,7 @@ from typing import Callable, Collection, Iterator, Mapping, Sequence
 import numpy as np
 
 from .mesh_routing import MeshObstacle, Penetration, Point, Port, RouteReport, RouteRequest, inside_mesh, _samples, check_route, route_request, stub_end, surface_distance
-from .pipe_fittings import STRAIGHT_COSINE, Fitting, FittingSizes, fit
+from .pipe_fittings import STRAIGHT_COSINE, Fitting, FittingSizes, fit, touches_itself
 from .simple_routes import MOST_BENDS, simple_routes
 
 TUBE_SIDES = 12
@@ -704,7 +704,7 @@ def _connect(start: Port, goal: Port, radius: float, obstacles: Sequence[MeshObs
             return None
         if not sizes:
             return report
-        fitted = fit([(points, radius)], met, sizes)
+        fitted = None if touches_itself(points, radius) else fit([(points, radius)], met, sizes)
         tight, gap = _too_tight(fitted[1], near, clearance, (start, goal), request.stub_length_m) if fitted else ((), GAP_LIMIT_M)
         if not fitted or tight:
             reason = "NO_ROOM_FOR_FITTING", tight

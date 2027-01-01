@@ -19,12 +19,14 @@ import ifcopenshell.util.element
 import ifcopenshell.util.system
 import numpy as np
 
-from .building_repair import CACHE, Report, Settings, find_clashes, ifc_files, ifc_id, inspect_building, named_parts, outside_pairs
+from .building_repair import CACHE, Report, Settings, _neighbours, _off_line, find_clashes, ifc_files, ifc_id, inspect_building, named_parts, outside_pairs
 from .duct_joints import loose_contacts
 from .drain_moves import moved_line
 from .drain_network import fall_of
 from .drain_repair import DRAINS, changed_drains
 from .duct_repair import changed_ducts
+from .ifc_network import Straight
+from .insulation import near_removed
 from .mesh_detours import mesh_contacts, mesh_gap
 from .mesh_routing import surface_distance
 from .pipe_fittings import without_kinks
@@ -339,8 +341,17 @@ def _compare_falls(original: Report, drains: Mapping[str, Any], written: Report)
     return wrong
 
 
-def _wrong_insulation(original: Report, written: Report, new: Collection[str]) -> list[str]:
-    """Insulation that is not round its part, lies on nothing, or cuts into a part that a pipe may not cut into either."""
+def _is_kept(line: Straight | None, place: Mapping[str, Any]) -> bool:
+    """Whether a pipe is a piece of an old one that stayed where it was."""
+    on = lambda end, points: _off_line(np.array(end), points[0], points[-1]) < SAME_SHAPE_M
+    return line is not None and any(on(line.start, kept["points_m"]) and on(line.end, kept["points_m"]) for kept in place["kept_pipes"])
+
+
+def _wrong_insulation(original: Report, written: Report, new: Collection[str], place_of: Mapping[str, Mapping[str, Any]] = {}) -> list[str]:
+    """Insulation that is not round its part, lies on nothing, or cuts into a part that a pipe may not cut into either.
+
+    ``place_of`` gives the place of every new pipe and fitting.
+    """
     had = {cover for cover, part in original.insulation.items() if cover in original.elements}
     wrong = [f"The insulation {cover} lies on no part." for cover in sorted(had & written.elements.keys() - written.insulation.keys())]
     soft = (*written.settings.penetrable, "IfcOpening", "IfcSpace")
@@ -350,6 +361,8 @@ def _wrong_insulation(original: Report, written: Report, new: Collection[str]) -
     for link in written.links:
         joined[link.first].add(link.second)
         joined[link.second].add(link.first)
+    was_joined = _neighbours((link.first, link.second) for link in original.links)
+    near = {place["place_id"]: near_removed(place["removed_ids"], was_joined) for place in place_of.values()}
     for cover, part in sorted(written.insulation.items()):
         if part not in written.elements or cover not in written.elements:
             continue
@@ -371,10 +384,11 @@ def _wrong_insulation(original: Report, written: Report, new: Collection[str]) -
             continue
         if part not in new or (below > body.min(axis=(0, 1)) + 0.005).any() or (above < body.max(axis=(0, 1)) - 0.005).any():
             wrong.append(f"The insulation {cover} is not round its part {part}.")
-        if part in original.elements:
+        if part in original.elements or part in place_of and _is_kept(written.straights.get(part), place_of[part]):
             continue  # what is left of an old pipe keeps its place, and its insulation too
         beside = {part, *joined[part]}
         beside |= {other for name in joined[part] for other in joined[name]}
+        beside |= near[place_of[part]["place_id"]] if part in place_of else set()
         for n in np.flatnonzero(((low < above) & (high > below)).all(axis=1)):
             if hard[n] not in beside and hard[n] not in new and cut(hard[n]):
                 wrong.append(f"The insulation {cover} cuts into {hard[n]}.")
@@ -400,7 +414,7 @@ def read_back(original: Report, results: Mapping[str, Any], written: Report, sou
     if results.get("drains"):
         wrong += _compare_falls(original, results["drains"], written)
     wrong += _compare_relations(original, written, place_of, source, folder)
-    wrong += _wrong_insulation(original, written, new | moved_parts | pieces_of.keys() | moved)
+    wrong += _wrong_insulation(original, written, new | moved_parts | pieces_of.keys() | moved, place_of)
     for place in results["places"]:
         for part in place["moved_parts"]:
             turn = np.array(part["matrix"], float)

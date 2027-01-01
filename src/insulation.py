@@ -12,7 +12,7 @@ from .mesh_detours import mesh_contacts
 from .mesh_routing import Point, inside_mesh, surface_distance
 from .repaired_building import repaired_building
 
-STEP_M = 0.02
+STEP_M = 0.005
 THINNEST_M, THICKEST_M = 0.003, 0.2
 
 
@@ -30,7 +30,7 @@ def thickness_on(report: Report, part: str, cover: str) -> float | None:
 
 def cut_by(mesh: np.ndarray, radius: float, points: np.ndarray) -> bool:
     """Whether a part reaches into a round body with its middle line on the points.  A body that all of it lies in, such as the ground, does not."""
-    if (surface_distance(points, mesh, 2 * radius) < radius - 1e-3).any():
+    if (surface_distance(points, mesh, 2 * radius) < radius - 1e-4).any():
         return True
     inside = inside_mesh(points, mesh)
     return bool(inside.any() and not inside.all())
@@ -38,6 +38,12 @@ def cut_by(mesh: np.ndarray, radius: float, points: np.ndarray) -> bool:
 
 def middle_points(lines: Sequence[tuple[Point, Point]]) -> np.ndarray:
     return np.concatenate([np.linspace(a, b, max(2, int(np.ceil(np.linalg.norm(np.subtract(b, a)) / STEP_M)) + 1)) for a, b in lines])
+
+
+def near_removed(removed: Collection[str], joined: Mapping[str, set[str]]) -> set[str]:
+    """What the removed parts of a place were joined to, with the fitting or the pipe behind it.  New insulation may reach into these, as into a valve at the end of the line."""
+    near = {other for name in removed for other in joined[name]}
+    return near | {other for name in near for other in joined[name]}
 
 
 class RoomForInsulation:
@@ -58,9 +64,7 @@ class RoomForInsulation:
 
     def own(self, place_ids: Collection[int], removed: Collection[str]) -> set[str]:
         """The pieces of these places and what they are joined to, with the fitting or the pipe behind it."""
-        near = {other for name in removed for other in self.joined[name]}
-        near |= {other for name in near for other in self.joined[name]}
-        return near | {name for name in self.names if name.startswith(("pipe of place ", "repaired place ")) and int(name.split(",")[0].rsplit(" ", 1)[1]) in place_ids}
+        return near_removed(removed, self.joined) | {name for name in self.names if name.startswith(("pipe of place ", "repaired place ")) and int(name.split(",")[0].rsplit(" ", 1)[1]) in place_ids}
 
     def free(self, lines: Sequence[tuple[Point, Point]], radius: float, own: Collection[str]) -> bool:
         points = middle_points(lines)

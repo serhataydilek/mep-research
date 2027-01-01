@@ -576,6 +576,18 @@ class ReviewTests(BuildingTestCase):
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after", "equipment_connections")], [1, 0, 0, 1])
 
+    def test_rest_of_a_pipe_has_no_clash_that_the_pipe_did_not_have(self) -> None:
+        """The tube that stands for the rest is a little wider than the drawn pipe, and can touch what the pipe only passes."""
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 6.0)
+        structure.beam(4.5)
+        structure.beam(0.8, z=-0.1508)  # its top is 0.8 mm below the pipe
+        self.files(pipes=pipes, structure=structure)
+        report = self.inspect()
+        self.assertEqual(len(find_clashes(report).clashes), 1)
+        summary = repair_building(report, jobs=1)["summary"]
+        self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after")], [1, 0, 0])
+
     def test_elbow_may_touch_the_equipment_only_where_the_pipe_ends_in_it(self) -> None:
         pipes, second, structure = Model(), Model(), Model()
         pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)

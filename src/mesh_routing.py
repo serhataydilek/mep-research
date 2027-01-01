@@ -28,6 +28,7 @@ from .grid_search import Costs, cheapest_route
 
 Point = tuple[float, float, float]
 EPSILON = 1e-6
+IN_LINE_M = 2e-4  # ends that are out of line by less count as in line
 FIRST_MARGINS_M = (0.3, 0.8)  # the search looks close to both ends first
 _POINT_CHUNK, _TRIANGLE_CHUNK = 128, 4000
 
@@ -238,8 +239,10 @@ def _merge_collinear(points: Sequence[Point]) -> tuple[Point, ...]:
     kept = [points[0]]
     for index in range(1, len(points) - 1):
         before, after = np.subtract(points[index], kept[-1]), np.subtract(points[index + 1], points[index])
-        size = np.linalg.norm(before) * np.linalg.norm(after)
+        size, whole = np.linalg.norm(before) * np.linalg.norm(after), np.subtract(points[index + 1], kept[-1])
         if size < EPSILON**2 or np.dot(before, after) >= size * (1 - 1e-9):
+            continue
+        if np.dot(before, after) > 0 and np.linalg.norm(np.cross(before, whole)) < IN_LINE_M * np.linalg.norm(whole):
             continue
         kept.append(points[index])
     return (*kept, points[-1])
@@ -251,6 +254,9 @@ def route_request(request: RouteRequest, obstacles: Sequence[MeshObstacle]) -> R
     ends = np.array([request.start.position, request.goal.position, *stubs])
     low, high = ends.min(axis=0) - request.margin_m, ends.max(axis=0) + request.margin_m
     axes = [_axis_lines(low[n], high[n], (stubs[0][n], stubs[1][n]), request.grid_step_m) for n in range(3)]
+    for n in range(3 if request.minimum_slope is None else 2):
+        if abs(stubs[0][n] - stubs[1][n]) < IN_LINE_M:  # two lines this close would force the route into a loop
+            axes[n] = _axis_lines(low[n], high[n], (stubs[0][n],), request.grid_step_m)
     fall = stubs[1][2] - stubs[0][2]
     if request.minimum_slope is not None:
         shortest = sum(abs(stubs[0][n] - stubs[1][n]) for n in range(2))

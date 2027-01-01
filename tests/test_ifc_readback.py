@@ -10,8 +10,43 @@ import ifcopenshell.util.element
 
 from src.building_repair import Settings, ifc_files, inspect_building, repair_building
 from src.ifc_export import export_building, main, write_file
-from src.ifc_readback import _compare_parts, box_differences, new_parts, read_back, read_written, second_program
+from src.ifc_readback import _compare_parts, _wrong_insulation, box_differences, new_parts, read_back, read_written, second_program
+from src.insulation import cut_by, middle_points
+from src.mesh_detours import box_mesh, tube_mesh
+from tests.test_drain_network import Drains
 from tests.test_ifc_export import Model, fitting, place
+
+
+class InsulationTests(unittest.TestCase):
+    """A pipe that went to a valve through a bend was replaced, and its insulation with it."""
+
+    def reports(self):
+        before, after = Drains(), Drains()
+        for building in (before, after):
+            building.part("valve", "IfcFlowController", (1, -0.1, -0.1), (1.2, 0.1, 0.1), "heating")
+            building.part("filter", "IfcFlowTreatmentDevice", (0.4, 0.06, -0.1), (0.6, 0.2, 0.1), "air")
+        before.pipe("old", (0, 0, 0), (0.9, 0, 0), 0.05, "heating")
+        before.pipe("short", (0.9, 0, 0), (1, 0, 0), 0.05, "heating")
+        before.link("old", "short", "valve")
+        return before, after
+
+    def wrong(self, before, after, place):
+        after.pipe("new", (0, 0, 0), (0.98, 0, 0), 0.05, "heating")
+        after.body("cover", "IfcCovering", tube_mesh([(0, 0, 0), (1.02, 0, 0)], 0.07))
+        after.report.insulation["cover"] = "new"
+        place = {"place_id": 7, "removed_ids": ["old"], "kept_pipes": [], **place}
+        return _wrong_insulation(before.report, after.report, {"new"}, {"new": place})
+
+    def test_only_parts_that_the_old_pipe_did_not_lead_to_are_cut(self) -> None:
+        self.assertEqual(self.wrong(*self.reports(), {}), ["The insulation cover cuts into filter."])
+
+    def test_rest_of_a_pipe_keeps_its_insulation(self) -> None:
+        self.assertEqual(self.wrong(*self.reports(), {"kept_pipes": [{"points_m": [[0, 0, 0], [0.98, 0, 0]], "radius_m": 0.025}]}), [])
+
+    def test_writer_leaves_out_insulation_that_only_just_cuts(self) -> None:
+        points = middle_points([((0, 0, 0), (0.5, 0, 0))])
+        edge = lambda away: box_mesh((0.249, away, -0.1), (0.251, 1, 0.1))  # a thin edge between two points that were measured
+        self.assertEqual([cut_by(edge(away), 0.03, points) for away in (0.0295, 0.0305)], [True, False])
 
 
 class ReadbackTests(unittest.TestCase):

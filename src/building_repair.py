@@ -946,6 +946,21 @@ def _off_line(point: np.ndarray, start: Sequence[float], end: Sequence[float]) -
     return float(np.linalg.norm(a + along * np.clip((point - a) @ along / (along @ along), 0, 1) - point))
 
 
+def _old_parts(kept: PipeLine, removed: Collection[str], report: Report) -> list[str]:
+    """The removed parts that lay where a piece of pipe is kept."""
+    line = np.linspace(kept[0][0], kept[0][-1], max(3, int(np.linalg.norm(np.subtract(kept[0][-1], kept[0][0])) / 0.01) + 1))[1:-1]
+    result = []
+    for name in sorted(removed):
+        if axis := report.straights.get(name):
+            one, two = np.subtract(axis.end, axis.start), np.subtract(kept[0][-1], kept[0][0])
+            lay = abs(one @ two) >= STRAIGHT_COSINE * np.linalg.norm(one) * np.linalg.norm(two) and min(_off_line(point, axis.start, axis.end) for point in line) < ON_THE_FACE_M
+        else:
+            lay = bool((surface_distance(line, report.elements[name][2], kept[1]) < kept[1]).any() or inside_mesh(line, report.elements[name][2]).any())
+        if lay:
+            result.append(name)
+    return result
+
+
 def _length_at(pipe: PipeLine, mesh: np.ndarray) -> tuple[float, bool]:
     """How much of a pipe touches or lies in a part, and whether that is only at its ends."""
     points = np.concatenate([np.linspace(a, b, max(2, round(float(np.linalg.norm(np.subtract(b, a))) / 0.01) + 1)) for a, b in zip(pipe[0], pipe[0][1:])])
@@ -1062,6 +1077,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         repairs = [Repair("NOT_CLEARED", item.clashing_ids, reasons=("NEW_CLASH",), blocked_by=tuple(sorted(wrong.get(n, set()) & set(elements))), spots=item.spots)
                    if n in wrong or item.removed_ids & lost else item for n, item in enumerate(repairs)]
     new, removed, others, allowed, of = measured.new, measured.removed, measured.others, measured.allowed, _repair_number
+    had = lambda piece, name: any((part, name) in original or (name, part) in original for part in _old_parts(leftovers[piece], repairs[of(piece)].removed_ids, report))
     leftovers = {f"{n}/kept/{k}": pipe for n, item in enumerate(repairs) for k, pipe in enumerate(item.kept_pipes)}
     by_file: dict[str, dict[str, np.ndarray]] = defaultdict(dict)
     for name, mesh in {**new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}.items():
@@ -1075,7 +1091,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         hard = {name: mesh for name, mesh in hard_parts(report, file).items() if name not in removed}
         hard |= {name: mesh for other, meshes in by_file.items() if _compared(settings, file, other) for name, mesh in meshes.items()}
         after |= {frozenset((piece, name)) for piece, name in surface_clashes(pieces, hard, axes, joined)
-                  if (not allowed(piece, name) if piece in new and name in others else piece in new or name not in elements or not (
+                  if (not allowed(piece, name) if piece in new and name in others else piece in new or name not in elements or had(piece, name) and not (
                       set(repairs[of(piece)].removed_ids) & found.network.connected.keys() and ends_in_equipment(leftovers[piece][0], elements[name])))}
 
     hard = {file: {name: elements[name] for name in hard_parts(report, file)} for file in {report.file_of[piece] for piece in clashes}}

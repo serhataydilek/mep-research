@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 Point = tuple[float, float, float]
 SQUARE = 1e-5  # axes that are off by less count as parallel or square
 SAME_M = 1e-6
+IN_LINE_M = 2e-4  # ends that are out of line by less count as in line, as on the grid
 MOST_BENDS = 3
 
 
@@ -43,7 +44,7 @@ def simple_routes(start: Port, goal: Port, stubs_m: tuple[float, float], leg_m: 
     frame = _frame(np.array(start.axis, float), np.array(goal.axis, float))
     if frame is None:
         return
-    end = [0.0 if abs(value) < SAME_M else float(value) for value in frame @ (b - a)]
+    end = [0.0 if abs(value) < IN_LINE_M else float(value) for value in frame @ (b - a)]
     arrival = frame @ np.array(goal.axis, float)
     k = int(np.argmax(np.abs(arrival)))
     sign = 1.0 if arrival[k] > 0 else -1.0
