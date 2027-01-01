@@ -5,11 +5,13 @@ import numpy as np
 
 from src.building_repair import surface_clashes
 from src.drain_network import fall_of, read_branches
-from src.drain_repair import changed_drains, repair_drains
+from src.drain_repair import DrainSlides, changed_drains, repair_drains
 from src.duct_joints import joint_on
 from src.duct_moves import new_clashes
+from src.duct_runs import RunPolicy
 from src.duct_repair import changed_ducts, repair_ducts
 from src.repaired_building import repaired_building
+from src.slides import Slide
 from tests.test_drain_network import Drains
 from tests.test_duct_runs import Ducts
 
@@ -215,11 +217,11 @@ class DrainSlideTests(unittest.TestCase):
         self.assertEqual(result["slides"], [])
 
     def test_flat_pipe_does_not_get_flatter(self) -> None:
-        drains = self.short_run(0.005)
-        drains.part("footing", "IfcFooting", (-1, -4, -1.2), (2, 4, -0.08), file="structure.ifc")  # no room for more fall
-        result = self.repair(drains, x=0.4, y=(-1.0, 0.25))
-        for item in result["falls"]:
-            self.assertGreaterEqual(item["after"], min(item["before"], item["needed"]) - 1e-4)
+        slides = DrainSlides(self.short_run(0.005).report, RunPolicy(), ())
+        for way, accepted in ((1.0, False), (-1.0, False), (0.0, True)):  # one way the first pipe gets longer, the other way the second
+            slide = Slide((0.0, way, 0.0), 0.3, ("elbow 1", "elbow 2", "short"), (), (("first", "straight", 1), ("second", "straight", 0)))
+            with self.subTest(way=way):
+                self.assertEqual(slides.accepts(slide), accepted)
 
     def test_fall_in_the_bends_is_told(self) -> None:
         item, = self.repair(Drains().stack(0.02))["falls"]
