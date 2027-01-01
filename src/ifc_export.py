@@ -32,6 +32,7 @@ from .drain_export import DrainWriter
 from .duct_export import DuctWriter
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
+from .pipe_fittings import without_kinks
 
 SHORTEST_M = 1e-4  # shorter pieces are rounding
 SAME_RADIUS_M = 1e-3
@@ -98,7 +99,7 @@ def pieces(place: Mapping[str, Any]) -> list[Piece]:
     pipe = lambda ends, radius, kept: Piece("pipe", ends, _point(np.mean(ends, axis=0)), radius, radius, kept)
     found = []
     for line in place["new_pipes"]:
-        points = np.array(line["points_m"], float)
+        points = without_kinks(line["points_m"])
         for start, end in zip(points, points[1:]):
             found += [pipe(ends, line["radius_m"], False) for ends in _stretches(start, end, taken)]
     found += [pipe((_point(line["points_m"][0]), _point(line["points_m"][-1])), line["radius_m"], True) for line in place["kept_pipes"]]

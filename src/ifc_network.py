@@ -319,8 +319,11 @@ def joint_face(mesh: np.ndarray, other: np.ndarray, tolerance_m: float = PORT_M)
 
 
 def geometry_links(straights: Mapping[str, Straight], fittings: Mapping[str, np.ndarray], tolerance_m: float = PORT_M) -> list[Link]:
-    """Links read from positions: an end on the fitting that fits it best, or two ends that meet in one line."""
-    pairs = set()
+    """Links read from positions: an end on the fitting that fits it best, or two ends that meet in one line.
+
+    Some programs draw a coupling as two thin discs, one on each pipe.  Then the discs are linked and not the pipes.
+    """
+    pairs, disc = set(), {}
     ends = [(name, piece, np.array(centre)) for name, piece in sorted(straights.items()) for centre in (piece.start, piece.end)]
     names = sorted(name for name, mesh in fittings.items() if len(mesh))
     if names and ends:
@@ -332,13 +335,16 @@ def geometry_links(straights: Mapping[str, Straight], fittings: Mapping[str, np.
             gap, other = min(((_gap(centre, rim, fittings[names[k]], tolerance_m), names[k]) for k in close), default=(np.inf, ""))
             if gap <= tolerance_m:
                 pairs.add(tuple(sorted((name, other))))
+                if np.ptp((fittings[other] - centre) @ np.subtract(piece.end, piece.start)) < FLAT_M * _length(piece):
+                    disc[name, tuple(centre)] = other
     if ends:
         places = np.array([centre for _, _, centre in ends])
         for n, (name, piece, centre) in enumerate(ends):
             for k in np.flatnonzero(np.linalg.norm(places[n + 1:] - centre, axis=1) <= tolerance_m) + n + 1:
-                other, second, _ = ends[k]
+                other, second, there = ends[k]
                 if other != name and _parallel(piece, second):
-                    pairs.add(tuple(sorted((name, other))))
+                    one, two = disc.get((name, tuple(centre))), disc.get((other, tuple(there)))
+                    pairs.add(tuple(sorted((one, two) if one and two and one != two else (name, other))))
     return [Link(*pair, "geometry") for pair in sorted(pairs)]
 
 

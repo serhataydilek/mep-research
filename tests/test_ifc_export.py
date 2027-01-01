@@ -38,6 +38,11 @@ class PieceTests(unittest.TestCase):
         self.assertEqual([round(float(np.linalg.norm(np.subtract(*item.ends))), 6) for item in pipes], [0.9, 0.8, 0.9])
         self.assertEqual([item.kind for item in pieces(U_SHAPE) if item.kept], ["pipe"])
 
+    def test_point_that_does_not_turn_the_pipe_does_not_cut_it(self) -> None:
+        ends = lambda *points: [item.ends for item in pieces(place([points]))]
+        self.assertEqual(ends((0, 0, 0), (0.035, 0.0001, 0), (0.3, 0.0001, 0)), [((0.0, 0.0, 0.0), (0.3, 0.0001, 0.0))])
+        self.assertEqual(len(ends((0, 0, 0), (2, 0, 0), (4, 0.03, 0))), 2)  # one straight pipe would be 1.5 cm off
+
     def test_reducer_takes_its_length_from_the_pipe(self) -> None:
         items = pieces(place([[(0, 0, 0), (1, 0, 0)]], [fitting("reducer", (0.05, 0, 0), (0, 0, 0), (0.1, 0, 0))]))
         self.assertEqual([(item.kind, item.ends) for item in items], [("pipe", ((0.1, 0.0, 0.0), (1.0, 0.0, 0.0))), ("reducer", ((0.0, 0.0, 0.0), (0.1, 0.0, 0.0)))])

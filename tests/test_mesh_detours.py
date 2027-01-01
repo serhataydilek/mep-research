@@ -506,6 +506,16 @@ class RegionTests(unittest.TestCase):
         self.assertLess(first, 4.0)
         self.assertGreater(second, 4.9)
 
+    def test_place_where_two_searches_meet_is_not_an_end(self) -> None:
+        """Otherwise the repair gets a branch that leads to nothing."""
+        for apart in np.arange(0.9, 1.5, 0.05):
+            with self.subTest(apart=round(float(apart), 2)):
+                network, beams = straight(), [beam("one", 4.0), beam("two", 4.0 + apart)]
+                graph = _Graph(network)
+                for region in _regions(graph, {"p": _nodes_near(graph, "p", beams)}, [*bodies(network), *beams], 0.4, 0.025, set()):
+                    along = [graph.position[node][0] for node in region.nodes]
+                    self.assertEqual(sorted(end.port.position[0] for end in region.ends), [min(along), max(along)])
+
     def test_region_ends_at_a_valve_that_is_held(self) -> None:
         region = self.region(frozenset({"valve", "reducer"}))
         self.assertEqual((region.removed, region.fixed), ({"b"}, {"valve", "reducer"}))

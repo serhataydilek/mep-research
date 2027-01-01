@@ -511,8 +511,10 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
         possible, beside, steps = True, False, {}
         for node in sorted(group):
             name = graph.owner[node]
-            if cut_at.get(node):
-                step = cut_at[node]
+            step = cut_at.get(node)
+            if step and node + step in group and graph.owner[node + step] == name and not (node + step in cut_at and _facing_away(node, node + step, cut_at)):
+                continue  # another search took the pipe on the other side, so nothing ends here
+            if step:
                 axis = (graph.position[node - step] - graph.position[node]) / np.linalg.norm(graph.position[node - step] - graph.position[node])
                 tip = graph.position[graph.span[name][1 if step > 0 else 0]]
                 kept = (tuple(map(float, graph.position[node])), tuple(map(float, tip))) if np.linalg.norm(tip - graph.position[node]) > 1e-6 else ()

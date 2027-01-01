@@ -215,6 +215,14 @@ class GeometryLinkTests(unittest.TestCase):
         elbow, sink = box_mesh((1, -0.06, -0.06), (1.12, 0.06, 0.06)), box_mesh((1.004, -0.5, -0.5), (1.5, 0.5, 0.5))
         self.assertEqual(geometry_links({"p": pipe((0, 0, 0), (1, 0, 0))}, {"sink": sink, "elbow": elbow}), [Link("elbow", "p", "geometry")])
 
+    def test_coupling_drawn_as_two_discs_sits_between_its_pipes(self) -> None:
+        pipes = {"p": pipe((0, 0, 0), (1, 0, 0)), "q": pipe((1.004, 0, 0), (2, 0, 0))}
+        disc = lambda x: box_mesh((x, -0.05, -0.05), (x, 0.05, 0.05))
+        found = lambda fittings: {(link.first, link.second) for link in geometry_links(pipes, fittings)}
+        self.assertEqual(found({"a": disc(1.0), "b": disc(1.004)}), {("a", "p"), ("a", "b"), ("b", "q")})
+        self.assertEqual(found({"a": disc(1.0)}), {("a", "p"), ("a", "q"), ("p", "q")})
+        self.assertEqual(found({"a": disc(0.0), "b": disc(2.0)}), {("a", "p"), ("p", "q"), ("b", "q")})  # caps at the far ends
+
     def test_fitting_on_a_valve_is_linked(self) -> None:
         # Without this link the fitting would look free and could be moved away from its valve.
         elbow, valve = hollow_tube(0.05, 0.045, 0.1), hollow_tube(0.05, 0.045, 0.2) + (0.1, 0, 0)

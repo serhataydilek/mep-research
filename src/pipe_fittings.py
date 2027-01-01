@@ -23,6 +23,7 @@ SAME_SIZE = 0.02
 STRAIGHT_COSINE, SHARPEST_COSINE = 0.9998, -0.0872  # 1 and 95 degrees
 FACE_M = 0.004  # corners of a fitting this close to the pipe end belong to its collar
 ARC_PIECES = 6
+ON_LINE_M = 5e-4  # a point this close to a straight line does not turn it
 
 
 @dataclass(frozen=True)
@@ -167,6 +168,17 @@ def clean(points: Sequence[Point]) -> tuple[Point, ...]:
             continue
         kept.append(points[n])
     return (*kept, points[-1])
+
+
+def without_kinks(points: Sequence[Point]) -> np.ndarray:
+    """A route without the points that lie on the straight line between their neighbours."""
+    kept = [np.array(points[0], float)]
+    for here, following in zip(np.array(points[1:-1], float).reshape(-1, 3), np.array(points[2:], float).reshape(-1, 3)):
+        along = (following - kept[-1]) / np.linalg.norm(following - kept[-1])
+        ahead = (here - kept[-1]) @ along
+        if not (0 < ahead < np.linalg.norm(following - kept[-1]) and np.linalg.norm(here - kept[-1] - ahead * along) < ON_LINE_M):
+            kept.append(here)
+    return np.array([*kept, points[-1]], float)
 
 
 def fit(tree: Sequence[PipeLine], ends: Sequence[tuple[Point, float]], sizes: FittingSizes) -> tuple[list[tuple[Point, Point, float]], list[Fitting]] | None:

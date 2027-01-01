@@ -27,6 +27,7 @@ from .drain_repair import DRAINS, changed_drains
 from .duct_moves import changed_ducts
 from .mesh_detours import mesh_gap
 from .mesh_routing import surface_distance
+from .pipe_fittings import without_kinks
 
 MOVED_M = 0.001
 JOINED_M = 0.02  # joined parts are at most this far apart
@@ -165,7 +166,8 @@ def _compare_parts(results: Mapping[str, Any], written: Report, new: set[str]) -
     lines, fittings = [], []
     for place in results["places"]:
         for line in place["new_pipes"]:
-            lines += [(place, np.array(a), np.array(b), line["radius_m"], []) for a, b in zip(line["points_m"], line["points_m"][1:])]
+            points = without_kinks(line["points_m"])
+            lines += [(place, a, b, line["radius_m"], []) for a, b in zip(points, points[1:])]
         lines += [(place, np.array(line["points_m"][0]), np.array(line["points_m"][-1]), line["radius_m"], []) for line in place["kept_pipes"]]
         thinnest = min((line["radius_m"] for line in (*place["new_pipes"], *place["kept_pipes"])), default=0.0)
         fittings += [(place, item, thinnest) for item in place["fittings"]]
