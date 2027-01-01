@@ -173,15 +173,32 @@ class DuctExportTests(unittest.TestCase):
         self.assertFalse(answer.ok)
         self.assertTrue(answer.broken)
 
-    def test_insulation_that_stays_behind_is_named(self) -> None:
-        model = building("IFC4")
+    def insulated(self, **with_):
+        model = building("IFC4", **with_)
         cover = model.add("IfcCovering", "Duct Insulation", (0.5, 0, 2.9), (7, 0, 2.9), 0.25)
+        cover.PredefinedType = "INSULATION"
         model.file.createIfcRelCoversBldgElements(model.guid(), model.owner, None, None, next(part for part in model.parts if part.Name.endswith(":2")), [cover])
         model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+        return model, cover.GlobalId
+
+    def test_insulation_follows_its_duct(self) -> None:
+        model, cover = self.insulated()
         answer = self.round_trip(model)
-        self.assertEqual(([item.code for item in self.warnings], self.results["ducts"]["summary"]["clashes_after"]), (["PART_LEFT_BEHIND"], 0))
-        self.assertIn(cover.GlobalId, self.warnings[0].text)
-        self.assertTrue(answer.ok, answer)
+        self.assertEqual((self.warnings, self.results["ducts"]["summary"]["clashes_after"], answer.ok), ([], 0, True), answer)
+        part = self.written.insulation[cover]
+        (low, high), (around_low, around_high) = ((mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))) for mesh in (self.written.elements[part][2], self.written.elements[cover][2]))
+        self.assertAlmostEqual(float(low[2] + high[2]), float(around_low[2] + around_high[2]), delta=0.002)
+
+    def test_check_finds_insulation_that_stayed_behind(self) -> None:
+        model, cover = self.insulated()
+
+        def back(after):
+            move = after.by_guid(cover).ObjectPlacement.RelativePlacement.Location
+            move.Coordinates = (*move.Coordinates[:2], move.Coordinates[2] + 300.0)
+
+        answer = self.round_trip(model, back)
+        self.assertFalse(answer.ok)
+        self.assertIn(cover, " ".join(answer.wrong))
 
     def test_tap_in_the_side_of_a_riser(self) -> None:
         for ports in (True, False):

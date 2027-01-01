@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -25,7 +25,7 @@ from .drain_moves import moved_line
 from .drain_network import fall_of
 from .drain_repair import DRAINS, changed_drains
 from .duct_moves import changed_ducts
-from .mesh_detours import mesh_gap
+from .mesh_detours import mesh_contacts, mesh_gap
 from .mesh_routing import surface_distance
 from .pipe_fittings import without_kinks
 
@@ -338,23 +338,68 @@ def _compare_falls(original: Report, drains: Mapping[str, Any], written: Report)
     return wrong
 
 
+def _wrong_insulation(original: Report, written: Report, new: Collection[str]) -> list[str]:
+    """Insulation that is not round its part, lies on nothing, or cuts into a part that a pipe may not cut into either."""
+    had = {cover for cover, part in original.insulation.items() if cover in original.elements}
+    wrong = [f"The insulation {cover} lies on no part." for cover in sorted(had & written.elements.keys() - written.insulation.keys())]
+    soft = (*written.settings.penetrable, "IfcOpening", "IfcSpace")
+    hard = [name for name, item in sorted(written.elements.items()) if name not in written.insulation and not item[0].startswith(soft)]
+    low, high = (np.array([getattr(written.elements[name][2], end)(axis=(0, 1)) for name in hard]).reshape(-1, 3) for end in ("min", "max"))
+    joined = defaultdict(set)
+    for link in written.links:
+        joined[link.first].add(link.second)
+        joined[link.second].add(link.first)
+    for cover, part in sorted(written.insulation.items()):
+        if part not in written.elements or cover not in written.elements:
+            continue
+        mesh, body = written.elements[cover][2], written.elements[part][2]
+        below, above = mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))
+        cut = lambda name: bool(len(mesh_contacts(mesh, written.elements[name][2])))
+        if cover in original.elements:
+            if part not in new or part not in original.elements:
+                continue
+            was, was_body = original.elements[cover][2], original.elements[part][2]
+            shift = body.min(axis=(0, 1)) - was_body.min(axis=(0, 1))
+            if not np.allclose(body.max(axis=(0, 1)) - was_body.max(axis=(0, 1)), shift, atol=MOVED_M):
+                continue  # not moved in one piece
+            if not np.allclose(below - was.min(axis=(0, 1)), shift, atol=2 * MOVED_M):
+                wrong.append(f"The insulation {cover} did not move with its part {part}.")
+            elif np.linalg.norm(shift) > MOVED_M:
+                wrong += [f"The insulation {cover} cuts into {hard[n]}." for n in np.flatnonzero(((low < above) & (high > below)).all(axis=1))
+                          if hard[n] not in {part, *joined[part]} and cut(hard[n]) and not (hard[n] in original.elements and len(mesh_contacts(was, original.elements[hard[n]][2])))]
+            continue
+        if part not in new or (below > body.min(axis=(0, 1)) + 0.005).any() or (above < body.max(axis=(0, 1)) - 0.005).any():
+            wrong.append(f"The insulation {cover} is not round its part {part}.")
+        if part in original.elements:
+            continue  # what is left of an old pipe keeps its place, and its insulation too
+        beside = {part, *joined[part]}
+        beside |= {other for name in joined[part] for other in joined[name]}
+        for n in np.flatnonzero(((low < above) & (high > below)).all(axis=1)):
+            if hard[n] not in beside and hard[n] not in new and cut(hard[n]):
+                wrong.append(f"The insulation {cover} cuts into {hard[n]}.")
+    return wrong
+
+
 def read_back(original: Report, results: Mapping[str, Any], written: Report, source: Path, folder: Path) -> Readback:
     """Compare the written files in ``folder`` with the original ones in ``source`` and with the results."""
     replaced = {name for place in results["places"] for name in place["removed_ids"]}
     moved = {name for place in results["places"] for part in place["moved_parts"] for name in part["part_ids"]}
     moved_parts, pieces_of, wrong_moved, lost = _compare_moved(original, results, written)
-    new = new_parts(original, results, written) - pieces_of.keys()
+    covers = {cover for cover in written.insulation if cover not in original.elements}
+    new = new_parts(original, results, written) - pieces_of.keys() - covers
     before, after = _links(original, replaced), _links(written, new)
     broken = _broken(before, after, replaced, moved)
     broken |= _broken(_links(original, replaced, stored_only=True), _links(written, new, stored_only=True), replaced, moved)
     broken |= _lost_far_links(original, written, replaced - moved, new - moved)
     were_open = np.array([end for _, end in _open_ends(original, replaced, before)]).reshape(-1, 3)
     opened = {name for name, end in _open_ends(written, new, after) if not (np.linalg.norm(were_open - end, axis=1) < JOINED_M).any()}
-    changed = {name for name, item in original.elements.items() if name not in replaced and name not in moved_parts and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
+    on_changed = {cover for cover, part in original.insulation.items() if part in replaced or part in moved_parts}
+    changed = {name for name, item in original.elements.items() if name not in replaced and name not in moved_parts and name not in on_changed and (name not in written.elements or _box_moved(item[2], written.elements[name][2]))}
     wrong, place_of = _compare_parts(results, written, new - moved)
     if results.get("drains"):
         wrong += _compare_falls(original, results["drains"], written)
     wrong += _compare_relations(original, written, place_of, source, folder)
+    wrong += _wrong_insulation(original, written, new | moved_parts | pieces_of.keys() | moved)
     for place in results["places"]:
         for part in place["moved_parts"]:
             turn = np.array(part["matrix"], float)

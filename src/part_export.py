@@ -69,12 +69,13 @@ class PartWriter:
         self.added: dict[Any, list[Any]] = defaultdict(list)
         self.notes: dict[tuple[Note, ...], list[Any]] = defaultdict(list)
         self.types: dict[str, Any] = {}
+        self.followed: set[int] = set()  # insulation that moved with its part
         writer.seed = hashlib.sha256(json.dumps([writer.building, f"{self.word}s", *seed, *([writer.file] if copies else [])], sort_keys=True).encode()).hexdigest()
         writer.ids = 0
 
     def finish(self) -> None:
         """What is done once for all changed parts."""
-        changed = {self.writer.index[name].id() for name in self.names}
+        changed = {self.writer.index[name].id() for name in self.names} | self.followed
         for name in self.names:
             for relation in self.model.get_inverse(self.writer.index[name]):
                 self.writer.name_dependents(relation, changed, f"belongs to a {self.word} that was moved, and stays at its old place.")
@@ -91,6 +92,7 @@ class PartWriter:
     def move(self, name: str, height: float) -> None:
         part = self.writer.index[name]
         self.writer.move(part, _shift(height * UP))
+        self.followed |= {cover.id() for cover in self.writer.follow(name, _shift(height * UP))}
         self.untrue(part, _changes_with_height)
         self.note(part, ("Moved Up", "length", height))
 

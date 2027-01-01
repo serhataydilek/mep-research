@@ -222,6 +222,28 @@ class InspectBuildingTests(BuildingTestCase):
         self.assertEqual(load_settings(None), Settings())
 
 
+class InsulationTests(BuildingTestCase):
+    def insulated(self, kind: str = "INSULATION") -> tuple[str, str]:
+        model = Model()
+        pipe = model.pipe("Pipe Types:Cold Water:1", (0, 0, 0))
+        cover = model.add("IfcCovering", "Insulation", (0, 0, 0), model.file.createIfcCircleProfileDef("AREA", None, None, 0.09), (1.0, 0.0, 0.0), 4.0)
+        cover.PredefinedType = kind
+        model.file.createIfcRelCoversBldgElements(ifcopenshell.guid.new(), None, None, None, pipe, [cover])
+        model.beam(2.0)
+        self.write("pipes.ifc", model)
+        return pipe.GlobalId, cover.GlobalId
+
+    def test_insulation_is_read_with_its_pipe(self) -> None:
+        pipe, cover = self.insulated()
+        report = self.inspect()
+        self.assertEqual(report.insulation, {cover: pipe})
+        self.assertIn(cover, find_clashes(report).network.covers[pipe])
+
+    def test_ceiling_is_no_insulation(self) -> None:
+        self.insulated("CEILING")
+        self.assertEqual(self.inspect().insulation, {})
+
+
 class ReviewTests(BuildingTestCase):
     """Ways in which a real clash could disappear, or a wrong number be shown, without a message."""
 

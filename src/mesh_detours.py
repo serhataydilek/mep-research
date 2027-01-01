@@ -76,6 +76,7 @@ class PipeNetwork:
     connected: Mapping[str, frozenset[str]] = field(default_factory=dict)  # equipment without a link that a pipe ends in
     ground: frozenset[str] = frozenset()  # large bodies, such as the ground, that pipes may stay inside
     last: frozenset[str] = frozenset()  # parts that move only when nothing else helps
+    covers: Mapping[str, frozenset[str]] = field(default_factory=dict)  # the insulation on a part and on what is joined to it, which is no obstacle for a new pipe
     sizes: Mapping[str, FittingSizes] = field(default_factory=dict)  # by part; parts without sizes get routes without fittings
     room: Mapping[str, tuple[float, ...]] = field(default_factory=dict)  # free distances for insulation, widest first, that a repair keeps if it costs no bend
 
@@ -155,6 +156,7 @@ class _Region:
     clashing: frozenset[str]
     removed: frozenset[str]
     fixed: frozenset[str]
+    covers: frozenset[str]  # insulation that goes with the removed parts
     ends: tuple[_End, ...]
     nodes: frozenset[int]
     # Every valve with the ends that lie on the side of its start; no ends are known inside a loop.
@@ -412,7 +414,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             state = np.ones(len(points), dtype=bool)
             near = ((low <= points.max(axis=0) + reach) & (high >= points.min(axis=0) - reach)).all(axis=1)
             for n in np.flatnonzero(near):
-                if obstacles[n].obstacle_id != name:
+                if obstacles[n].obstacle_id != name and obstacles[n].obstacle_id not in graph.network.covers.get(name, ()):
                     if obstacles[n].obstacle_id in ground and inside_mesh(points, obstacles[n].triangles).all():
                         continue
                     state &= (surface_distance(points, obstacles[n].triangles, 2 * reach) >= reach) & ~inside_mesh(points, obstacles[n].triangles)
@@ -464,6 +466,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
                       and not (node in cut_at and other in cut_at and graph.owner[node] == graph.owner[other] and _facing_away(node, other, cut_at))]
         return group
 
+    covers = lambda names: frozenset().union(*(graph.network.covers.get(name, ()) for name in names))
     size = lambda node: segments[graph.owner[node]][2] if graph.owner[node] in segments else 0.0
 
     def around(nodes: Collection[int]) -> tuple[np.ndarray, int]:
@@ -501,7 +504,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             new = np.array(sorted(set(map(tuple, pieces)) - set(map(tuple, region.pieces)))).reshape(-1, 5)
             if any(not _buried(pieces, earth[k]).all() for k in around_it | {int(k) for k in reached_by(new) if _buried(new, earth[k]).any()}):
                 continue
-            yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
+            yield replace(region, clashing=region.clashing.union(*(other.clashing for other in met)), others=len(met), removed=removed, covers=covers(removed), fixed=fixed, ends=tuple(ends), nodes=nodes, inline=inline, pieces=pieces, bends=bends)
 
     cut_steps = []
     while left:
@@ -552,7 +555,7 @@ def _regions(graph: _Graph, seeds: Mapping[str, Sequence[int]], obstacles: Seque
             fixed -= removed
             pieces, bends = around(group)
             cut_steps.append(steps)
-            result.append(_Region(clashing, removed, frozenset(fixed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends))
+            result.append(_Region(clashing, removed, frozenset(fixed), covers(removed), tuple(ends) if possible else (), frozenset(group), tuple(inline), tuple(fixed_ends), beside, graph.network.sizes.get(min(clashing)), pieces, bends))
     return [replace(region, shifted=tuple(shifted(region, steps))) if shift and region.sizes and region.ends else region for region, steps in zip(result, cut_steps)]
 
 
@@ -921,7 +924,7 @@ def _rebuild(job: Job, *, simple: bool = False, limit: float = inf) -> Repair:
     if len(region.ends) == 1:
         return failed("SINGLE_END")
     kept = tuple((end.kept, end.radius_m) for end in region.ends if end.kept)
-    around = [item if item.connected == (item.obstacle_id in region.fixed) else replace(item, connected=not item.connected) for item in obstacles if item.obstacle_id not in region.removed]
+    around = [item if item.connected == (item.obstacle_id in region.fixed) else replace(item, connected=not item.connected) for item in obstacles if item.obstacle_id not in region.removed and item.obstacle_id not in region.covers]
     around += [MeshObstacle(f"kept/{n}", tube_mesh(points, radius), connected=True) for n, (points, radius) in enumerate(kept)]
     # A wall that already holds an end does not block, nor does the equipment in which the pipe ends; the length inside is limited below instead.
     tips = np.array([np.asarray(end.port.position) + np.asarray(end.port.axis) * 2 * (end.radius_m + clearance) for end in region.ends])

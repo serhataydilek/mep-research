@@ -12,8 +12,9 @@ import ifcopenshell.util.system
 import ifcopenshell.validate
 import numpy as np
 
-from src.building_repair import Report, Settings, _meshes, _separate_ids, load_building
+from src.building_repair import Report, Settings, _meshes, _separate_ids, load_building, read_insulation
 from src.ifc_export import ExportError, export_building, joints, pieces, write_file
+from src.mesh_detours import mesh_contacts
 from src.ifc_network import port_links, read_straight
 
 
@@ -151,7 +152,8 @@ class Model:
         _separate_ids(self.file)
         elements = _meshes(self.file, "", None)
         straights = {name: piece for name, (_, _, mesh) in elements.items() if (piece := read_straight(self.file.by_guid(name.split("#")[0]), mesh, 0.001)[0])}
-        return Report(Settings(name="test"), elements=elements, straights=straights, links=port_links(self.file))
+        return Report(Settings(name="test"), elements=elements, straights=straights, links=port_links(self.file), insulation=read_insulation(self.file),
+                      services={name: (element[0], "cold water", "") for name, element in elements.items() if self.file.by_guid(name.split("#")[0]).is_a("IfcDistributionElement")}, file_of={name: "" for name in elements})
 
 
 def bounds(mesh):
@@ -431,19 +433,48 @@ class WriteTests(unittest.TestCase):
         names = [part.GlobalId for part in model.file.by_type("IfcRoot")]
         self.assertEqual(len(names), len(set(names)))
 
-    def test_insulation_of_a_removed_pipe_is_reported(self) -> None:
-        for stays in (False, True):
-            with self.subTest(pipe_stays=stays):
-                model, parts, item = self.building()
-                cover = model.add("IfcCovering", "Insulation", (1, 0, 0), (5, 0, 0), 0.07)
-                model.file.createIfcRelCoversBldgElements(model.guid(), model.owner, None, None, parts[1], [cover])
-                if not stays:
-                    item["kept_pipes"] = []
-                    item["new_pipes"][0]["points_m"][0], item["new_pipes"][0]["points_m"][-1] = model.at((1, 0, 0)), model.at((5, 0, 0))
-                self.write(model, item)
-                self.assertEqual([finding.code for finding in self.findings], ["PART_LEFT_BEHIND"])
-                self.assertIn(cover.GlobalId, self.findings[0].text)
-                self.assertEqual(len(model.file.by_type("IfcRelCoversBldgElements")), stays)
+    def insulated(self, schema="IFC4", stays=True, blocked=False):
+        """The pipe that is repaired has 20 mm of insulation."""
+        model, parts, item = self.building(schema)
+        cover = model.add("IfcCovering", "Insulation", (1, 0, 0), (5, 0, 0), 0.07)
+        cover.PredefinedType = "INSULATION"
+        model.colour(cover)
+        model.file.createIfcRelCoversBldgElements(model.guid(), model.owner, None, None, parts[1], [cover])
+        if not stays:
+            item["kept_pipes"] = []
+            item["new_pipes"][0]["points_m"][0], item["new_pipes"][0]["points_m"][-1] = model.at((1, 0, 0)), model.at((5, 0, 0))
+        if blocked:
+            model.add("IfcBeam", "Beam", (3, 0.16, 0), (3, 0.16, 2), 0.1)  # 10 mm beside the new pipe
+        return model, parts, item, cover.GlobalId
+
+    def test_insulation_follows_its_pipe(self) -> None:
+        for schema, stays in (("IFC4", False), ("IFC4", True), ("IFC2X3", True)):
+            with self.subTest(schema=schema, pipe_stays=stays):
+                model, parts, item, old = self.insulated(schema, stays)
+                before = errors(model.file)
+                meshes = self.write(model, item)
+                self.assertEqual(self.findings, [])
+                self.assertNotIn(old, meshes)
+                links = {link.RelatingBuildingElement.GlobalId: cover for link in model.file.by_type("IfcRelCoversBldgElements") for cover in link.RelatedCoverings}
+                untouched = {parts[0].GlobalId, parts[2].GlobalId}
+                self.assertEqual(links.keys(), {name for name, (kind, _, _) in meshes.items() if kind != "IfcCovering"} - untouched)
+                for part, cover in links.items():
+                    (low, high), (around_low, around_high) = bounds(meshes[part][2]), bounds(meshes[cover.GlobalId][2])
+                    self.assertTrue((around_low < low + 1e-3).all() and (around_high > high - 1e-3).all())
+                    self.assertAlmostEqual(float(((around_high - around_low) - (high - low)).max()), 0.04, delta=0.01)
+                    self.assertEqual((cover.Name, cover.PredefinedType), ("Insulation:3", "INSULATION"))
+                    self.assertIs(ifcopenshell.util.element.get_container(cover).is_a("IfcBuildingStorey"), True)
+                    self.assertTrue(all(model.file.get_inverse(solid) for solid in cover.Representation.Representations[0].Items))
+                self.assertEqual(errors(model.file) - before, set())
+
+    def test_insulation_does_not_cut_into_a_beam(self) -> None:
+        model, _, item, _ = self.insulated(blocked=True)
+        meshes = self.write(model, item)
+        self.assertEqual([finding.code for finding in self.findings], ["NO_ROOM_FOR_INSULATION"])
+        self.assertIn("1.8 m", self.findings[0].text)
+        beam = next(mesh for kind, _, mesh in meshes.values() if kind == "IfcBeam")
+        covers = [mesh for kind, _, mesh in meshes.values() if kind == "IfcCovering"]
+        self.assertEqual((len(covers), [len(mesh_contacts(mesh, beam)) for mesh in covers]), (10, [0] * 10))  # all but the piece beside the beam
 
     def test_same_input_gives_the_same_ids(self) -> None:
         model, _, item = self.building()

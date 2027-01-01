@@ -104,6 +104,7 @@ class Report:
     data: dict[str, PipeData] = field(default_factory=dict)  # size, material and flow of every straight round pipe, as far as the file has them
     links: list[Link] = field(default_factory=list)
     uncertain: list[Link] = field(default_factory=list)  # parts that look joined, but no link says so
+    insulation: dict[str, str] = field(default_factory=dict)  # each insulation with the part that it is on
     copies: dict[str, dict[str, str]] = field(default_factory=dict)  # for each file, parts of other files with the IFC id of their copy in it
 
     @property
@@ -160,6 +161,12 @@ def _meshes(model: Any, digest: str, cache: Path | None) -> dict[str, Element]:
         unfinished.write_bytes(pickle.dumps(meshes))
         os.replace(unfinished, path)
     return meshes
+
+
+def read_insulation(model: Any) -> dict[str, str]:
+    """Every insulation with the pipe, duct or fitting that it is on, as the file says it."""
+    return {cover.GlobalId: link.RelatingBuildingElement.GlobalId for link in model.by_type("IfcRelCoversBldgElements") for cover in link.RelatedCoverings
+            if link.RelatingBuildingElement and link.RelatingBuildingElement.is_a("IfcDistributionElement") and ifcopenshell.util.element.get_predefined_type(cover) in ("INSULATION", "SLEEVING", "WRAPPING")}
 
 
 def _service_class(element: Any) -> str:
@@ -258,7 +265,7 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
     programs = [name if version in name else f"{name} {version}" for name, version in programs]
     return {
         "elements": {name: (classes.get(name, item[0]), item[1], item[2]) for name, item in meshes.items()},
-        "straights": straights, "services": services, "data": data, "links": links, "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
+        "straights": straights, "services": services, "data": data, "links": links, "insulation": read_insulation(model), "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
         "info": {
             "sha256": digest, "schema": model.schema, "program": programs[0] if programs else "", "parts": len(meshes),
             "segments": len(segments), "segments_read": len(straights), "segments_not_read": dict(sorted(reasons.items())),
@@ -430,6 +437,7 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
         for target, key in ((report.elements, "elements"), (report.straights, "straights"), (report.services, "services"), (report.data, "data")):
             # A part that was set aside keeps its service, so that what is linked to it stays in place.
             target.update({own[part]: item for part, item in data[key].items() if part in own and (key == "services" or part not in set_aside[file])})
+        report.insulation |= {own[cover]: names[file, part] for cover, part in data["insulation"].items() if cover in own and (file, part) in names}
         for key, target in (("links", links), ("uncertain", uncertain)):
             for link in data[key]:
                 pair = sorted((names[file, link.first], names[file, link.second]))
@@ -711,6 +719,11 @@ def find_clashes(report: Report) -> Clashes:
     sizes = {file: read_sizes(report, file) for file in {report.file_of[name] for name in movable}}
     network = replace(network, sizes={name: sizes[report.file_of[name]] for name in sorted(movable)}, connected={piece: frozenset(name for other, name in connections if other == piece) for piece, _ in connections},
                       ground=frozenset(name for name, item in report.elements.items() if item[0] == "IfcBuildingElementProxy"))
+    on, joined = defaultdict(set), _neighbours(links)
+    for cover, part in report.insulation.items():
+        on[part].add(cover)
+    if on:
+        network = replace(network, covers={name: covers for name in sorted(movable) if (covers := frozenset().union(*(on.get(part, ()) for part in (name, *joined[name]))))})
     split = lambda chosen: {pair: point for pair, point in found.items() if pair not in connections and (pair[0] in unknown) == chosen}
     return Clashes(network, frozenset(stuck), split(False), split(True), frozenset(connections))
 
@@ -741,6 +754,8 @@ REASONS = {
 def describe(name: str, report: Report) -> str:
     """A part in plain words."""
     kind = report.elements[name][0]
+    if name in report.insulation:
+        return "the insulation of another part"
     if kind in ("IfcFlowSegment", "IfcFlowFitting"):
         return "a duct" if report.services[name][1] == "air" else "another pipe"
     own = report.elements[name][1].split(":")[0].strip()

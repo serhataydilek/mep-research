@@ -419,6 +419,22 @@ class EquipmentEndTests(FittingCase):
         self.assertEqual((repair.status, repair.reasons, repair.blocked_by), ("NOT_CLEARED", ("NO_ROOM_FOR_FITTING",), ("unit",)))
 
 
+class InsulationTests(FittingCase):
+    def test_own_insulation_is_no_obstacle(self) -> None:
+        """Insulation goes with its pipe.  The one of another pipe is still in the way."""
+        sleeve = lambda name, y: MeshObstacle(name, tube_mesh(((-0.0, y, 0), (10, y, 0)), R + 0.04), penetrable=True)
+        network = replace(straight(), covers={"p": frozenset({"own"})})
+        repair, = self.solve(network, [beam(), sleeve("own", 0.0)], {"p": ["beam"]})
+        plain, = self.solve(straight(), [beam()], {"p": ["beam"]})
+        self.check(repair, [beam()])
+        self.assertEqual((repair.penetrations, repair.new_pipes), ((), plain.new_pipes))
+        other = straight("q", 0.5)
+        both = PipeNetwork(network.segments | other.segments, {}, (), covers={"p": frozenset({"own"}), "q": frozenset({"other"})})
+        repair, = self.solve(both, [beam(), sleeve("own", 0.0), sleeve("other", 0.5)], {"p": ["beam"]})
+        self.assertEqual(repair.status, "CLEARED")
+        self.assertNotIn("own", {item.obstacle_id for item in repair.penetrations})
+
+
 class NeighbourTests(FittingCase):
     """A repair that shifted along a riser holds the place where a second repair has to cut it."""
 

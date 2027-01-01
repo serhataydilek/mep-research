@@ -14,7 +14,7 @@ import tempfile
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from math import acos, tan
 from pathlib import Path
 from typing import Any, Literal
@@ -30,6 +30,7 @@ import numpy as np
 from .building_repair import Finding, Report, default_output, ifc_files, ifc_id, load_building, named_parts
 from .drain_export import DrainWriter
 from .duct_export import DuctWriter
+from .insulation import RoomForInsulation, thickness_on
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
 from .pipe_fittings import without_kinks
@@ -220,13 +221,17 @@ def _remove(model: Any, numbers: Iterable[int]) -> None:
 class _Writer:
     system_properties = SYSTEM_PROPERTIES
 
-    def __init__(self, model: Any, report: Report, building: str, file: str) -> None:
+    def __init__(self, model: Any, report: Report, building: str, file: str, room: RoomForInsulation | None = None) -> None:
         self.model, self.report, self.building, self.file = model, report, building, file
         self.scale = ifcopenshell.util.unit.calculate_unit_scale(model)
         self.angle = ifcopenshell.util.unit.calculate_unit_scale(model, "PLANEANGLEUNIT")
         self.index = named_parts(model, file, report.file_of)
         self.old_schema = model.schema == "IFC2X3"
         self.copies = Counter(part.GlobalId for part in self.index.values())
+        self.room, self.covers = room, defaultdict(list)  # the insulation on each part
+        for cover, part in sorted(report.insulation.items()):
+            if cover in self.index and part in self.index:
+                self.covers[part].append(cover)
         self.fitting_types: dict[tuple[str, float], Any] = {}
         self.drawn: dict[Any, list[Any]] = defaultdict(list)  # new shapes by layer
         self.unused: list[Any] = []  # placements and shapes of parts that are gone
@@ -266,35 +271,37 @@ class _Writer:
 
     # Shapes
 
-    def circle(self, radius: float) -> Any:
+    def circle(self, radius: float, wall: float | None = None) -> Any:
         middle = self.model.createIfcAxis2Placement2D(self.model.createIfcCartesianPoint((0.0, 0.0)), self.model.createIfcDirection((1.0, 0.0)))
+        if wall:
+            return self.model.createIfcCircleHollowProfileDef("AREA", None, middle, radius / self.scale, wall / self.scale)
         return self.model.createIfcCircleProfileDef("AREA", None, middle, radius / self.scale)
 
-    def tube(self, radius: float, start: np.ndarray, end: np.ndarray, frame: np.ndarray) -> Any:
-        """A round solid between two world points, in the coordinates of ``frame``."""
+    def tube(self, radius: float, start: np.ndarray, end: np.ndarray, frame: np.ndarray, wall: float | None = None) -> Any:
+        """A round solid between two world points, in the coordinates of ``frame``.  With ``wall`` it is a tube."""
         to_frame = np.linalg.inv(frame)
         a, b = ((to_frame @ [*point, 1.0])[:3] for point in (start, end))
-        profile = self.circle(radius)
+        profile = self.circle(radius, wall)
         return self.model.createIfcExtrudedAreaSolid(profile, self.axes(_frame(a, b - a), 1 / self.scale), self.model.createIfcDirection((0.0, 0.0, 1.0)), float(np.linalg.norm(b - a) / self.scale))
 
-    def solids(self, item: Piece, branch_radius: float) -> tuple[np.ndarray, list[Any]]:
+    def solids(self, item: Piece, branch_radius: float, wall: float | None = None) -> tuple[np.ndarray, list[Any]]:
         """Placement and solids of a new part."""
         ends, centre = [np.array(end) for end in item.ends], np.array(item.centre)
         frame = _frame(ends[0], (centre if item.kind == "elbow" else ends[1]) - ends[0])
         if item.kind == "tee":
             body = branch_radius * item.body_radius_m / item.radius_m
-            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame), self.tube(body, centre, ends[2], frame)]
+            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame, wall), self.tube(body, centre, ends[2], frame, wall)]
         if item.kind != "elbow":
-            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame)]
+            return frame, [self.tube(item.body_radius_m, ends[0], ends[1], frame, wall)]
         first, last = centre - ends[0], ends[1] - centre
         turn = acos(float(np.clip(first @ last / np.linalg.norm(first) / np.linalg.norm(last), -1, 1)))
         bend = float(np.linalg.norm(first)) / tan(turn / 2)
         body = min(item.body_radius_m, 0.98 * bend)
         if body < item.radius_m:  # too short to turn a circle: two pipes that meet
-            return frame, [self.tube(item.body_radius_m, ends[0], centre, frame), self.tube(item.body_radius_m, centre, ends[1], frame)]
+            return frame, [self.tube(item.body_radius_m, ends[0], centre, frame, wall), self.tube(item.body_radius_m, centre, ends[1], frame, wall)]
         frame = _frame(ends[0], first, last)
         axis = self.model.createIfcAxis1Placement(self.model.createIfcCartesianPoint((bend / self.scale, 0.0, 0.0)), self.model.createIfcDirection((0.0, 1.0, 0.0)))
-        return frame, [self.model.createIfcRevolvedAreaSolid(self.circle(body), self.axes(np.eye(4)), axis, turn / self.angle)]
+        return frame, [self.model.createIfcRevolvedAreaSolid(self.circle(body, wall), self.axes(np.eye(4)), axis, turn / self.angle)]
 
     # The part that is replaced
 
@@ -372,6 +379,7 @@ class _Writer:
 
         for name, matrix in moved.items():
             self.move(self.index[name], matrix)
+            self.follow(name, matrix)
         pairs = joints(items)
         branch = {n: items[other].radius_m for pair in pairs for (n, k), (other, _) in (pair, pair[::-1]) if k == 2}
         made, added, defined = [], defaultdict(list), defaultdict(list)
@@ -391,16 +399,57 @@ class _Writer:
         self.own_properties(items, belongs, made, added)
         ports = self.ports(items, made, old, source) if any(ifcopenshell.util.system.get_ports(self.index[name]) for name in names) else {}
 
+        covered = self.insulate(items, source, taken, made, branch, {place["place_id"] for place in places}, added)
         kept = [part for _, part in sorted(again.items())]  # always in the same order, because ids are counted
         self.detach(kept, ports.values())
         for relation, parts in added.items():
             side = "RelatedElements" if relation.is_a("IfcRelContainedInSpatialStructure") else "RelatedObjects"
             setattr(relation, side, [*(getattr(relation, side) or ()), *parts])
+        for part, cover in covered:
+            self.root("IfcRelCoversBldgElements", RelatingBuildingElement=part, RelatedCoverings=[cover])
         self.take_out([self.index[name] for name in taken if self.index[name] not in kept])
         if ports:
             self.connect(items, pairs, ports, boundary, moved)
         for name in taken:
             self.index.pop(name)
+
+    def insulate(self, items: Sequence[Piece], source: Sequence[str], taken: Sequence[str], made: Sequence[Any], branch: Mapping[int, float], place_ids: Collection[int], added: dict[Any, list[Any]]) -> list[tuple[Any, Any]]:
+        """Put insulation on the pieces whose old pipe had some, and take the old one out.  Gives every new insulation with its part.
+
+        On a new route it is left out where it would cut into another part.
+        """
+        covers = {name: self.covers.pop(name) for name in taken if name in self.covers}
+        if not covers:
+            return []
+        thick = {name: max(((value, cover) for cover in found if (value := thickness_on(self.report, name, cover))), default=None) for name, found in covers.items()}
+        looks = {name: self.old(found[1]) for name, found in thick.items() if found}
+        own = self.room.own(place_ids, taken) if self.room else set()
+        result, missing = [], 0.0
+        for n, (item, name, part) in enumerate(zip(items, source, made)):
+            if name not in looks:
+                continue
+            (wall, _), look = thick[name], looks[name]
+            body = item.body_radius_m + wall
+            lines = [item.ends] if item.kind in ("pipe", "reducer") else [(end, item.centre) for end in item.ends]
+            if not item.kept and self.room and not self.room.free(lines, body, own):
+                missing += sum(float(np.linalg.norm(np.subtract(*line))) for line in lines)
+                continue
+            widened = replace(item, radius_m=body, body_radius_m=body)
+            frame, solids = self.solids(widened, branch.get(n, item.radius_m) * item.body_radius_m / item.radius_m + wall, wall)
+            shape = self.model.createIfcShapeRepresentation(look.context, "Body", "SweptSolid", solids)
+            for layer in look.layers:
+                self.drawn[layer].append(shape)
+            for solid in solids if look.colours else ():
+                self.model.createIfcStyledItem(solid, look.colours, None)
+            cover = self.root("IfcCovering", look.part.Name, Description=look.part.Description, ObjectType=look.part.ObjectType, PredefinedType="INSULATION",
+                              ObjectPlacement=self.placement(frame, look.parent), Representation=self.model.createIfcProductDefinitionShape(None, None, [shape]))
+            for relation in look.shared:
+                added[relation].append(cover)
+            result.append((part, cover))
+        if missing > 0.05:
+            self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{missing:.1f} m of the new pipes in place {self.place} have no insulation, because it would cut into another part. The old pipe had some."))
+        self.take_out([self.index[cover] for found in covers.values() for cover in found], name_dependents=False)
+        return result
 
     def stay(self, items: Sequence[Piece], source: Sequence[str], taken: Sequence[str]) -> dict[int, Any]:
         """The longest leftover of every cut pipe, which stays the same entity."""
@@ -525,6 +574,19 @@ class _Writer:
                 parent = part.ObjectPlacement.PlacementRelTo
                 item.ObjectPlacement = self.placement(frame, parent)
 
+    def follow(self, name: str, matrix: np.ndarray) -> list[Any]:
+        """Move the insulation on a part that moved as one body.  Gives the insulation that is at its new place."""
+        result = []
+        for cover in self.covers.pop(name, []):
+            mesh = self.report.elements[cover][2] if cover in self.report.elements else None
+            if mesh is not None and self.room and self.room.new_cuts(cover, mesh @ matrix[:3, :3].T + matrix[:3, 3], name):
+                self.findings.append(Finding("warning", "NO_ROOM_FOR_INSULATION", f"{self.index[name].is_a()} {ifc_id(name)} was moved and has no insulation at its new place, because it would cut into another part."))
+                self.take_out([self.index[cover]], name_dependents=False)
+                continue
+            self.move(self.index[cover], matrix)
+            result.append(self.index[cover])
+        return result
+
     def finish(self) -> list[int]:
         """Update the layers, once per file because they hold thousands of shapes.  Returns the entities that nothing uses any more."""
         old = {item.id(): item for item in self.unused if item is not None and item.is_a("IfcProductDefinitionShape") and not any(user.is_a("IfcProduct") for user in self.model.get_inverse(item))}
@@ -594,7 +656,7 @@ class _Writer:
                     if isinstance(other, ifcopenshell.entity_instance) and other.is_a("IfcElement") and other.id() not in gone:
                         self.findings.append(Finding("warning", "PART_LEFT_BEHIND", f"{other.is_a()} {other.GlobalId} {text}"))
 
-    def take_out(self, parts: Sequence[Any]) -> None:
+    def take_out(self, parts: Sequence[Any], *, name_dependents: bool = True) -> None:
         ports = [port for part in parts if not part.is_a("IfcPort") for port in ifcopenshell.util.system.get_ports(part)]
         gone = {item.id() for item in (*parts, *ports)}
         relations = {}  # each one is changed once, because some hold thousands of parts
@@ -603,7 +665,8 @@ class _Writer:
                 if not relation.is_a("IfcRelationship"):
                     continue
                 relations[relation.id()] = relation
-                self.name_dependents(relation, gone, f"belonged to the removed part {part.GlobalId} and is left where it was.")
+                if name_dependents:
+                    self.name_dependents(relation, gone, f"belonged to the removed part {part.GlobalId} and is left where it was.")
         for relation in relations.values():
             self.leave(relation, gone)
         for part in (*parts, *ports):
@@ -611,8 +674,8 @@ class _Writer:
             self.model.remove(part)
 
 
-def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str, ducts: Mapping[str, Any] | None, drains: Mapping[str, Any] | None) -> tuple[list[Finding], list[int]]:
-    writer = _Writer(model, report, building, file)
+def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str, ducts: Mapping[str, Any] | None, drains: Mapping[str, Any] | None, room: RoomForInsulation | None) -> tuple[list[Finding], list[int]]:
+    writer = _Writer(model, report, building, file, room)
     for group in together(places):
         writer.write(group)
     if ducts:
@@ -625,7 +688,8 @@ def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, bui
 
 def write_file(model: Any, places: Sequence[Mapping[str, Any]], report: Report, building: str, file: str = "", ducts: Mapping[str, Any] | None = None, drains: Mapping[str, Any] | None = None) -> list[Finding]:
     """Put the repairs into one opened file.  The findings name what a person has to look at."""
-    findings, unused = _change(model, places, report, building, file, ducts, drains)
+    room = RoomForInsulation(report, {"places": places, "ducts": ducts, "drains": drains}) if report.insulation else None
+    findings, unused = _change(model, places, report, building, file, ducts, drains, room)
     _remove(model, unused)
     return findings
 
@@ -677,6 +741,7 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
     drains = results.get("drains")
     with_drains = _files_with({item["part_id"] for item in drains["moved"]}, report) if drains else set()
     findings = []
+    room = RoomForInsulation(report, results) if report.insulation else None
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{output.name}-") as unfinished:  # the output holds all files or none
         for name, path in files.items():
@@ -684,7 +749,7 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
                 shutil.copyfile(path, Path(unfinished) / name)
                 continue
             model = ifcopenshell.open(str(path))
-            found, unused = _change(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None, drains if name in with_drains else None)
+            found, unused = _change(model, places.get(name, []), report, results["dataset"], name, ducts if name in with_ducts else None, drains if name in with_drains else None, room)
             findings += found
             model.write(str(Path(unfinished) / name))
             model = ifcopenshell.open(str(Path(unfinished) / name))  # IfcOpenShell removes a thousand times faster from a file that was just opened
