@@ -146,6 +146,28 @@ class ReadbackTests(unittest.TestCase):
                 pipes = {name for name, (kind, _, _) in written.elements.items() if "Fitting" not in kind}
                 self.assertEqual([text.split(" ")[1] for text in _compare_parts({"places": [item]}, written, pipes)[0]], ["elbow"])
 
+    def test_tee_beside_an_elbow_is_told_from_it_in_any_order(self) -> None:
+        """The body of the tee also ends where the elbow ends, so the first match can be the wrong one."""
+        model = Model("IFC4")
+        pipe, at = model.pipe((0, 0, 0), (3, 0, 0), radius=0.03016), model.at
+        corner, branch = (1, 0, 0), (1.07454, 0, 0)
+        elbow = fitting("elbow", at(corner), at((1.0258, 0, 0)), at((1, 0, -0.0258)), radius=0.03016)
+        tee = fitting("tee", at(branch), at((1.12328, 0, 0)), at((1.0258, 0, 0)), at((1.07454, 0.04875, 0)), radius=0.03016)
+        item = place([[at((2, 0, 0)), at(corner), at((1, 0, -1))]], [{**part, "body_radius_m": 0.03016} for part in (elbow, tee)], radius=0.03016)
+        item["new_pipes"].append({"radius_m": 0.0167, "points_m": [list(at((1.07454, 1, 0))), list(at(branch))]})
+        item["removed_ids"] = [pipe.GlobalId]
+        model.close()
+        write_file(model.file, [item], model.report(), "test")
+        written = model.report()
+        bodies = sorted((kind, name) for name, (kind, _, _) in written.elements.items())
+        for order in (bodies, bodies[::-1]):
+            for first, second in (("elbow", "tee"), ("tee", "elbow")):
+                with self.subTest(first=first, order=order[0]):
+                    renamed = mock.Mock(elements={f"{n}": written.elements[name] for n, (_, name) in enumerate(order)})
+                    parts = {"elbow": elbow, "tee": tee}
+                    listed = {**item, "fittings": [{**parts[kind], "body_radius_m": 0.03016} for kind in (first, second)]}
+                    self.assertEqual(_compare_parts({"places": [listed]}, renamed, set(renamed.elements))[0], [])
+
     def test_missing_elbow_is_found(self) -> None:
         found = self.check(lambda model: model.remove(model.by_type("IfcPipeFitting")[0]))
         self.assertFalse(found.ok)

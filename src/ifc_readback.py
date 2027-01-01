@@ -171,16 +171,18 @@ def _compare_parts(results: Mapping[str, Any], written: Report, new: set[str]) -
         lines += [(place, np.array(line["points_m"][0]), np.array(line["points_m"][-1]), line["radius_m"], []) for line in place["kept_pipes"]]
         thinnest = min((line["radius_m"] for line in (*place["new_pipes"], *place["kept_pipes"])), default=0.0)
         fittings += [(place, item, thinnest) for item in place["fittings"]]
-    wrong, place_of, open_ = [], {}, set(range(len(fittings)))
+    wrong, place_of = [], {}
+    found = {name: [n for n, (_, item, thinnest) in enumerate(fittings) if _near(points, item["position_m"], 1.0) and _round_faces(points, item, thinnest)]
+             for name in sorted(new) if "Fitting" in written.elements[name][0] for points in [written.elements[name][2].reshape(-1, 3)]}
+    given = _pair(found)
+    missing = sorted(set(range(len(fittings))) - set(given.values()))
     for name in sorted(new):
         points = written.elements[name][2].reshape(-1, 3)
-        if "Fitting" in written.elements[name][0]:
-            found = [n for n, (_, item, thinnest) in enumerate(fittings) if _near(points, item["position_m"], 1.0) and _round_faces(points, item, thinnest)]
-            if free := [n for n in found if n in open_]:
-                open_.remove(free[0])
-                place_of[name] = fittings[free[0]][0]
+        if name in found:
+            if name in given:
+                place_of[name] = fittings[given[name]][0]
             else:
-                wrong.append(f"{name} is there twice." if found else f"{name} is not part of the reported route.")
+                wrong.append(f"{name} is there twice." if found[name] else f"{name} is not part of the reported route.")
             continue
         covers = [(place, covered, taken) for place, start, end, radius, taken in lines if (covered := _along(points, start, end, radius))]
         if not covers:
@@ -191,8 +193,26 @@ def _compare_parts(results: Mapping[str, Any], written: Report, new: set[str]) -
             wrong.append(f"{name} lies on another new pipe.")
         for _, covered, taken in covers:
             taken.append(covered)
-    wrong += [f"The {fittings[n][1]['kind']} at {fittings[n][1]['position_m']} in place {fittings[n][0]['place_id']} is missing." for n in sorted(open_)]
+    wrong += [f"The {fittings[n][1]['kind']} at {fittings[n][1]['position_m']} in place {fittings[n][0]['place_id']} is missing." for n in missing]
     return wrong, place_of
+
+
+def _pair(possible: Mapping[str, Sequence[int]]) -> dict[str, int]:
+    """One of its possible numbers for as many names as can be, every number once.  A tee can also look like the elbow beside it."""
+    owner: dict[int, str] = {}
+
+    def give(name: str, tried: set[int]) -> bool:
+        for number in possible[name]:
+            if number not in tried:
+                tried.add(number)
+                if number not in owner or give(owner[number], tried):
+                    owner[number] = name
+                    return True
+        return False
+
+    for name in possible:
+        give(name, set())
+    return {name: number for number, name in owner.items()}
 
 
 def _near(points: np.ndarray, centre: Sequence[float], reach: float) -> bool:
