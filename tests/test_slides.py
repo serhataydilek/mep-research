@@ -214,6 +214,13 @@ class DrainSlideTests(unittest.TestCase):
         self.assertEqual({item["verdict"] for item in result["falls"]}, {"ok"})
         self.assertEqual(result["slides"], [])
 
+    def test_flat_pipe_does_not_get_flatter(self) -> None:
+        drains = self.short_run(0.005)
+        drains.part("footing", "IfcFooting", (-1, -4, -1.2), (2, 4, -0.08), file="structure.ifc")  # no room for more fall
+        result = self.repair(drains, x=0.4, y=(-1.0, 0.25))
+        for item in result["falls"]:
+            self.assertGreaterEqual(item["after"], min(item["before"], item["needed"]) - 1e-4)
+
     def test_fall_in_the_bends_is_told(self) -> None:
         item, = self.repair(Drains().stack(0.02))["falls"]
         self.assertGreater(item["after"], item["least_in_bends"])

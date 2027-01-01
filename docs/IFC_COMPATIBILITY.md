@@ -44,7 +44,7 @@ and is still treated as an obstacle.
 - **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
   outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two 45° bends or past an
   obstacle beside an upright pipe with a sidestep. Where that does not help, the pipes around the clash go aside at the same height, if they
-  keep enough fall over the longer way. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Fixtures, floor drains
+  keep enough fall over the longer way. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Only a pipe that gets longer because its neighbours go aside may lose some, and it keeps the least fall. Fixtures, floor drains
   and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
 - **Floor plates with ribs:** precast plates with a thin floor and ribs below are often stored as beams. Pipes may pass the floor
   between the ribs, as they may pass any other floor. The ribs stay hard. The program says how many plates it found.

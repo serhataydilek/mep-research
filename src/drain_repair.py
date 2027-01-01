@@ -27,6 +27,7 @@ from .slides import Slide, Slides, run_slides, slide_meshes, slides_from, stored
 DRAINS = ("drain", "vent")
 MET_M = 0.02  # pieces of a repaired pipe that end this close to each other are joined
 SAME_SIZE_M = 0.001
+SAME_FALL = 0.0001
 REASONS = {
     "HELD": "The drain is joined to parts that stay, and has no pipe between that could get steeper",
     "INLET": "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design",
@@ -125,6 +126,8 @@ class DrainSlides(Slides):
             line = self.report.straights[name]
             fall = lambda line: fall_of(line, self.falls[name]) if self.falls[name] is not None else abs(fall_of(line))
             needed, before = least_fall(self.report.settings, line.width_m) - LEVEL, fall(line)
+            if fall(after[name]) < min(before, needed + LEVEL) - SAME_FALL:
+                return False  # no pipe gets flatter than it was, unless it still has the least fall
             longer = sum(float(np.hypot(offset.length_m, slide.shift_m)) - offset.length_m for offset in slide.offsets if offset.part == name)
             length = plan_length(after[name])
             if before >= needed and fall(after[name]) * length / (length + longer) < needed:  # the whole way, with its offsets
