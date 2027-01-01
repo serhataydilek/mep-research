@@ -905,6 +905,12 @@ def _solved_by_moving(clashes: Iterable[frozenset[str]], changed: Mapping[str, S
     return solved
 
 
+def _solved_beside(clashes: Iterable[Pair], replaced: Mapping[str, Collection[str]], after: Collection[frozenset[str]]) -> set[frozenset[str]]:
+    """Clashes of a place that is not repaired which are gone because another repair replaced one of the two parts.  ``replaced`` gives its new pieces."""
+    pieces = lambda name: replaced.get(name, (name,))
+    return {frozenset(pair) for pair in clashes if set(pair) & replaced.keys() and not any(frozenset((one, two)) in after for one in pieces(pair[0]) for two in pieces(pair[1]))}
+
+
 def _joined_parts(parts: Collection[str], joined: Mapping[str, set[str]], found: Clashes) -> set[str]:
     """What the given parts are joined to: linked parts, what lies directly behind these, and equipment of other files."""
     near = {other for part in parts for other in joined[part]} - set(parts)
@@ -1058,14 +1064,19 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
     outside = Counter(service for service, _ in pairs.values())
     places = [{"place_id": n, **place} for n, place in enumerate(places)]
     bodies = {**{name: item[2] for name, item in report.elements.items()}, **new, **{name: tube_mesh(*pipe) for name, pipe in leftovers.items()}}
-    ducts, drains, solved = None, None, {}
+    replaced: dict[str, list[str]] = defaultdict(list)
+    for piece in (*new, *leftovers):
+        for name in repairs[of(piece)].removed_ids:
+            replaced[name].append(piece)
+    ducts, drains = None, None
+    solved = {"another pipe": _solved_beside([(clash["part_id"], clash["element_id"]) for place in places if place["status"] != "CLEARED" for clash in place["original_clashes"]], replaced, after)}
     if settings.move_ducts:
         from .duct_moves import changed_ducts, repair_ducts  # they are built on this module
 
         ducts = repair_ducts(report, places, {pair: place for pair, (service, place) in pairs.items() if service == "air"}, jobs=jobs)
         outside.pop("air", None)
-        solved["duct"] = _solved_by_moving(after, changed_ducts(report, ducts), bodies)
-        after -= solved["duct"]
+        solved["the duct"] = _solved_by_moving(after, changed_ducts(report, ducts), bodies)
+        after -= solved["the duct"]
     if settings.move_drains:
         from .drain_repair import changed_drains, repair_drains
 
@@ -1074,12 +1085,12 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             pair = item["part_id"], item["element_id"]
             outside[pairs[pair if pair in pairs else pair[::-1]][0]] -= 1
         outside = +outside
-        solved["drain"] = _solved_by_moving(after, changed_drains(report, drains), bodies)
-        after -= solved["drain"]
+        solved["the drain"] = _solved_by_moving(after, changed_drains(report, drains), bodies)
+        after -= solved["the drain"]
     for place in places:
         for kind, clashes_gone in solved.items():
             if gone := [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in clashes_gone]:
-                place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because the {kind} was moved.".strip()
+                place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because {kind} was moved.".strip()
     from .engineering_report import check_engineering
 
     engineering = check_engineering(report, {"places": places, "ducts": ducts, "drains": drains})
@@ -1101,7 +1112,7 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
             "new_pipe_length_m": round(sum(float(np.linalg.norm(np.diff(pipe["points_m"], axis=0), axis=1).sum()) for place in places for pipe in place["new_pipes"]), 2),
             "valves_moved": sum(len(place["moved_parts"]) for place in places),
             "places_partly_repaired": sum(place["status"] == "PARTLY_CLEARED" for place in places),
-            "clashes_before": len(original), "clashes_after": len(after), "clashes_solved_by_ducts": len(solved.get("duct", ())), "clashes_solved_by_drains": len(solved.get("drain", ())), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
+            "clashes_before": len(original), "clashes_after": len(after), "clashes_solved_by_ducts": len(solved.get("the duct", ())), "clashes_solved_by_drains": len(solved.get("the drain", ())), "new_pipe_clashes": measured.clashes, "equipment_connections": len(found.connections),
             "new_pipe_to_new_pipe_clashes": measured.crossing, "repairs_withdrawn": sum(item.reasons == ("NEW_CLASH",) for item in repairs), "clashes_of_unknown_service": len(found.unknown_service),
             "clashes_out_of_scope": sum(outside.values()), "clashes_out_of_scope_by_service": outside,
         },

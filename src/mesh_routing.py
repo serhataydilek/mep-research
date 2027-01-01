@@ -410,7 +410,14 @@ def check_route(
                 crossing = np.flatnonzero(inside[contact]) + contact.start
                 middle = tuple(round(float(v), 6) for v in positions[crossing[len(crossing) // 2]])
                 penetrations.append(Penetration(obstacle.obstacle_id, float(chainage[crossing[-1]] - chainage[crossing[0]]), middle))
-                near[contact] = False
+                # Nor does the route have a gap to it just before and behind, where less than the clearance is demanded.
+                close = gap < request.clearance_m
+                first_near, last_near = contact.start, contact.stop
+                while first_near and close[first_near - 1]:
+                    first_near -= 1
+                while last_near < len(close) and close[last_near]:
+                    last_near += 1
+                near[first_near:last_near] = False
                 continue
             worst = float(gap[contact].min())
             clash = worst < -EPSILON or inside[contact].any()

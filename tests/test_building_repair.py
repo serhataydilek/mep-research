@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import replace
 import gzip
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -18,7 +19,7 @@ import numpy as np
 
 from src import building_repair
 from src.building_repair import (
-    REASONS, RESULTS, Settings, _off_line, default_output, describe, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
+    REASONS, RESULTS, Settings, _off_line, _solved_beside, default_output, describe, design_fault, explain, ends_in_equipment, find_clashes, group_places, inline_parts, inspect_building, load_building, load_settings, movable_network,
     outside_clashes, repair_building, surface_clashes, without_inside,
 )
 from src.building_viewer import page_data
@@ -859,6 +860,12 @@ class SurfaceClashTests(unittest.TestCase):
 
 
 class PlaceTests(unittest.TestCase):
+    def test_clash_is_gone_when_another_repair_replaced_the_other_pipe(self) -> None:
+        pairs = [("stuck", "moved"), ("stuck", "cut"), ("stuck", "beam")]
+        replaced = {"moved": ["1/new/0"], "cut": ["2/new/0", "2/kept/0"]}
+        after = {frozenset(("stuck", "2/kept/0")), frozenset(("stuck", "beam"))}
+        self.assertEqual(_solved_beside(pairs, replaced, after), {frozenset(("stuck", "moved"))})
+
     def test_every_clash_belongs_to_the_nearest_repair_and_no_place_is_empty(self) -> None:
         one = Repair("CLEARED", frozenset({"p"}), spots=((0.0, 0.0, 0.0),))
         two = Repair("CLEARED", frozenset({"p"}), spots=((5.0, 0.0, 0.0),))
@@ -1002,7 +1009,13 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual(summary["places_repaired"], sum(place["status"] == "CLEARED" for place in places))
                 self.assertTrue(all(place["original_clashes"] for place in places))
                 self.assertEqual(summary["clashes_before"], sum(len(place["original_clashes"]) for place in places))
-                self.assertEqual(summary["clashes_after"], sum(len(place["original_clashes"]) for place in places if place["status"] != "CLEARED") - summary["clashes_solved_by_ducts"] - summary["clashes_solved_by_drains"])
+                moved = {part for place in places if place["status"] == "CLEARED" for part in place["removed_ids"]}
+                left = [clash for place in places if place["status"] != "CLEARED" for clash in place["original_clashes"]]
+                beside = len(left) - summary["clashes_solved_by_ducts"] - summary["clashes_solved_by_drains"] - summary["clashes_after"]  # gone because a neighbour was repaired
+                self.assertLessEqual(0, beside)
+                self.assertLessEqual(beside, sum(bool({clash["part_id"], clash["element_id"]} & moved) for clash in left))
+                told = [int(number) for place in places for number in re.findall(r"(\d+) of these clashes went away because another pipe was moved", place["explanation"])]
+                self.assertEqual(sum(told), beside)
                 self.assertFalse([item for item in payload["findings"] if item["level"] == "stop"])
 
     def test_every_place_is_repaired_or_explained(self) -> None:

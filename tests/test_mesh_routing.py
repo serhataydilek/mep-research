@@ -42,6 +42,15 @@ class MeshRoutingTests(unittest.TestCase):
         self.assertEqual((report.status, report.violations), (status, ()))
         return route, report
 
+    def test_gap_leaves_out_what_the_route_passes_through(self) -> None:
+        """Insulation at the end of a pipe: the last point before it is almost on its face."""
+        sleeve = solid("sleeve", 0.03 + request().radius_m + 0.0004, 0.1, -0.1, 0.1, -0.1, 0.1, penetrable=True)
+        report = check_route(request(), [(0, 0, 0), (3, 0, 0)], [sleeve])
+        self.assertEqual((report.status, [item.obstacle_id for item in report.penetrations]), ("VALID_WITH_PENETRATIONS", ["sleeve"]))
+        self.assertGreater(report.minimum_gap_m, 0.015)
+        beside = solid("beside", 1, 2, 0.06, 0.1, -0.1, 0.1, penetrable=True)
+        self.assertEqual({item.reason for item in check_route(request(), [(0, 0, 0), (3, 0, 0)], [sleeve, beside]).violations}, {"CLEARANCE"})
+
     def test_open_space_is_a_straight_line_between_exact_ports(self):
         route, report = self.assert_valid(request(), [])
         self.assertEqual((route.points[0], route.points[-1]), ((0, 0, 0), (3, 0, 0)))
