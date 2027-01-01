@@ -25,164 +25,49 @@
  },
  "dataset": "BimCraft plant room",
  "drains": {
-  "clashes": [],
-  "drops": [],
-  "falls": [],
-  "inferred_joints": [],
-  "low_points": [],
-  "moved": [],
-  "outlets": [],
-  "policy": {
-   "clearance_m": 0.025,
-   "farthest_m": 0.6,
-   "least_clearance_m": 0.01,
-   "least_fall": [
-    [
-     null,
-     0.01
-    ]
-   ],
-   "least_fall_source": "the usual least fall of 1 cm per metre",
-   "shortest_upright_m": 0.1,
-   "steepest_fall": 0.05,
-   "step_m": 0.025
-  },
-  "sidesteps": [],
   "summary": {
    "bends_added": 0,
    "branches": 0,
    "branches_with_unknown_outlet": 0,
    "clashes_after": 0,
    "clashes_before": 0,
+   "clashes_solved_by_slides": 0,
    "clashes_with_ducts": 0,
    "drops": 0,
    "duct_clashes_solved": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "length_m": 0,
    "length_with_fall_after_m": 0,
    "length_with_fall_before_m": 0,
    "low_points_after": 0,
    "low_points_before": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
    "pieces_by_fall_after": {},
    "pieces_by_fall_before": {},
-   "sidesteps": 0
+   "sidesteps": 0,
+   "slides": 0
   }
  },
  "ducts": {
-  "adjusted": [],
-  "clashes": [],
-  "moved": [],
-  "offsets": [],
-  "policy": {
-   "clearance_m": 0.025,
-   "farthest_m": 0.6,
-   "least_clearance_m": 0.01,
-   "shortest_upright_m": 0.1,
-   "step_m": 0.025
-  },
   "summary": {
    "bends_added": 0,
    "clashes_after": 0,
    "clashes_before": 0,
+   "clashes_solved_by_slides": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "offsets": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
    "runs": 4,
+   "slides": 0,
    "uprights_adjusted": 0
   }
  },
  "engineering": {
-  "country": "United States",
-  "hangers": [
-   [
-    "3$sHkgli1DBeWl7x6gZMiA",
-    3.745,
-    0.062,
-    0.3,
-    "0j9R5v8qX5CQhc746aDW5a",
-    0.0
-   ]
-  ],
-  "issues": [
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
-    "length_m": 5.05,
-    "limit": 3.048,
-    "part_id": "2F0xGVOuvCXOT$17z2BQaT",
-    "position_m": [
-     8.041,
-     2.5,
-     3.4
-    ],
-    "source": 0,
-    "text": "No floor, roof or beam is close enough above. There is no hanger for 5.0 m, and at most 3.0 m are allowed.",
-    "value": 5.05
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
-    "length_m": 3.0,
-    "limit": 1.524,
-    "part_id": "3oWjoPbcL9_AY41W9TORgb",
-    "position_m": [
-     0.85,
-     4.35,
-     3.45
-    ],
-    "source": 1,
-    "text": "No floor, roof or beam is close enough above. The first 3.0 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
-    "value": 3.0
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
-    "length_m": 1.762,
-    "limit": 1.524,
-    "part_id": "1GxU$gIvr8lR7nrjCcK2Yh",
-    "position_m": [
-     7.0,
-     3.793,
-     3.4
-    ],
-    "source": 1,
-    "text": "No floor, roof or beam is close enough above. The first 1.8 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
-    "value": 1.762
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
-    "length_m": 1.762,
-    "limit": 1.524,
-    "part_id": "2_rykFHEn2TQP0ljTp7x3p",
-    "position_m": [
-     10.0,
-     3.793,
-     3.4
-    ],
-    "source": 1,
-    "text": "No floor, roof or beam is close enough above. The first 1.8 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
-    "value": 1.762
-   }
-  ],
-  "not_checked": [
-   "7 m of pipes: the rules have no thickness of insulation for cooling.",
-   "5 of 5 water pipes: the rules have no speed of the water for them.",
-   "3 m of pipes and ducts lie in a floor or on it: no hangers are planned.",
-   "3 m of pipes and ducts are runs shorter than half the distance between hangers: what they are joined to has to hold them.",
-   "3 m of upright pipes and ducts: their fixings are not planned."
-  ],
-  "rules": "us",
-  "sources": [
-   "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead",
-   "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead; half of it at the end of a run: value chosen for this project, not from a standard"
-  ],
   "summary": {
    "by_repair": {},
    "drain_units": {
@@ -228,7 +113,7 @@
    "text": "All pipes and ducts are in one file. Pipes, fixtures and equipment of the same file are not compared with each other."
   }
  ],
- "places": [],
+ "numbers_only": true,
  "policy": {
   "clash_files": null,
   "clearances_tried_m": [
@@ -258,6 +143,11 @@
    1.0,
    2.5
   ]
+ },
+ "reasons": {
+  "drains": {},
+  "ducts": {},
+  "places": {}
  },
  "schema_version": 2,
  "summary": {

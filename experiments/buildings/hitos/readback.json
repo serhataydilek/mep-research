@@ -1,19 +1,19 @@
 {
  "broken": [],
  "changed": [],
- "clashes": 16,
+ "clashes": 17,
  "dataset": "HiTOS (services only)",
  "drain_clashes": 0,
- "duct_clashes": 56,
- "expected_clashes": 16,
+ "duct_clashes": 47,
+ "expected_clashes": 17,
  "expected_drain_clashes": 0,
- "expected_duct_clashes": 56,
+ "expected_duct_clashes": 47,
  "files": {
   "SGD_HiTOS_Eng-ELE.ifc": "2748d72f9085f140e329d5fffaea649a10ca67193e66911b8adeb6bdece6806f",
-  "SGD_HiTOS_Eng-HVAC.ifc": "bef286e418b350c4f7b1a79b7d8d2994dbe0ce065c9c3158b1e7f5d9ea0efb5f"
+  "SGD_HiTOS_Eng-HVAC.ifc": "ccd4ad5b68e58b3357cb290a2b988de9b46311038fb3a3cfaba510ddf8810316"
  },
  "moved_drains": 0,
- "moved_ducts": 224,
+ "moved_ducts": 268,
  "new_parts": 15,
  "ok": true,
  "open_ends": [],
@@ -23,7 +23,7 @@
    "SGD_HiTOS_Eng-ELE.ifc",
    "SGD_HiTOS_Eng-HVAC.ifc"
   ],
-  "parts_compared": 75,
+  "parts_compared": 89,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [],

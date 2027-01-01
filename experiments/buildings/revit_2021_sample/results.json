@@ -59,20 +59,23 @@
  "dataset": "Revit 2021 sample",
  "drains": {
   "summary": {
-   "bends_added": 0,
+   "bends_added": 4,
    "branches": 4,
    "branches_with_unknown_outlet": 0,
-   "clashes_after": 2,
+   "clashes_after": 1,
    "clashes_before": 2,
+   "clashes_solved_by_slides": 1,
    "clashes_with_ducts": 0,
    "drops": 0,
    "duct_clashes_solved": 0,
    "largest_move_m": 0.02512,
+   "largest_slide_m": 0.025,
    "length_m": 16.7,
    "length_with_fall_after_m": 16.7,
    "length_with_fall_before_m": 9.26,
    "low_points_after": 0,
    "low_points_before": 0,
+   "parts_in_slides": 1,
    "parts_moved": 46,
    "pieces_by_fall_after": {
     "ok": 17
@@ -81,26 +84,31 @@
     "level": 10,
     "ok": 7
    },
-   "sidesteps": 0
+   "sidesteps": 0,
+   "slides": 1
   }
  },
  "ducts": {
   "summary": {
-   "bends_added": 48,
-   "clashes_after": 53,
+   "bends_added": 66,
+   "clashes_after": 46,
    "clashes_before": 122,
+   "clashes_solved_by_slides": 7,
    "hoses_adjusted": 0,
    "largest_move_m": 0.45,
-   "offsets": 24,
+   "largest_slide_m": 0.55,
+   "offsets": 33,
+   "parts_in_slides": 11,
    "parts_moved": 39,
-   "runs": 106,
+   "runs": 99,
+   "slides": 6,
    "uprights_adjusted": 6
   }
  },
  "engineering": {
   "summary": {
    "by_repair": {
-    "NO_ROOM_FOR_INSULATION": 30
+    "NO_ROOM_FOR_INSULATION": 26
    },
    "drain_units": {
     "checked": 0,
@@ -108,22 +116,22 @@
    },
    "hangers": {
     "in_ground_m": 0.0,
-    "in_walls": 66,
-    "length_m": 2225.6,
-    "missing_after_m": 337.6,
+    "in_walls": 65,
+    "length_m": 2220.5,
+    "missing_after_m": 338.7,
     "missing_before_m": 343.4,
     "on_floor_m": 4.4,
-    "planned": 1085
+    "planned": 1083
    },
    "insulation": {
-    "checked_m": 860.6,
-    "short_after_m": 129.4,
+    "checked_m": 860.2,
+    "short_after_m": 129.2,
     "short_before_m": 134.4
    },
    "issues": {
     "BLOCKED_ABOVE": 98,
     "NOTHING_ABOVE": 12,
-    "NO_ROOM_FOR_INSULATION": 300
+    "NO_ROOM_FOR_INSULATION": 297
    },
    "low_points": {
     "after": 0,
@@ -159,7 +167,7 @@
   {
    "code": "SIZES_GUESSED",
    "level": "info",
-   "text": "22 of 112 new fittings have a guessed size, because the building has no fitting of that size."
+   "text": "22 of 111 new fittings have a guessed size, because the building has no fitting of that size."
   },
   {
    "code": "NO_COUNTRY",
@@ -200,33 +208,32 @@
  },
  "reasons": {
   "drains": {
-   "The drain runs upright here, and there is no room to go around.": 2
+   "The drain runs upright here, and there is no room to go around.": 1
   },
   "ducts": {
    "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 2,
-   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 6,
+   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 4,
    "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Right Return - Back Discharge” and has no straight piece between, where it could change its height.": 7,
-   "The duct is joined to “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 16,
+   "The duct is joined to “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 15,
    "The duct runs upright here, so it would have to move sideways.": 1,
    "There is a free height, but the ducts around it leave no room to get there.": 6,
    "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 7,
    "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 1,
-   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.": 1,
    "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 2,
-   "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 4
+   "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 1
   },
   "places": {
    "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.": 1,
-   "No way round was found near the pipe within the limits of the search.": 2,
-   "The pipe ends at a part that stays, and there is no room to leave it beside another pipe.": 1,
+   "Real elbows and tees do not fit into the free space.": 1,
+   "The pipe ends at a part that stays, and there is no room to leave it beside another pipe.": 2,
    "The pipe is fixed inside a beam, so no route can clear it. The design has to change.": 1,
    "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 2
   }
  },
  "schema_version": 2,
  "summary": {
-  "bends": 91,
-  "bends_added": 73,
+  "bends": 90,
+  "bends_added": 72,
   "bends_removed": 18,
   "clashes_after": 46,
   "clashes_before": 94,
@@ -236,11 +243,11 @@
   "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 1,
   "equipment_connections": 0,
-  "fittings": 112,
+  "fittings": 111,
   "fittings_with_derived_size": 22,
   "movable_parts": 914,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 106.76,
+  "new_pipe_length_m": 106.39,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 27,
   "places_partly_repaired": 0,

@@ -656,21 +656,25 @@
    "step_m": 0.025
   },
   "sidesteps": [],
+  "slides": [],
   "summary": {
    "bends_added": 0,
    "branches": 9,
    "branches_with_unknown_outlet": 0,
    "clashes_after": 1,
    "clashes_before": 1,
+   "clashes_solved_by_slides": 0,
    "clashes_with_ducts": 1,
    "drops": 0,
    "duct_clashes_solved": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "length_m": 142.88,
    "length_with_fall_after_m": 142.75,
    "length_with_fall_before_m": 142.75,
    "low_points_after": 0,
    "low_points_before": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
    "pieces_by_fall_after": {
     "level": 1,
@@ -680,7 +684,8 @@
     "level": 1,
     "ok": 77
    },
-   "sidesteps": 0
+   "sidesteps": 0,
+   "slides": 0
   }
  },
  "ducts": {
@@ -708,15 +713,20 @@
    "shortest_upright_m": 0.1,
    "step_m": 0.025
   },
+  "slides": [],
   "summary": {
    "bends_added": 0,
    "clashes_after": 1,
    "clashes_before": 1,
+   "clashes_solved_by_slides": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "offsets": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
-   "runs": 28,
+   "runs": 27,
+   "slides": 0,
    "uprights_adjusted": 0
   }
  },
@@ -913,22 +923,6 @@
     15.464,
     3.78,
     "3LF03GdXv2GhSTK1xTZzX7",
-    0.0
-   ],
-   [
-    "1Qa8Fh4szFZBxwaBngujfY",
-    19.96,
-    18.188,
-    -0.12,
-    "0YVU7tDBX86u6UVVsSmdwC",
-    0.0
-   ],
-   [
-    "1Qa8Fh4szFZBxwaBngujfY",
-    19.96,
-    19.592,
-    -0.12,
-    "3LJODRGPbDdfXHXShFLBXo",
     0.0
    ],
    [
@@ -2148,33 +2142,81 @@
     0.0
    ],
    [
-    "pipe of place 0, piece 2",
-    50.992,
-    15.878,
+    "pipe of place 0, piece 4",
+    20.913,
+    17.858,
+    -0.447,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.068
+   ],
+   [
+    "pipe of place 0, piece 4",
+    22.317,
+    17.858,
+    -0.447,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.068
+   ],
+   [
+    "pipe of place 0, piece 4",
+    23.72,
+    17.858,
+    -0.447,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.068
+   ],
+   [
+    "pipe of place 0, piece 4",
+    25.124,
+    17.858,
+    -0.447,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.068
+   ],
+   [
+    "pipe of place 0, piece 4",
+    26.528,
+    17.858,
+    -0.447,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.068
+   ],
+   [
+    "pipe of place 1, piece 3",
+    50.899,
+    15.976,
     -0.42,
     "3LJODRGPbDdfXHXShFL8tL",
     0.041
    ],
    [
-    "pipe of place 0, piece 2",
-    52.484,
-    15.878,
+    "pipe of place 1, piece 3",
+    52.306,
+    15.976,
     -0.42,
     "3LJODRGPbDdfXHXShFL8tL",
     0.041
    ],
    [
-    "pipe of place 0, piece 2",
-    53.976,
-    15.878,
+    "pipe of place 1, piece 3",
+    53.713,
+    15.976,
     -0.42,
     "3LJODRGPbDdfXHXShFL8tL",
     0.041
    ],
    [
-    "pipe of place 0, piece 2",
-    55.468,
-    15.878,
+    "pipe of place 1, piece 3",
+    55.12,
+    15.976,
+    -0.42,
+    "3LJODRGPbDdfXHXShFL8tL",
+    0.041
+   ],
+   [
+    "pipe of place 1, piece 3",
+    56.025,
+    15.976,
     -0.42,
     "3LJODRGPbDdfXHXShFL8tL",
     0.041
@@ -2185,18 +2227,35 @@
     "by_repair": true,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.097,
-    "limit": 0.05,
-    "other_id": "0KDl_Pd9bF6RK3eO7wIY3a",
-    "part_id": "pipe of place 0, piece 15",
+    "length_m": 2.543,
+    "limit": 0.03,
+    "other_id": "3M8bvm875AFQwasz10fvvz",
+    "part_id": "pipe of place 0, piece 10",
     "position_m": [
-     50.517,
-     15.537,
-     0.039
+     26.732,
+     15.652,
+     0.083
     ],
     "source": 0,
-    "text": "Only 33 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.0328
+    "text": "Only 20 mm are free beside a fixture or air grille. Insulation and free space need 30 mm.",
+    "value": 0.0196
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 1.244,
+    "limit": 0.07,
+    "other_id": "3xZIHu$zHEXugu3xVQCDOW",
+    "part_id": "pipe of place 0, piece 4",
+    "position_m": [
+     19.985,
+     17.858,
+     -0.447
+    ],
+    "source": 0,
+    "text": "Only 62 mm are free beside another pipe. Insulation and free space need 70 mm.",
+    "value": 0.062
    },
    {
     "by_repair": true,
@@ -2204,16 +2263,186 @@
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.086,
     "limit": 0.05,
-    "other_id": "pipe of place 0, piece 15",
-    "part_id": "0KDl_Pd9bF6RK3eO7wIY3a",
+    "other_id": "pipe of place 0, piece 16",
+    "part_id": "3M8bvm875AFQwasz10fvJg",
     "position_m": [
-     50.554,
-     15.558,
+     26.471,
+     18.028,
      0.051
     ],
     "source": 0,
-    "text": "Only 29 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.0292
+    "text": "Only 34 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0343
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.079,
+    "limit": 0.07,
+    "other_id": "3xZIHu$zHEXugu3xVQCDOW",
+    "part_id": "pipe of place 0, piece 2",
+    "position_m": [
+     19.96,
+     17.956,
+     -0.365
+    ],
+    "source": 0,
+    "text": "Only 50 mm are free beside another pipe. Insulation and free space need 70 mm.",
+    "value": 0.0498
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.061,
+    "limit": 0.05,
+    "other_id": "pipe of place 0, piece 18",
+    "part_id": "pipe of place 0, piece 6",
+    "position_m": [
+     26.779,
+     17.858,
+     0.054
+    ],
+    "source": 0,
+    "text": "Only 46 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0456
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.05,
+    "limit": 0.03,
+    "other_id": "2D_jCc3KnFaAfYWg6MWmjw",
+    "part_id": "pipe of place 0, piece 4",
+    "position_m": [
+     21.528,
+     17.858,
+     -0.447
+    ],
+    "source": 0,
+    "text": "Only 27 mm are free beside another pipe. Insulation and free space need 30 mm.",
+    "value": 0.0268
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.048,
+    "limit": 0.03,
+    "other_id": "0N58olkxr7Mww1RX8p2dvU",
+    "part_id": "pipe of place 0, piece 9",
+    "position_m": [
+     26.732,
+     15.278,
+     0.059
+    ],
+    "source": 0,
+    "text": "Only 27 mm are free beside a wall. Insulation and free space need 30 mm.",
+    "value": 0.0274
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.044,
+    "limit": 0.03,
+    "other_id": "0N58olkxr7Mww1RX8p2dvU",
+    "part_id": "pipe of place 0, piece 12",
+    "position_m": [
+     26.732,
+     17.858,
+     0.061
+    ],
+    "source": 0,
+    "text": "Only 27 mm are free beside a wall. Insulation and free space need 30 mm.",
+    "value": 0.0274
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.044,
+    "limit": 0.05,
+    "other_id": "pipe of place 0, piece 13",
+    "part_id": "pipe of place 0, piece 17",
+    "position_m": [
+     26.711,
+     17.82,
+     0.042
+    ],
+    "source": 0,
+    "text": "Only 34 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0341
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.041,
+    "limit": 0.07,
+    "other_id": "3xZIHu$zHEXugu3xVQCDOW",
+    "part_id": "pipe of place 0, piece 3",
+    "position_m": [
+     19.96,
+     17.858,
+     -0.427
+    ],
+    "source": 0,
+    "text": "Only 64 mm are free beside another pipe. Insulation and free space need 70 mm.",
+    "value": 0.0638
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.038,
+    "limit": 0.05,
+    "other_id": "pipe of place 0, piece 17",
+    "part_id": "pipe of place 0, piece 13",
+    "position_m": [
+     26.751,
+     17.858,
+     0.039
+    ],
+    "source": 0,
+    "text": "Only 32 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0325
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.037,
+    "limit": 0.03,
+    "other_id": "0N58olkxr7Mww1RX8p2dvU",
+    "part_id": "pipe of place 0, piece 11",
+    "position_m": [
+     26.732,
+     17.839,
+     0.083
+    ],
+    "source": 0,
+    "text": "Only 27 mm are free beside a wall. Insulation and free space need 30 mm.",
+    "value": 0.0274
+   },
+   {
+    "by_repair": true,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.035,
+    "limit": 0.05,
+    "other_id": "pipe of place 0, piece 6",
+    "part_id": "pipe of place 0, piece 18",
+    "position_m": [
+     26.732,
+     17.82,
+     0.06
+    ],
+    "source": 0,
+    "text": "Only 46 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0455
    },
    {
     "by_repair": false,
@@ -2457,40 +2686,6 @@
     "by_repair": false,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 2.084,
-    "limit": 0.03,
-    "other_id": "3LJODRGPbDdfXHXShFL8tL",
-    "part_id": "2zmDchjvXABgWkFuboTr8l",
-    "position_m": [
-     20.02,
-     18.131,
-     -0.12
-    ],
-    "source": 0,
-    "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 30 mm.",
-    "value": 0.021
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 2.077,
-    "limit": 0.03,
-    "other_id": "3LJODRGPbDdfXHXShFL8tL",
-    "part_id": "1Qa8Fh4szFZBxwaBngujfY",
-    "position_m": [
-     19.96,
-     18.137,
-     -0.12
-    ],
-    "source": 0,
-    "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 30 mm.",
-    "value": 0.021
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 2.069,
     "limit": 0.03,
     "other_id": "0YVU7tDBX86u6UVVsSmdwC",
@@ -2661,6 +2856,23 @@
     "by_repair": false,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 1.786,
+    "limit": 0.05,
+    "other_id": "pipe of place 0, piece 19",
+    "part_id": "2zmDchjvXABgWkFuboTr8l",
+    "position_m": [
+     20.02,
+     16.246,
+     -0.12
+    ],
+    "source": 0,
+    "text": "Only 42 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0417
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 1.74,
     "limit": 0.05,
     "other_id": "31uXLqO9j8GfohxObGkTat",
@@ -2673,6 +2885,23 @@
     "source": 0,
     "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
     "value": 0.0403
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 1.704,
+    "limit": 0.05,
+    "other_id": "2zmDchjvXABgWkFuboTr8l",
+    "part_id": "pipe of place 0, piece 19",
+    "position_m": [
+     19.96,
+     16.257,
+     -0.12
+    ],
+    "source": 0,
+    "text": "Only 42 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.042
    },
    {
     "by_repair": false,
@@ -3242,6 +3471,23 @@
     "length_m": 0.248,
     "limit": 0.03,
     "other_id": "3LJODRGPbDdfXHXShFL8tL",
+    "part_id": "2zmDchjvXABgWkFuboTr8l",
+    "position_m": [
+     20.02,
+     18.131,
+     -0.12
+    ],
+    "source": 0,
+    "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 30 mm.",
+    "value": 0.021
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.248,
+    "limit": 0.03,
+    "other_id": "3LJODRGPbDdfXHXShFL8tL",
     "part_id": "3xZIHu$zHEXugu3xVQCDyE",
     "position_m": [
      20.879,
@@ -3616,23 +3862,6 @@
     "length_m": 0.099,
     "limit": 0.016,
     "other_id": "0YVU7tDBX86u6UVVsSmdwk",
-    "part_id": "1Qa8Fh4szFZBxwaBngujfY",
-    "position_m": [
-     19.96,
-     19.72,
-     -0.12
-    ],
-    "source": 1,
-    "text": "\u201cTU DF 1 - Fluchtt\u00fcre Endausgang\u201d lies against the pipe. Insulation and free space need 16 mm.",
-    "value": 0.0
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.099,
-    "limit": 0.016,
-    "other_id": "0YVU7tDBX86u6UVVsSmdwk",
     "part_id": "2zmDchjvXABgWkFuboTr8l",
     "position_m": [
      20.02,
@@ -3664,6 +3893,23 @@
     "by_repair": false,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.095,
+    "limit": 0.05,
+    "other_id": "0KDl_Pd9bF6RK3eO7wIY3a",
+    "part_id": "pipe of place 1, piece 8",
+    "position_m": [
+     50.509,
+     15.579,
+     0.039
+    ],
+    "source": 0,
+    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0397
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.09,
     "limit": 0.05,
     "other_id": "1sz7SlB2j11BEHXGLw$1ru",
@@ -3683,16 +3929,16 @@
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.086,
     "limit": 0.05,
-    "other_id": "pipe of place 0, piece 11",
-    "part_id": "0KDl_Pd9bF6RK3eO7wIY4j",
+    "other_id": "pipe of place 1, piece 8",
+    "part_id": "0KDl_Pd9bF6RK3eO7wIY3a",
     "position_m": [
      50.554,
-     18.358,
+     15.558,
      0.051
     ],
     "source": 0,
-    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.0398
+    "text": "Only 36 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0363
    },
    {
     "by_repair": false,
@@ -3887,50 +4133,16 @@
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.086,
     "limit": 0.05,
-    "other_id": "3M8bvm875AFQwasz10fvJg",
-    "part_id": "3M8bvm875AFQwasz10fvJc",
-    "position_m": [
-     26.471,
-     18.078,
-     0.008
-    ],
-    "source": 0,
-    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.04
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.086,
-    "limit": 0.05,
-    "other_id": "3M8bvm875AFQwasz10fvJc",
-    "part_id": "3M8bvm875AFQwasz10fvJg",
-    "position_m": [
-     26.471,
-     18.028,
-     0.008
-    ],
-    "source": 0,
-    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.04
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.086,
-    "limit": 0.05,
-    "other_id": "3M8bvm875AFQwasz10fvbj",
+    "other_id": "pipe of place 0, piece 7",
     "part_id": "3M8bvm875AFQwasz10fvaT",
     "position_m": [
      26.471,
      15.228,
-     0.008
+     0.051
     ],
     "source": 0,
     "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.04
+    "value": 0.0398
    },
    {
     "by_repair": false,
@@ -3938,16 +4150,16 @@
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.086,
     "limit": 0.05,
-    "other_id": "3M8bvm875AFQwasz10fvaT",
-    "part_id": "3M8bvm875AFQwasz10fvbj",
+    "other_id": "3M8bvm875AFQwasz10fvJg",
+    "part_id": "pipe of place 0, piece 16",
     "position_m": [
-     26.471,
-     15.278,
-     0.008
+     26.515,
+     18.013,
+     0.042
     ],
     "source": 0,
-    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.04
+    "text": "Only 36 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0359
    },
    {
     "by_repair": false,
@@ -4379,40 +4591,6 @@
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.049,
-    "limit": 0.016,
-    "other_id": "1Z8lfY0eD2TxAJdwT6BD_X",
-    "part_id": "0WErJv5cj6NB5b$ofJagDu",
-    "position_m": [
-     26.345,
-     16.506,
-     -0.12
-    ],
-    "source": 1,
-    "text": "A fixture or air grille lies against the pipe. Insulation and free space need 16 mm.",
-    "value": 0.0
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.049,
-    "limit": 0.016,
-    "other_id": "1Z8lfY0eD2TxAJdwT6BDxw",
-    "part_id": "0WErJv5cj6NB5b$ofJagDu",
-    "position_m": [
-     26.345,
-     16.851,
-     -0.12
-    ],
-    "source": 1,
-    "text": "A fixture or air grille lies against the pipe. Insulation and free space need 16 mm.",
-    "value": 0.0
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.049,
     "limit": 0.022,
     "other_id": "2q82uIR_T8OfJQchHQXe2J",
     "part_id": "2q82uIR_T8OfJQchHQXe8I",
@@ -4424,6 +4602,23 @@
     "source": 1,
     "text": "Only 15 mm are free beside another pipe. Insulation and free space need 22 mm.",
     "value": 0.0146
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.049,
+    "limit": 0.05,
+    "other_id": "2zmDchjvXABgWkFuboTr8l",
+    "part_id": "pipe of place 0, piece 1",
+    "position_m": [
+     19.96,
+     17.975,
+     -0.145
+    ],
+    "source": 0,
+    "text": "Only 47 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0469
    },
    {
     "by_repair": false,
@@ -4458,6 +4653,23 @@
     "source": 0,
     "text": "Only 87 mm are free beside another pipe. Insulation and free space need 90 mm.",
     "value": 0.0871
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.045,
+    "limit": 0.05,
+    "other_id": "0KDl_Pd9bF6RK3eO7wIY3a",
+    "part_id": "pipe of place 1, piece 7",
+    "position_m": [
+     50.532,
+     15.508,
+     0.039
+    ],
+    "source": 0,
+    "text": "Only 45 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0448
    },
    {
     "by_repair": false,
@@ -4514,6 +4726,57 @@
     "by_repair": false,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.044,
+    "limit": 0.05,
+    "other_id": "3M8bvm875AFQwasz10fvJg",
+    "part_id": "pipe of place 0, piece 15",
+    "position_m": [
+     26.493,
+     18.078,
+     0.042
+    ],
+    "source": 0,
+    "text": "Only 44 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0445
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.044,
+    "limit": 0.05,
+    "other_id": "3M8bvm875AFQwasz10fvaT",
+    "part_id": "pipe of place 0, piece 8",
+    "position_m": [
+     26.493,
+     15.278,
+     0.035
+    ],
+    "source": 0,
+    "text": "Only 44 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0445
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.043,
+    "limit": 0.05,
+    "other_id": "pipe of place 1, piece 11",
+    "part_id": "0KDl_Pd9bF6RK3eO7wIY4j",
+    "position_m": [
+     50.554,
+     18.358,
+     0.051
+    ],
+    "source": 0,
+    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.0398
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.041,
     "limit": 0.03,
     "other_id": "1Z8lfY0eD2TxAJdwT6BDu3",
@@ -4565,6 +4828,40 @@
     "by_repair": false,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.038,
+    "limit": 0.05,
+    "other_id": "2zmDchjvXABgWkFuboTr8l",
+    "part_id": "pipe of place 0, piece 0",
+    "position_m": [
+     19.96,
+     17.956,
+     -0.12
+    ],
+    "source": 0,
+    "text": "Only 42 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.042
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.038,
+    "limit": 0.05,
+    "other_id": "3M8bvm875AFQwasz10fvaT",
+    "part_id": "pipe of place 0, piece 7",
+    "position_m": [
+     26.471,
+     15.278,
+     0.054
+    ],
+    "source": 0,
+    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.04
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.037,
     "limit": 0.04,
     "other_id": "2jfPwJ7fP3WfBkHCTOoj3q",
@@ -4594,23 +4891,6 @@
     "source": 0,
     "text": "Only 4 mm are free beside heating or cooling equipment. Insulation and free space need 40 mm.",
     "value": 0.0042
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.037,
-    "limit": 0.05,
-    "other_id": "0KDl_Pd9bF6RK3eO7wIY3a",
-    "part_id": "pipe of place 0, piece 7",
-    "position_m": [
-     50.535,
-     15.508,
-     0.039
-    ],
-    "source": 0,
-    "text": "Only 43 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.0433
    },
    {
     "by_repair": false,
@@ -4670,7 +4950,7 @@
     "length_m": 0.033,
     "limit": 0.05,
     "other_id": "0KDl_Pd9bF6RK3eO7wIY4j",
-    "part_id": "pipe of place 0, piece 11",
+    "part_id": "pipe of place 1, piece 11",
     "position_m": [
      50.554,
      18.308,
@@ -4686,25 +4966,8 @@
     "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.033,
     "limit": 0.05,
-    "other_id": "0KDl_Pd9bF6RK3eO7wIY4j",
-    "part_id": "pipe of place 0, piece 12",
-    "position_m": [
-     50.571,
-     18.308,
-     0.039
-    ],
-    "source": 0,
-    "text": "Only 43 mm are free beside another pipe. Insulation and free space need 50 mm.",
-    "value": 0.0427
-   },
-   {
-    "by_repair": false,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 0.033,
-    "limit": 0.05,
     "other_id": "0KDl_Pd9bF6RK3eO7wIY3a",
-    "part_id": "pipe of place 0, piece 6",
+    "part_id": "pipe of place 1, piece 6",
     "position_m": [
      50.554,
      15.508,
@@ -4747,6 +5010,23 @@
     "source": 0,
     "text": "Only 14 mm are free beside another pipe. Insulation and free space need 114 mm.",
     "value": 0.0136
+   },
+   {
+    "by_repair": false,
+    "check": "room",
+    "code": "NO_ROOM_FOR_INSULATION",
+    "length_m": 0.03,
+    "limit": 0.05,
+    "other_id": "3M8bvm875AFQwasz10fvJg",
+    "part_id": "pipe of place 0, piece 14",
+    "position_m": [
+     26.471,
+     18.078,
+     0.057
+    ],
+    "source": 0,
+    "text": "Only 40 mm are free beside another pipe. Insulation and free space need 50 mm.",
+    "value": 0.04
    },
    {
     "by_repair": false,
@@ -5189,22 +5469,6 @@
     "by_repair": false,
     "check": "hangers",
     "code": "NOTHING_ABOVE",
-    "length_m": 1.955,
-    "limit": 0.75,
-    "part_id": "1Qa8Fh4szFZBxwaBngujfY",
-    "position_m": [
-     19.96,
-     17.185,
-     -0.12
-    ],
-    "source": 5,
-    "text": "No floor, roof or beam is close enough above. The first 2.0 m from the end of the run have no hanger, and at most 0.8 m are allowed there.",
-    "value": 1.955
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
     "length_m": 1.921,
     "limit": 0.75,
     "part_id": "1sz7SlB2j11BEHXGLw$1sj",
@@ -5248,6 +5512,22 @@
     "source": 6,
     "text": "No floor, roof or beam is close enough above. The first 1.9 m from the end of the run have no hanger, and at most 0.6 m are allowed there.",
     "value": 1.874
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 1.742,
+    "limit": 1.5,
+    "part_id": "pipe of place 0, piece 19",
+    "position_m": [
+     19.96,
+     17.085,
+     -0.12
+    ],
+    "source": 7,
+    "text": "No floor, roof or beam is close enough above. There is no hanger for 1.7 m, and at most 1.5 m are allowed.",
+    "value": 1.742
    },
    {
     "by_repair": false,
@@ -5397,6 +5677,22 @@
     "by_repair": false,
     "check": "hangers",
     "code": "NOTHING_ABOVE",
+    "length_m": 1.12,
+    "limit": 0.75,
+    "part_id": "pipe of place 1, piece 14",
+    "position_m": [
+     56.721,
+     15.976,
+     -0.12
+    ],
+    "source": 5,
+    "text": "No floor, roof or beam is close enough above. The first 1.1 m from the end of the run have no hanger, and at most 0.8 m are allowed there.",
+    "value": 1.12
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
     "length_m": 1.083,
     "limit": 0.3750055545763659,
     "part_id": "13pKJiczr64fqA9_0X9izn",
@@ -5408,22 +5704,6 @@
     "source": 2,
     "text": "No floor, roof or beam is close enough above. The first 1.1 m from the end of the run have no hanger, and at most 0.4 m are allowed there.",
     "value": 1.083
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "NOTHING_ABOVE",
-    "length_m": 1.082,
-    "limit": 0.75,
-    "part_id": "pipe of place 0, piece 16",
-    "position_m": [
-     56.721,
-     15.976,
-     -0.12
-    ],
-    "source": 5,
-    "text": "No floor, roof or beam is close enough above. The first 1.1 m from the end of the run have no hanger, and at most 0.8 m are allowed there.",
-    "value": 1.082
    },
    {
     "by_repair": false,
@@ -5488,6 +5768,22 @@
     "source": 5,
     "text": "No floor, roof or beam is close enough above. The first 1.0 m from the end of the run have no hanger, and at most 0.8 m are allowed there.",
     "value": 1.033
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "NOTHING_ABOVE",
+    "length_m": 0.953,
+    "limit": 0.75,
+    "part_id": "pipe of place 0, piece 4",
+    "position_m": [
+     20.411,
+     17.858,
+     -0.447
+    ],
+    "source": 5,
+    "text": "No floor, roof or beam is close enough above. The first 1.0 m from the end of the run have no hanger, and at most 0.8 m are allowed there.",
+    "value": 0.953
    },
    {
     "by_repair": false,
@@ -5572,13 +5868,13 @@
   ],
   "not_checked": [
    "112 m of pipes: the rules have no thickness of insulation for cold water.",
-   "1093 m of pipes: their inner size is not in the files. A wall of 1 mm is assumed (usual wall of copper and stainless steel tube, 1 mm).",
+   "1089 m of pipes: their inner size is not in the files. A wall of 1 mm is assumed (usual wall of copper and stainless steel tube, 1 mm).",
    "1157 of 1157 water pipes: the rules have no speed of the water for them.",
    "200 of 200 level drains: the rules have no load for this size for them.",
    "809 m of pipes and ducts: the rules have no distance between hangers for this material or size.",
-   "920 m of pipes and ducts lie in a floor or on it: no hangers are planned.",
+   "910 m of pipes and ducts lie in a floor or on it: no hangers are planned.",
    "38 m of pipes and ducts are runs shorter than half the distance between hangers: what they are joined to has to hold them.",
-   "156 m of upright pipes and ducts: their fixings are not planned."
+   "157 m of upright pipes and ducts: their fixings are not planned."
   ],
   "rules": "germany",
   "sources": [
@@ -5588,11 +5884,12 @@
    "makers' guide values for stainless steel pipes with press fittings (SANHA NiroSan, table 12)",
    "makers' guide value for HT drain pipes that lie: 10 times the diameter",
    "DIN 1988, distances of fixings for copper pipes with water; half of it at the end of a run: value chosen for this project, not from a standard",
-   "makers' guide values for stainless steel pipes with press fittings (SANHA NiroSan, table 12); half of it at the end of a run: value chosen for this project, not from a standard"
+   "makers' guide values for stainless steel pipes with press fittings (SANHA NiroSan, table 12); half of it at the end of a run: value chosen for this project, not from a standard",
+   "DIN 1988, distances of fixings for copper pipes with water"
   ],
   "summary": {
    "by_repair": {
-    "NO_ROOM_FOR_INSULATION": 2
+    "NO_ROOM_FOR_INSULATION": 13
    },
    "drain_units": {
     "checked": 0,
@@ -5600,22 +5897,22 @@
    },
    "hangers": {
     "in_ground_m": 0.0,
-    "in_walls": 74,
-    "length_m": 299.7,
-    "missing_after_m": 85.9,
+    "in_walls": 72,
+    "length_m": 304.6,
+    "missing_after_m": 86.7,
     "missing_before_m": 86.0,
-    "on_floor_m": 920.2,
-    "planned": 108
+    "on_floor_m": 910.3,
+    "planned": 114
    },
    "insulation": {
-    "checked_m": 1093.1,
-    "short_after_m": 166.3,
+    "checked_m": 1088.8,
+    "short_after_m": 170.0,
     "short_before_m": 166.6
    },
    "issues": {
     "BLOCKED_ABOVE": 4,
-    "NOTHING_ABOVE": 29,
-    "NO_ROOM_FOR_INSULATION": 168
+    "NOTHING_ABOVE": 30,
+    "NO_ROOM_FOR_INSULATION": 182
    },
    "low_points": {
     "after": 0,
@@ -5644,6 +5941,619 @@
    "bends_removed": 8,
    "blocked_by": [],
    "clashing_ids": [
+    "0WErJv5cj6NB5b$ofJagDu"
+   ],
+   "clearance_m": 0.01,
+   "design_fault": null,
+   "explanation": "",
+   "fittings": [
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       19.96003,
+       17.94133,
+       -0.12
+      ],
+      [
+       19.96003,
+       17.97533,
+       -0.154
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      19.96003,
+      17.97533,
+      -0.12
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       19.96003,
+       17.97533,
+       -0.33145
+      ],
+      [
+       19.96003,
+       17.94133,
+       -0.36545
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      19.96003,
+      17.97533,
+      -0.36545
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       19.96003,
+       17.89153,
+       -0.36545
+      ],
+      [
+       19.96003,
+       17.85753,
+       -0.39945
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      19.96003,
+      17.85753,
+      -0.36545
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       19.96003,
+       17.85753,
+       -0.41327
+      ],
+      [
+       19.99403,
+       17.85753,
+       -0.44727
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      19.96003,
+      17.85753,
+      -0.44727
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.74495,
+       17.85753,
+       -0.44727
+      ],
+      [
+       26.77895,
+       17.85753,
+       -0.41327
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.77895,
+      17.85753,
+      -0.44727
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.77895,
+       17.85753,
+       0.0122
+      ],
+      [
+       26.77895,
+       17.85753,
+       0.066
+      ],
+      [
+       26.76151,
+       17.85753,
+       0.0391
+      ]
+     ],
+     "kind": "tee",
+     "position_m": [
+      26.77895,
+      17.85753,
+      0.0391
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.47095,
+       15.27753,
+       0.0548
+      ],
+      [
+       26.49095,
+       15.27753,
+       0.0348
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.47095,
+      15.27753,
+      0.0348
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.71245,
+       15.27753,
+       0.0348
+      ],
+      [
+       26.73245,
+       15.27753,
+       0.0548
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.73245,
+      15.27753,
+      0.0348
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.73245,
+       15.27753,
+       0.06277
+      ],
+      [
+       26.73245,
+       15.29753,
+       0.08277
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.73245,
+      15.27753,
+      0.08277
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.73245,
+       17.83753,
+       0.08277
+      ],
+      [
+       26.73245,
+       17.85753,
+       0.06277
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.73245,
+      17.85753,
+      0.08277
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.73245,
+       17.85753,
+       0.0591
+      ],
+      [
+       26.75245,
+       17.85753,
+       0.0391
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.73245,
+      17.85753,
+      0.0391
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.73245,
+       17.80265,
+       0.08277
+      ],
+      [
+       26.73245,
+       17.83753,
+       0.08277
+      ],
+      [
+       26.73245,
+       17.82009,
+       0.06533
+      ]
+     ],
+     "kind": "tee",
+     "position_m": [
+      26.73245,
+      17.82009,
+      0.08277
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.47095,
+       18.07753,
+       0.0623
+      ],
+      [
+       26.49095,
+       18.07753,
+       0.0423
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.47095,
+      18.07753,
+      0.0423
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.49454,
+       18.07753,
+       0.0423
+      ],
+      [
+       26.51454,
+       18.05753,
+       0.0423
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.51454,
+      18.07753,
+      0.0423
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.51454,
+       17.84009,
+       0.0423
+      ],
+      [
+       26.53454,
+       17.82009,
+       0.0423
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.51454,
+      17.82009,
+      0.0423
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "body_radius_m": 0.006,
+     "derived_size": false,
+     "ends_m": [
+      [
+       26.71245,
+       17.82009,
+       0.0423
+      ],
+      [
+       26.73245,
+       17.82009,
+       0.0623
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      26.73245,
+      17.82009,
+      0.0423
+     ],
+     "radius_m": 0.005
+    }
+   ],
+   "kept_pipes": [
+    {
+     "points_m": [
+      [
+       19.96003,
+       16.23291,
+       -0.12
+      ],
+      [
+       19.96003,
+       17.93733,
+       -0.12
+      ]
+     ],
+     "radius_m": 0.009
+    }
+   ],
+   "minimum_gap_m": 0.00815,
+   "moved_parts": [],
+   "new_pipes": [
+    {
+     "points_m": [
+      [
+       19.96003,
+       17.93733,
+       -0.12
+      ],
+      [
+       19.96003,
+       17.97533,
+       -0.12
+      ],
+      [
+       19.96003,
+       17.97533,
+       -0.36545
+      ],
+      [
+       19.96003,
+       17.85753,
+       -0.36545
+      ],
+      [
+       19.96003,
+       17.85753,
+       -0.44727
+      ],
+      [
+       26.77895,
+       17.85753,
+       -0.44727
+      ],
+      [
+       26.77895,
+       17.85753,
+       0.1
+      ]
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "points_m": [
+      [
+       26.47095,
+       15.27753,
+       0.0723
+      ],
+      [
+       26.47095,
+       15.27753,
+       0.0348
+      ],
+      [
+       26.73245,
+       15.27753,
+       0.0348
+      ],
+      [
+       26.73245,
+       15.27753,
+       0.08277
+      ],
+      [
+       26.73245,
+       17.85753,
+       0.08277
+      ],
+      [
+       26.73245,
+       17.85753,
+       0.0391
+      ],
+      [
+       26.76995,
+       17.85753,
+       0.0391
+      ],
+      [
+       26.77895,
+       17.85753,
+       0.0391
+      ]
+     ],
+     "radius_m": 0.005
+    },
+    {
+     "points_m": [
+      [
+       26.47095,
+       18.07753,
+       0.0723
+      ],
+      [
+       26.47095,
+       18.07753,
+       0.0423
+      ],
+      [
+       26.51454,
+       18.07753,
+       0.0423
+      ],
+      [
+       26.51454,
+       17.82009,
+       0.0423
+      ],
+      [
+       26.73245,
+       17.82009,
+       0.0423
+      ],
+      [
+       26.73245,
+       17.82009,
+       0.07777
+      ],
+      [
+       26.73245,
+       17.82009,
+       0.08277
+      ]
+     ],
+     "radius_m": 0.005
+    }
+   ],
+   "original_clashes": [
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "1Z8lfY0eD2TxAJdwT6BD_X",
+     "part_id": "0WErJv5cj6NB5b$ofJagDu",
+     "position_m": [
+      26.341,
+      16.494,
+      -0.12
+     ]
+    },
+    {
+     "class": "IfcFlowTerminal",
+     "element_id": "1Z8lfY0eD2TxAJdwT6BDxw",
+     "part_id": "0WErJv5cj6NB5b$ofJagDu",
+     "position_m": [
+      26.341,
+      16.838,
+      -0.12
+     ]
+    }
+   ],
+   "penetrations": [
+    {
+     "class": "IfcSlab",
+     "element_id": "3LJODRGPbDdfXHXShFLAnr",
+     "length_m": 0.1443
+    },
+    {
+     "class": "IfcSlab",
+     "element_id": "3LJODRGPbDdfXHXShFL8tL",
+     "length_m": 0.2139
+    },
+    {
+     "class": "IfcWall",
+     "element_id": "0N58olkxr7Mww1RX8p2dvU",
+     "length_m": 0.1431
+    },
+    {
+     "class": "IfcWall",
+     "element_id": "0N58olkxr7Mww1RX8p2dvU",
+     "length_m": 0.1436
+    }
+   ],
+   "place_id": 0,
+   "reasons": [],
+   "removed_ids": [
+    "0WErJv5cj6NB5b$ofJagD0",
+    "0WErJv5cj6NB5b$ofJagD3",
+    "0WErJv5cj6NB5b$ofJagDE",
+    "0WErJv5cj6NB5b$ofJagDF",
+    "0WErJv5cj6NB5b$ofJagDK",
+    "0WErJv5cj6NB5b$ofJagDu",
+    "0WErJv5cj6NB5b$ofJagF5",
+    "0WErJv5cj6NB5b$ofJagFD",
+    "0WErJv5cj6NB5b$ofJagFE",
+    "0WErJv5cj6NB5b$ofJagFH",
+    "0WErJv5cj6NB5b$ofJagFa",
+    "0WErJv5cj6NB5b$ofJagFk",
+    "0WErJv5cj6NB5b$ofJagFm",
+    "0WErJv5cj6NB5b$ofJagVE",
+    "1Qa8Fh4szFZBxwaBngujfY",
+    "1Qa8Fh4szFZBxwaBngujfi",
+    "3M8bvm875AFQwasz10fuuL",
+    "3M8bvm875AFQwasz10fv7R",
+    "3M8bvm875AFQwasz10fv7Z",
+    "3M8bvm875AFQwasz10fvJc",
+    "3M8bvm875AFQwasz10fvL1",
+    "3M8bvm875AFQwasz10fvL7",
+    "3M8bvm875AFQwasz10fvM8",
+    "3M8bvm875AFQwasz10fvU4",
+    "3M8bvm875AFQwasz10fvbj"
+   ],
+   "services": [
+    "H_VL"
+   ],
+   "status": "CLEARED"
+  },
+  {
+   "bends_removed": 8,
+   "blocked_by": [],
+   "clashing_ids": [
     "2hMjjbZvP4CAN9xX2G5F3w"
    ],
    "clearance_m": 0.01,
@@ -5660,8 +6570,8 @@
        -0.38601
       ],
       [
-       50.27995,
-       15.87753,
+       50.24595,
+       15.91153,
        -0.42001
       ]
      ],
@@ -5678,42 +6588,19 @@
      "derived_size": false,
      "ends_m": [
       [
-       56.17951,
-       15.87753,
-       -0.42001
-      ],
-      [
-       56.21351,
-       15.91153,
-       -0.42001
-      ]
-     ],
-     "kind": "elbow",
-     "position_m": [
-      56.21351,
-      15.87753,
-      -0.42001
-     ],
-     "radius_m": 0.009
-    },
-    {
-     "body_radius_m": 0.01,
-     "derived_size": false,
-     "ends_m": [
-      [
-       56.21351,
+       50.24595,
        15.94241,
        -0.42001
       ],
       [
-       56.21351,
+       50.27995,
        15.97641,
-       -0.38601
+       -0.42001
       ]
      ],
      "kind": "elbow",
      "position_m": [
-      56.21351,
+      50.24595,
       15.97641,
       -0.42001
      ],
@@ -5724,19 +6611,42 @@
      "derived_size": false,
      "ends_m": [
       [
-       56.21351,
+       56.14163,
+       15.97641,
+       -0.42001
+      ],
+      [
+       56.17563,
+       15.97641,
+       -0.38601
+      ]
+     ],
+     "kind": "elbow",
+     "position_m": [
+      56.17563,
+      15.97641,
+      -0.42001
+     ],
+     "radius_m": 0.009
+    },
+    {
+     "body_radius_m": 0.01,
+     "derived_size": false,
+     "ends_m": [
+      [
+       56.17563,
        15.97641,
        -0.15401
       ],
       [
-       56.24751,
+       56.20963,
        15.97641,
        -0.12001
       ]
      ],
      "kind": "elbow",
      "position_m": [
-      56.21351,
+      56.17563,
       15.97641,
       -0.12001
      ],
@@ -5757,7 +6667,7 @@
        0.0122
       ],
       [
-       50.22851,
+       50.26339,
        15.87753,
        0.0391
       ]
@@ -5798,19 +6708,19 @@
      "derived_size": false,
      "ends_m": [
       [
-       50.22695,
+       50.52912,
        15.50753,
        0.0391
       ],
       [
-       50.20695,
+       50.50912,
        15.52753,
        0.0391
       ]
      ],
      "kind": "elbow",
      "position_m": [
-      50.20695,
+      50.50912,
       15.50753,
       0.0391
      ],
@@ -5821,19 +6731,19 @@
      "derived_size": false,
      "ends_m": [
       [
-       50.20695,
+       50.50912,
        15.85753,
        0.0391
       ],
       [
-       50.22695,
+       50.48912,
        15.87753,
        0.0391
       ]
      ],
      "kind": "elbow",
      "position_m": [
-      50.20695,
+      50.50912,
       15.87753,
       0.0391
      ],
@@ -5844,25 +6754,25 @@
      "derived_size": false,
      "ends_m": [
       [
-       50.53395,
-       15.50753,
+       50.50912,
+       15.82265,
        0.0391
       ],
       [
-       50.49907,
-       15.50753,
+       50.50912,
+       15.85753,
        0.0391
       ],
       [
-       50.51651,
-       15.52497,
+       50.52656,
+       15.84009,
        0.0391
       ]
      ],
      "kind": "tee",
      "position_m": [
-      50.51651,
-      15.50753,
+      50.50912,
+      15.84009,
       0.0391
      ],
      "radius_m": 0.005
@@ -5877,8 +6787,8 @@
        0.0591
       ],
       [
-       50.57395,
-       18.30753,
+       50.55395,
+       18.28753,
        0.0391
       ]
      ],
@@ -5895,66 +6805,20 @@
      "derived_size": false,
      "ends_m": [
       [
-       50.63395,
-       18.30753,
+       50.55395,
+       15.86009,
        0.0391
       ],
       [
-       50.65395,
-       18.28753,
+       50.53395,
+       15.84009,
        0.0391
       ]
      ],
      "kind": "elbow",
      "position_m": [
-      50.65395,
-      18.30753,
-      0.0391
-     ],
-     "radius_m": 0.005
-    },
-    {
-     "body_radius_m": 0.006,
-     "derived_size": false,
-     "ends_m": [
-      [
-       50.65395,
-       16.94625,
-       0.0391
-      ],
-      [
-       50.63395,
-       16.92625,
-       0.0391
-      ]
-     ],
-     "kind": "elbow",
-     "position_m": [
-      50.65395,
-      16.92625,
-      0.0391
-     ],
-     "radius_m": 0.005
-    },
-    {
-     "body_radius_m": 0.006,
-     "derived_size": false,
-     "ends_m": [
-      [
-       50.53651,
-       16.92625,
-       0.0391
-      ],
-      [
-       50.51651,
-       16.90625,
-       0.0391
-      ]
-     ],
-     "kind": "elbow",
-     "position_m": [
-      50.51651,
-      16.92625,
+      50.55395,
+      15.84009,
       0.0391
      ],
      "radius_m": 0.005
@@ -5977,7 +6841,7 @@
      "radius_m": 0.009
     }
    ],
-   "minimum_gap_m": 0.00879,
+   "minimum_gap_m": 0.00773,
    "moved_parts": [],
    "new_pipes": [
     {
@@ -5993,17 +6857,17 @@
        -0.42001
       ],
       [
-       56.21351,
-       15.87753,
-       -0.42001
-      ],
-      [
-       56.21351,
+       50.24595,
        15.97641,
        -0.42001
       ],
       [
-       56.21351,
+       56.17563,
+       15.97641,
+       -0.42001
+      ],
+      [
+       56.17563,
        15.97641,
        -0.12001
       ],
@@ -6028,17 +6892,17 @@
        0.0391
       ],
       [
-       50.20695,
+       50.50912,
        15.50753,
        0.0391
       ],
       [
-       50.20695,
+       50.50912,
        15.87753,
        0.0391
       ],
       [
-       50.23695,
+       50.25495,
        15.87753,
        0.0391
       ],
@@ -6063,28 +6927,18 @@
        0.0391
       ],
       [
-       50.65395,
-       18.30753,
+       50.55395,
+       15.84009,
        0.0391
       ],
       [
-       50.65395,
-       16.92625,
+       50.51412,
+       15.84009,
        0.0391
       ],
       [
-       50.51651,
-       16.92625,
-       0.0391
-      ],
-      [
-       50.51651,
-       15.51253,
-       0.0391
-      ],
-      [
-       50.51651,
-       15.50753,
+       50.50912,
+       15.84009,
        0.0391
       ]
      ],
@@ -6127,7 +6981,7 @@
     {
      "class": "IfcWall",
      "element_id": "0N58olkxr7Mww1RX8p2dt_",
-     "length_m": 0.1487
+     "length_m": 0.1445
     },
     {
      "class": "IfcWall",
@@ -6135,7 +6989,7 @@
      "length_m": 0.3946
     }
    ],
-   "place_id": 0,
+   "place_id": 1,
    "reasons": [],
    "removed_ids": [
     "0KDl_Pd9bF6RK3eO7wIX_m",
@@ -6166,53 +7020,6 @@
     "H_VL"
    ],
    "status": "CLEARED"
-  },
-  {
-   "bends_removed": 0,
-   "blocked_by": [],
-   "clashing_ids": [
-    "0WErJv5cj6NB5b$ofJagDu"
-   ],
-   "clearance_m": null,
-   "design_fault": null,
-   "explanation": "No way round was found near the pipe within the limits of the search.",
-   "fittings": [],
-   "kept_pipes": [],
-   "minimum_gap_m": null,
-   "moved_parts": [],
-   "new_pipes": [],
-   "original_clashes": [
-    {
-     "class": "IfcFlowTerminal",
-     "element_id": "1Z8lfY0eD2TxAJdwT6BD_X",
-     "part_id": "0WErJv5cj6NB5b$ofJagDu",
-     "position_m": [
-      26.341,
-      16.494,
-      -0.12
-     ]
-    },
-    {
-     "class": "IfcFlowTerminal",
-     "element_id": "1Z8lfY0eD2TxAJdwT6BDxw",
-     "part_id": "0WErJv5cj6NB5b$ofJagDu",
-     "position_m": [
-      26.341,
-      16.838,
-      -0.12
-     ]
-    }
-   ],
-   "penetrations": [],
-   "place_id": 1,
-   "reasons": [
-    "SEARCH_LIMIT"
-   ],
-   "removed_ids": [],
-   "services": [
-    "H_VL"
-   ],
-   "status": "NOT_CLEARED"
   }
  ],
  "policy": {
@@ -6247,10 +7054,10 @@
  },
  "schema_version": 2,
  "summary": {
-  "bends": 11,
-  "bends_added": 3,
-  "bends_removed": 8,
-  "clashes_after": 2,
+  "bends": 23,
+  "bends_added": 7,
+  "bends_removed": 16,
+  "clashes_after": 0,
   "clashes_before": 4,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 0,
@@ -6258,15 +7065,15 @@
   "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 2,
-  "fittings": 13,
+  "fittings": 27,
   "fittings_with_derived_size": 0,
   "movable_parts": 2105,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 10.78,
+  "new_pipe_length_m": 21.64,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 2,
   "places_partly_repaired": 0,
-  "places_repaired": 1,
+  "places_repaired": 2,
   "places_with_design_fault": 0,
   "repairs_withdrawn": 0,
   "valves_moved": 0

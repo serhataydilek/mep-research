@@ -61,31 +61,39 @@
    "branches_with_unknown_outlet": 0,
    "clashes_after": 0,
    "clashes_before": 0,
+   "clashes_solved_by_slides": 0,
    "clashes_with_ducts": 0,
    "drops": 0,
    "duct_clashes_solved": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "length_m": 0,
    "length_with_fall_after_m": 0,
    "length_with_fall_before_m": 0,
    "low_points_after": 0,
    "low_points_before": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
    "pieces_by_fall_after": {},
    "pieces_by_fall_before": {},
-   "sidesteps": 0
+   "sidesteps": 0,
+   "slides": 0
   }
  },
  "ducts": {
   "summary": {
    "bends_added": 14,
-   "clashes_after": 33,
+   "clashes_after": 29,
    "clashes_before": 38,
+   "clashes_solved_by_slides": 4,
    "hoses_adjusted": 0,
    "largest_move_m": 0.225,
+   "largest_slide_m": 0.025,
    "offsets": 7,
+   "parts_in_slides": 12,
    "parts_moved": 9,
-   "runs": 206,
+   "runs": 164,
+   "slides": 4,
    "uprights_adjusted": 1
   }
  },
@@ -98,12 +106,12 @@
    },
    "hangers": {
     "in_ground_m": 0.0,
-    "in_walls": 24,
-    "length_m": 3693.4,
+    "in_walls": 23,
+    "length_m": 3692.4,
     "missing_after_m": 14.9,
     "missing_before_m": 14.9,
-    "on_floor_m": 8.2,
-    "planned": 2501
+    "on_floor_m": 9.1,
+    "planned": 2502
    },
    "insulation": {
     "checked_m": 0.0,
@@ -196,15 +204,14 @@
   "drains": {},
   "ducts": {
    "The duct is joined to a duct and has no straight piece between, where it could change its height.": 1,
-   "There is no free height within 0.6 m beside a beam and a ceiling or cladding. A smaller duct or another route is needed.": 28,
-   "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 4
+   "There is no free height within 0.6 m beside a beam and a ceiling or cladding. A smaller duct or another route is needed.": 28
   },
   "places": {}
  },
  "schema_version": 2,
  "summary": {
-  "bends": 138,
-  "bends_added": 122,
+  "bends": 139,
+  "bends_added": 123,
   "bends_removed": 16,
   "clashes_after": 0,
   "clashes_before": 36,
@@ -214,11 +221,11 @@
   "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 57,
-  "fittings": 152,
+  "fittings": 153,
   "fittings_with_derived_size": 0,
   "movable_parts": 1022,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 89.16,
+  "new_pipe_length_m": 88.78,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 26,
   "places_partly_repaired": 0,

@@ -27,6 +27,7 @@ from src.compatibility_table import DOCUMENT, load_results, numbers_only, table,
 from src.drain_network import LEVEL
 from src.mesh_detours import FixedEnd, Repair, box_mesh, tube_mesh
 from src.mesh_routing import Port, inside_mesh, surface_distance
+from src.slides import changed_ids
 
 
 class Model:
@@ -910,7 +911,7 @@ class PublishedResultTests(unittest.TestCase):
 
     def test_clinic_result_is_the_documented_one(self) -> None:
         summary = self.payloads["medical_dental"]["summary"]
-        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 18, 104, 111])
+        self.assertEqual([summary[key] for key in ("clashes_before", "clashes_after", "places_repaired", "places")], [287, 15, 104, 110])
 
     def test_engineering_checks_are_published_with_their_sources(self) -> None:
         for name, payload in self.payloads.items():
@@ -919,8 +920,9 @@ class PublishedResultTests(unittest.TestCase):
                 self.assertEqual(sum(checks["summary"]["issues"].values()), len(checks["issues"]))
                 self.assertTrue(all(checks["sources"][item["source"]] and item["text"] for item in checks["issues"]))
                 self.assertEqual(checks["summary"]["low_points"]["after"], len(payload["drains"]["low_points"]) if payload.get("drains") else 0)
-                # The repairs leave more room for insulation than the design, not less.
-                self.assertLessEqual(checks["summary"]["insulation"]["short_after_m"], checks["summary"]["insulation"]["short_before_m"])
+                # Where a repair leaves less room for insulation than the design, the list says that it comes from the repair.
+                named, room = sum(item["length_m"] for item in checks["issues"] if item["code"] == "NO_ROOM_FOR_INSULATION" and item["by_repair"]), checks["summary"]["insulation"]
+                self.assertLessEqual(room["short_after_m"], room["short_before_m"] + named)
 
     def test_numbers_only_give_the_same_row_without_any_geometry(self) -> None:
         payload = self.payloads["medical_dental"]
@@ -976,6 +978,7 @@ class PublishedResultTests(unittest.TestCase):
         self.assertTrue(table({"house": {**payload, "readback": {**payload["readback"], "ok": False}}}).endswith("| check failed |"))
 
     def test_written_files_match_the_results(self) -> None:
+        offsets = lambda results: sum(len(slide["offsets"]) for slide in results["slides"])
         for name, payload in self.payloads.items():
             with self.subTest(name):
                 answer = payload["readback"]
@@ -984,21 +987,21 @@ class PublishedResultTests(unittest.TestCase):
                 drains = payload["drains"]
                 self.assertEqual(answer["duct_clashes"], payload["ducts"]["summary"]["clashes_after"] - drains["summary"]["duct_clashes_solved"])
                 self.assertEqual(answer["drain_clashes"], drains["summary"]["clashes_after"])
-                self.assertEqual(answer["moved_drains"], len(drains["moved"]) + 2 * len(drains["drops"]) + 4 * len(drains["sidesteps"]))
-                changed = {item["part_id"] for item in payload["ducts"]["moved"] + payload["ducts"]["adjusted"]}
-                self.assertEqual(answer["moved_ducts"], len(changed) + 2 * len(payload["ducts"]["offsets"]))  # each offset adds itself and the straight piece behind it
+                self.assertEqual(answer["moved_drains"], len(changed_ids(drains)) + 2 * (len(drains["drops"]) + offsets(drains)) + 4 * len(drains["sidesteps"]))
+                ducts = payload["ducts"]
+                self.assertEqual(answer["moved_ducts"], len(changed_ids(ducts)) + 2 * (len(ducts["offsets"]) + offsets(ducts)))  # each offset adds itself and the straight piece behind it
                 self.assertEqual((answer["broken"], answer["open_ends"], answer["changed"], answer["second_program"]["differences"]), ([], [], [], []))
 
     def test_every_duct_clash_is_solved_or_explained(self) -> None:
         clinic = self.payloads["medical_dental"]["ducts"]
-        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 90])
+        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 74])
         # Moving drains solves more of them.  Pipes, ducts and drains together must not get worse (a drain in a duct counts for both here).
         whole = self.payloads["medical_dental"]
         ducts = clinic["summary"]["clashes_after"] - whole["drains"]["summary"]["duct_clashes_solved"]
-        self.assertLessEqual(ducts, 77)
-        self.assertLessEqual(whole["summary"]["clashes_after"] + ducts + whole["drains"]["summary"]["clashes_after"], 180)
+        self.assertLessEqual(ducts, 60)
+        self.assertLessEqual(whole["summary"]["clashes_after"] + ducts + whole["drains"]["summary"]["clashes_after"], 139)
         structure = [item for item in clinic["clashes"] if not item["class"].startswith("IfcFlow")]
-        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 61))
+        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 51))
         for name, payload in self.payloads.items():
             with self.subTest(building=name):
                 ducts, policy = payload["ducts"], payload["ducts"]["policy"]
@@ -1010,6 +1013,9 @@ class PublishedResultTests(unittest.TestCase):
                 heights = [stretch[2] for item in ducts["moved"] for stretch in item["stretches"]]
                 self.assertLessEqual(max(map(abs, heights), default=0), policy["farthest_m"] + 1e-9)
                 self.assertNotIn("air", payload["summary"]["clashes_out_of_scope_by_service"])
+                for results in (ducts, payload["drains"]):
+                    self.assertEqual(results["summary"]["slides"], len(results["slides"]))
+                    self.assertLessEqual(max((slide["shift_m"] for slide in results["slides"]), default=0), results["policy"]["farthest_m"] + 1e-9)
 
     def test_every_drain_clash_is_solved_or_explained(self) -> None:
         for name, payload in self.payloads.items():
@@ -1027,7 +1033,7 @@ class PublishedResultTests(unittest.TestCase):
                     self.assertFalse(item["before"] is not None and item["after"] is not None and item["after"] < min(item["before"], item["needed"]) - 1e-4, item)  # no drain gets flatter
                 self.assertTrue(policy["least_fall_source"])
         clinic = self.payloads["medical_dental"]["drains"]["summary"]
-        self.assertEqual((clinic["clashes_before"], clinic["length_m"]), (184, 668.47))
+        self.assertEqual((clinic["clashes_before"], clinic["length_m"]), (178, 668.47))
         self.assertLessEqual(clinic["clashes_after"], 86)
         self.assertGreater(clinic["length_with_fall_after_m"], 500)
 

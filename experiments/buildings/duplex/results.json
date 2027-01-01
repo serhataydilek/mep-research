@@ -732,21 +732,25 @@
    "step_m": 0.025
   },
   "sidesteps": [],
+  "slides": [],
   "summary": {
    "bends_added": 0,
    "branches": 18,
    "branches_with_unknown_outlet": 11,
    "clashes_after": 0,
    "clashes_before": 0,
+   "clashes_solved_by_slides": 0,
    "clashes_with_ducts": 0,
    "drops": 0,
    "duct_clashes_solved": 0,
    "largest_move_m": 0.23521,
+   "largest_slide_m": 0.0,
    "length_m": 23.88,
    "length_with_fall_after_m": 18.13,
    "length_with_fall_before_m": 0,
    "low_points_after": 0,
    "low_points_before": 0,
+   "parts_in_slides": 0,
    "parts_moved": 69,
    "pieces_by_fall_after": {
     "level": 6,
@@ -757,7 +761,8 @@
     "level": 15,
     "too flat": 23
    },
-   "sidesteps": 0
+   "sidesteps": 0,
+   "slides": 0
   }
  },
  "ducts": {
@@ -772,15 +777,20 @@
    "shortest_upright_m": 0.1,
    "step_m": 0.025
   },
+  "slides": [],
   "summary": {
    "bends_added": 0,
    "clashes_after": 0,
    "clashes_before": 0,
+   "clashes_solved_by_slides": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
+   "largest_slide_m": 0.0,
    "offsets": 0,
+   "parts_in_slides": 0,
    "parts_moved": 0,
    "runs": 2,
+   "slides": 0,
    "uprights_adjusted": 0
   }
  },
@@ -7455,7 +7465,9 @@
   },
   {
    "bends_removed": 0,
-   "blocked_by": [],
+   "blocked_by": [
+    "10k69mF8j4eeUjUpzCXCG7"
+   ],
    "clashing_ids": [
     "04OAg5Hg10Ug3c4kXimFMg",
     "0Rt1BXEtP6E8c0r6LHZfqD",
@@ -7463,7 +7475,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "No way round was found near the pipe within the limits of the search.",
+   "explanation": "The only way found runs too far inside a wall, a slab or the part the pipe belongs to.",
    "fittings": [],
    "kept_pipes": [],
    "minimum_gap_m": null,
@@ -7514,7 +7526,7 @@
    "penetrations": [],
    "place_id": 4,
    "reasons": [
-    "SEARCH_LIMIT"
+    "LONGER_IN_WALL"
    ],
    "removed_ids": [],
    "services": [
@@ -7595,11 +7607,7 @@
   },
   {
    "bends_removed": 0,
-   "blocked_by": [
-    "1hOSvn6df7F8_7GcBWlRqU",
-    "2O2Fr$t4X7Zf8NOew3FLJd",
-    "2OBrcmyk58NupXoVOHUt8s"
-   ],
+   "blocked_by": [],
    "clashing_ids": [
     "0xQ3f2TrrAbQJH707SXp06",
     "1D20BVAET2g9SqdmnMPjeD",
@@ -7608,7 +7616,7 @@
    ],
    "clearance_m": null,
    "design_fault": null,
-   "explanation": "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab and a wall.",
+   "explanation": "The pipe ends at a part that stays, and there is no room to leave it.",
    "fittings": [],
    "kept_pipes": [],
    "minimum_gap_m": null,

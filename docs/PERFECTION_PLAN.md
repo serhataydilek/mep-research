@@ -31,11 +31,11 @@ still missing. All results are in the [compatibility table](IFC_COMPATIBILITY.md
 | Straight pipes and ducts understood | 92 to 100 % in eight models, the rest is flexible, bent or without a shape and is listed; none of the 24 pipes with sockets in the Infra-Plumbing scene | at least 95 % in every file, the rest listed with a reason |
 | Buildings | 9 published, 7 of them with clashes, from Revit, DDS-CAD, MagiCAD, BimCraft and SketchUp; the same command for all | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
-| Clash places repaired | clinic pipes: 104 of 111, the rest with a reason | every place repaired, or listed with a design fault |
-| Fittings and bends | real fitting sizes; clinic repairs add 249 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
+| Clash places repaired | clinic pipes: 104 of 110; LTU A-House: 346 of 401; the rest with a reason | every place repaired, or listed with a design fault |
+| Fittings and bends | real fitting sizes; clinic repairs add 247 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
 | Output | IFC files, read back and checked again; opened in web-ifc | the same, and opened once in the engineer's own program |
-| Ducts | clinic: 691 of 768 clashes solved, 13 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
-| Waste and storm | clinic: 99 of 184 clashes solved, the rest with a reason; 506 of 668 m with enough fall | same rules as pipes, with fall for drains |
+| Ducts | clinic: 708 of 768 clashes solved, 14 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
+| Waste and storm | clinic: 114 of 178 clashes solved, the rest with a reason; 501 of 668 m with enough fall | same rules as pipes, with fall for drains |
 | Engineering | insulation, hangers, sizes and vent low points checked with values of the US or Germany; every finding and everything not checked is listed | insulation, supports, sizes and vent low points checked |
 
 "Perfect" does not mean approved for construction. A responsible engineer still has to approve the result.
@@ -64,7 +64,8 @@ A stage counts as done only when it works on **every** test building, not on one
    *Done when* every duct clash in every test building is solved, or listed with a reason, and no new clash is made.
    Detailed plan: [ducts](superpowers/plans/2026-12-28-ducts.md).
    *Result:* in the clinic 678 of 768 duct clashes are solved: 667 of 728 with the structure and 11 of 40 with drains. Each of the 90 others
-   has a reason. No new clash is made. Of the other four buildings only DigitalHub has a duct clash, a single one with a drain that needs a lower ceiling and stays. So the method is proven on one building only. Ducts move up or down, but never sideways.
+   has a reason. No new clash is made. Of the other four buildings only DigitalHub has a duct clash, a single one with a drain that needs a lower ceiling and stays. So the method is proven on one building only. Ducts moved up or down, but never sideways.
+   *Later:* ducts go aside too where no height helps, and 708 of 768 are solved in the clinic, 112 of 231 in LTU A-House.
 6. **Waste, storm and vents.** Regrade whole branches, check the fall on every piece, report vent low points.
    Detailed plan: [drains](superpowers/plans/2026-12-28-drains.md).
    *Result:* in the clinic 99 of 184 drain clashes are solved, and 13 duct clashes and 2 pipe clashes with them. Each of the 85 others has a
@@ -72,6 +73,7 @@ A stage counts as done only when it works on **every** test building, not on one
    have enough fall, against 2 m as drawn; in the Duplex 18 of 24 m, against none. 10 of 122 branches in the clinic and 11 of 18 in the Duplex
    have no known way out, and pieces whose flow is not known are listed as such. The least fall is a setting (1 % if nothing is given, the
    sizes of the IPC for the clinic). The clinic has 3 vent low points; 2 of them come from the pipe repair and need a change by hand.
+   *Later:* drains go aside too where that leaves enough fall, and 114 of 178 clashes are solved in the clinic.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.
    Detailed plan: [engineering checks](superpowers/plans/2026-12-29-engineering-checks.md).
