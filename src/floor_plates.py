@@ -13,6 +13,7 @@ from .grid_occupancy import closed
 THICKEST_M = 0.15
 NARROWEST_M = 1.0  # steel and concrete beams have flanges too, but these are no floors
 SHALLOWEST_RIB_M = 0.05
+RIB_SHARE = 0.8  # ribs run along most of the plate
 LEVEL_M = 0.001
 
 
@@ -59,4 +60,7 @@ def split_plate(mesh: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
     if np.abs(height[below] - under).max() > LEVEL_M or -area[below].sum() < floor / 2:
         return None
     above, ribs = _above(mesh, under), _above(mesh * [1, 1, -1], -under) * [1, 1, -1]
+    along = axes[:, np.ptp(points @ axes, axis=0).argmax()]
+    if not len(ribs) or np.ptp(ribs[..., :2] @ along) < RIB_SHARE * length:  # a wide head on something
+        return None
     return closed(ribs), closed(above)

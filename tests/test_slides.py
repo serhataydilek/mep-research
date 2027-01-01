@@ -4,8 +4,9 @@ import unittest
 import numpy as np
 
 from src.building_repair import surface_clashes
-from src.drain_network import fall_of
+from src.drain_network import fall_of, read_branches
 from src.drain_repair import changed_drains, repair_drains
+from src.duct_joints import joint_on
 from src.duct_moves import new_clashes
 from src.duct_repair import changed_ducts, repair_ducts
 from src.repaired_building import repaired_building
@@ -81,6 +82,54 @@ class SlideTests(unittest.TestCase):
         ducts.duct("riser", (0, 0, 0), (0, 0, 1.0))
         ducts.part("beam", "IfcBeam", (0.1, -2, 0.4), (0.3, 2, 0.6))
         self.assertEqual(self.repair(ducts)["slides"], [])
+
+    def test_open_end_of_a_riser_does_not_go_up_either(self) -> None:
+        ducts = Ducts()
+        ducts.duct("riser", (0, 0, 0), (0, 0, 2.7))
+        ducts.part("beam", "IfcBeam", (0.1, -2, -0.3), (0.3, 2, 0.05))
+        self.assertEqual(self.repair(ducts)["slides"], [])
+
+    def test_hose_that_only_touches_holds_the_duct(self) -> None:
+        """Nothing says which of its ends would follow."""
+        for uncertain in (False, True):
+            with self.subTest(uncertain=uncertain):
+                ducts = Ducts()
+                ducts.duct("level", (0, 0, 3), (1, 0, 3))
+                ducts.duct("hose", (1, 0, 3), (2, 0, 3))
+                del ducts.report.straights["hose"]
+                if uncertain:
+                    ducts.link("level", "hose", uncertain=True)
+                self.assertEqual(self.repair(self.column(ducts, 0.4))["slides"], [])
+
+    def test_part_without_a_shape_holds_what_is_joined_to_it(self) -> None:
+        for other in ("grille", ""):
+            with self.subTest(other=other):
+                ducts = self.column(Ducts(), 0.4)
+                ducts.duct("level", (0, 0, 3), (1, 0, 3))
+                if other:
+                    ducts.report.services[other] = "IfcFlowTerminal", "air", ""
+                    ducts.report.file_of[other] = "ducts.ifc"
+                    ducts.link("level", other)
+                self.assertEqual(bool(self.repair(ducts)["slides"]), not other)
+
+    def test_offset_starts_behind_a_tap_at_the_edge_of_the_clash(self) -> None:
+        ducts = self.column(Ducts().between_risers())
+        ducts.fitting("tap", (3.35, 0, 3.3))
+        ducts.link("level", "tap")
+        slide, = self.repair(ducts)["slides"]
+        low, high = joint_on(ducts.report, "level", "tap")
+        self.assertIn("tap", slide["whole"])
+        self.assertFalse([item for item in slide["offsets"] if item["start_m"] < high and item["start_m"] + item["length_m"] > low])
+
+    def test_pieces_of_a_duct_that_had_moved_before_are_at_a_new_place(self) -> None:
+        ducts = self.column(Ducts().between_risers())
+        height = {"part_id": "level", "stretches": [[0.0, 5.7, 0.075]]}
+        offsets = [{"part_id": "level", "start_m": 2.0, "length_m": 0.5, "from_m": 0.0, "to_m": 0.275, "angle_deg": 30.0}]
+        slide = {"direction": [0.0, 1.0, 0.0], "shift_m": 0.275, "whole": [], "offsets": offsets, "ends": []}
+        results = {"moved": [height], "offsets": [], "adjusted": [], "slides": [slide], "clashes": []}
+        _, changed, kept = repaired_building(ducts.report, {"places": [], "ducts": results, "drains": None})
+        self.assertLessEqual({"level, piece 0", "level, piece 1"}, changed.keys())
+        self.assertFalse([name for name in kept if name.startswith("level")])
 
     def test_ducts_that_may_be_joined_move_together(self) -> None:
         ducts = Ducts()
@@ -163,6 +212,19 @@ class DrainSlideTests(unittest.TestCase):
     def test_longer_pipe_keeps_the_least_fall(self) -> None:
         result = self.repair(self.short_run(0.0101), x=0.4, y=(-1.0, 0.25))
         self.assertEqual({item["verdict"] for item in result["falls"]}, {"ok"})
+        self.assertEqual(result["slides"], [])
+
+    def test_fall_in_the_bends_is_told(self) -> None:
+        item, = self.repair(Drains().stack(0.02))["falls"]
+        self.assertGreater(item["after"], item["least_in_bends"])
+        self.assertGreater(item["least_in_bends"], 0.01)
+
+    def test_drain_whose_flow_is_not_known_keeps_its_fall(self) -> None:
+        drains = self.short_run(0.0101)
+        start, end = (1, 3.06, -3.82 * 0.0101 + 0.06), (1, 3.06, 3)
+        drains.pipe("outlet", start, end)
+        result = self.repair(drains, x=0.4, y=(-1.0, 0.25))
+        self.assertIsNone(read_branches(drains.report)[0].outlet)
         self.assertEqual(result["slides"], [])
 
     def test_open_end_stays(self) -> None:

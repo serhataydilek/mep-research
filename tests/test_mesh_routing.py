@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import gc
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 
-from src.mesh_routing import MeshObstacle, Port, RouteRequest, check_route, route_request, surface_distance
+from src import mesh_routing
+from src.mesh_routing import MeshObstacle, Port, RouteRequest, check_route, inside_mesh, route_request, surface_distance
 
 
 def box(x0, x1, y0, y1, z0, z1) -> np.ndarray:
@@ -23,6 +25,18 @@ def solid(name, *bounds, penetrable=False, connected=False):
 
 def request(start=(0, 0, 0), goal=(3, 0, 0), start_axis=(1, 0, 0), goal_axis=(-1, 0, 0), **options):
     return RouteRequest("r", Port(start, start_axis), Port(goal, goal_axis), radius_m=0.05, clearance_m=0.02, **options)
+
+
+class ClosedMeshTests(unittest.TestCase):
+    def test_closed_meshes_are_forgotten_with_their_mesh(self):
+        before = len(mesh_routing._CLOSED)
+        for open_ in (False, True):
+            for n in range(5):
+                mesh = box(0, 1 + n, 0, 1, 0, 1)[2 if open_ else 0:].copy()
+                self.assertEqual(inside_mesh(np.array([[0.5, 0.5, 0.5], [0.5, 0.5, 2.0]]), mesh).tolist(), [True, False])
+        del mesh
+        gc.collect()
+        self.assertEqual(len(mesh_routing._CLOSED), before)
 
 
 class SurfaceDistanceTests(unittest.TestCase):

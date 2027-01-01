@@ -161,15 +161,16 @@ def inside_mesh(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:
     return result
 
 
-_CLOSED: dict[int, tuple[Any, np.ndarray]] = {}
+_CLOSED: dict[int, tuple[Any, np.ndarray | None]] = {}  # None: it has no openings
 
 
 def _closed(triangles: np.ndarray) -> np.ndarray:
     """The mesh without openings, remembered as long as the mesh is in use."""
     key = id(triangles)
     if (known := _CLOSED.get(key)) is None or known[0]() is not triangles:
-        known = _CLOSED[key] = weakref.ref(triangles, lambda _: _CLOSED.pop(key, None)), closed(triangles)
-    return known[1]
+        without = closed(triangles)
+        known = _CLOSED[key] = weakref.ref(triangles, lambda _: _CLOSED.pop(key, None)), None if without is triangles else without
+    return triangles if known[1] is None else known[1]
 
 
 def _odd_hits(points: np.ndarray, triangles: np.ndarray) -> np.ndarray:

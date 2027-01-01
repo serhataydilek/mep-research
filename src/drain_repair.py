@@ -117,16 +117,17 @@ class DrainSlides(Slides):
         touching = [(name, other) for name in sorted(parts) for _, other in contacts.of(name)]
         super().__init__(building, policy, parts, [*joints.meeting, *touching], {*frozen, *inlets(building, joints)}, {(part, cover) for cover, part in building.insulation.items()})
         self.pipes = joints.pipes
-        self.falls = {name: flow for branch in read_branches(building, joints) for name, flow in branch.flows.items() if flow is not None}
+        self.falls = {name: flow for branch in read_branches(building, joints) for name, flow in branch.flows.items()}  # None: not known
 
     def accepts(self, slide: Slide) -> bool:
         after = slid(self.report, [slide]).straights
         for name in slide.parts & self.falls.keys():
             line = self.report.straights[name]
-            needed, before = least_fall(self.report.settings, line.width_m) - LEVEL, fall_of(line, self.falls[name])
+            fall = lambda line: fall_of(line, self.falls[name]) if self.falls[name] is not None else abs(fall_of(line))
+            needed, before = least_fall(self.report.settings, line.width_m) - LEVEL, fall(line)
             longer = sum(float(np.hypot(offset.length_m, slide.shift_m)) - offset.length_m for offset in slide.offsets if offset.part == name)
             length = plan_length(after[name])
-            if before >= needed and fall_of(after[name], self.falls[name]) * length / (length + longer) < needed:  # the whole way, with its offsets
+            if before >= needed and fall(after[name]) * length / (length + longer) < needed:  # the whole way, with its offsets
                 return False
         return True
 
@@ -182,6 +183,9 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     good = lambda pieces: round(sum(lengths[piece.part] for piece in pieces if piece.verdict == "ok"), 2)
     dips = low_points(report), low_points(with_repaired_vents(after, report, places))
     outlets = [(branch.outlet, end) for branch in branches if branch.outlet_kind == "open" and branch.outlet in moves.heights for end in (0, 1) if (branch.outlet, end) in joints.free_ends() and moves.heights[branch.outlet][end]]
+    turned: dict[str, float] = {}  # the steepest turn of the offsets in a pipe, where its fall is least
+    for offset in (offset for slide in slides for offset in slide.offsets):
+        turned[offset.part] = max(turned.get(offset.part, 0.0), offset.angle)
     result = {
         "summary": {
             "clashes_before": len(clashes), "clashes_after": len(left), "duct_clashes_solved": len(of_ducts & clashes.keys() - left.keys()),
@@ -203,7 +207,8 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
         "slides": stored_slides(slides),
         "clashes": [{"part_id": pair[0], "element_id": pair[1], "class": building.elements[pair[1]][0], "position_m": list(place), "reason": reason, "explanation": explain(reason, blocked, building, policy) if reason else ""}
                     for pair, place in clashes.items() for reason, blocked in [left.get(pair, ("", ()))]],
-        "falls": [{"part_id": piece.part, "before": None if before[piece.part].fall is None else round(before[piece.part].fall, 5), "after": None if piece.fall is None else round(piece.fall, 5), "needed": piece.needed, "verdict": piece.verdict}
+        "falls": [{"part_id": piece.part, "before": None if before[piece.part].fall is None else round(before[piece.part].fall, 5), "after": None if piece.fall is None else round(piece.fall, 5), "needed": piece.needed, "verdict": piece.verdict,
+                   **({"least_in_bends": round(piece.fall * float(np.cos(turned[piece.part])), 5)} if piece.part in turned and piece.fall is not None else {})}
                   for piece in sorted(falls, key=lambda piece: piece.part)],
         "outlets": [{"part_id": name, "moved_m": moves.heights[name][end], "position_m": np.round(joints.point((name, end)), 3).tolist()} for name, end in sorted(outlets)],
         "low_points": [{"part_id": point.part, "position_m": list(point.position_m)} for point in dips[1]],

@@ -444,7 +444,7 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
                 pair = sorted((names[file, link.first], names[file, link.second]))
                 if pair[0] != pair[1]:
                     target.add(Link(*pair, link.source))
-    plates = {name: parts for name, item in report.elements.items() if item[0].startswith(settings.structure) and not item[0].startswith(settings.penetrable) and (parts := split_plate(item[2]))}
+    plates = {name: parts for name, item in report.elements.items() if item[0].startswith("IfcBeam") and item[0].startswith(settings.structure) and (parts := split_plate(item[2]))}
     for name, (ribs, floor) in plates.items():
         kind, title, _ = report.elements[name]
         report.elements |= {name: (kind, title, ribs), f"{name}#floor": ("IfcSlab", title, floor)}

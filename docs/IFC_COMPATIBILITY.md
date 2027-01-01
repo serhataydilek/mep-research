@@ -35,15 +35,21 @@ and is still treated as an obstacle.
 - **Valves:** a valve moves with its pipe and keeps its shape and its branch. Taps, meters and dampers stay.
 - **Ducts:** a run of ducts moves up or down, up to 0.6 m, as a whole or only for a stretch between two bends of at most
   45°. Upright ducts get longer or shorter and flexible ones follow. Grilles, fans and other equipment stay where they
-  are. A duct never passes through a ceiling, slab or roof. Pipes are repaired first, and ducts respect their new places.
+  are. Where no height helps, the ducts around the clash go aside, or up or down in a part of the run only, by up to 0.6 m. Only the parts that have to
+  come along move: this ends in a duct that gets longer or shorter, in a flexible duct, or in two bends. A duct never passes through a ceiling, slab or roof, and never goes aside through a wall. Pipes are repaired first, and ducts respect their new places.
   Every new shape is checked against all other parts except walls and what is joined to it, and a move that would cause
-  a new clash is not made. A duct that touches a grille, a unit or another duct counts as joined to it there, even if
-  no file says so. A run that ends in the side of an upright duct keeps its height at that end.
+  a new clash is not made. A duct that touches a grille or a unit counts as joined to it there, even if
+  no file says so. Ducts that touch each other move together. A run that ends in the side of an upright duct keeps its height at that end.
 - **Clashes of ducts and drains:** the duct is moved first. What is left is tried again with the drain.
 - **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
   outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two 45° bends or past an
-  obstacle beside an upright pipe with a sidestep. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Fixtures, floor drains
+  obstacle beside an upright pipe with a sidestep. Where that does not help, the pipes around the clash go aside at the same height, if they
+  keep enough fall over the longer way. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Fixtures, floor drains
   and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
+- **Floor plates with ribs:** precast plates with a thin floor and ribs below are often stored as beams. Pipes may pass the floor
+  between the ribs, as they may pass any other floor. The ribs stay hard. The program says how many plates it found.
+- **Insulation in the file** moves with its pipe or duct, and a new route gets insulation as thick as before. Where it would cut into
+  another part it is left out and named, because there is no room for it.
 - **Least fall:** a setting, `least_fall` with its source in `least_fall_source`, 1 % if nothing is set. The clinic uses
   table 704.1 of the International Plumbing Code. The results list the fall of every piece before and after.
   A pipe that is less than 0.05 percentage points too flat still counts as enough, for example 0.98 % instead of 1 %.
@@ -85,10 +91,10 @@ and is still treated as an obstacle.
   eight hours with two processes, and 141 of its 357 places stay open. The reasons are counted in its `results.json`.
 - **Pipes with a socket** (Infra-Plumbing) are reported as not straight, because their width changes.
 - **Flexible ducts** and bent conduits are not understood as straight pieces. A flexible duct can still follow its ends.
-- **Ducts only move up or down**, never sideways, and keep their size. Openings in walls are not moved with them, and
-  walls do not stop a duct. Hangers, pressure loss and the height of the room have to be checked by hand.
-  Insulation stays at its old place, and the program names it.
-- **Drains** keep their size and their place in plan, apart from sidesteps. Sizing, vents that are missing, cleanouts, trap
+- **Ducts** keep their size. Openings in walls are not moved with them, and a wall does not stop a duct that only changes its
+  height. Hangers, pressure loss and the height of the room have to be checked by hand.
+  Insulation of a duct that is cut or gets another length stays at its old place, and the program names it.
+- **Drains** keep their size. The two bends of a pipe that goes aside have a little less fall than the pipe; the fall is checked over the whole way. Sizing, vents that are missing, cleanouts, trap
   heights, slope of fixture drains inside walls and the level of the sewer have to be checked by hand. A drain that ends at the
   edge of the model may leave the building lower than before; the results list these ends.
 - **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
@@ -150,8 +156,11 @@ files are not changed. Files without repairs are copied.
   [web-ifc](https://github.com/ThatOpen/engine_web-ifc) 0.0.81, which shares no code with this project. Every file
   must open, and every new part must be at the same place there.
 - **Cannot be written yet:** a place whose pipes are in two files. The program stops with a message.
-- **What stays to be done by hand:** insulation and other parts that belong to a removed or shortened pipe are not changed.
-  The program names them. New fittings are simple bodies, not product shapes.
+- **Insulation** that the file links to its pipe or duct is written at the new place, and the check looks that it lies around its
+  part and cuts nothing new.
+- **Ducts and drains that go aside** have the property set `MEP_Repair_Slide` with the distance.
+- **What stays to be done by hand:** other parts that belong to a removed or shortened pipe are not changed, nor is the
+  insulation of a duct that was cut. The program names them. New fittings are simple bodies, not product shapes.
 
 ## Buildings without terms of use
 

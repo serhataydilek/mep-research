@@ -59,7 +59,8 @@ def _with_pieces(report: Report, building: Report, shapes: Meshes, after: Report
         service, file = services.pop(part), file_of.pop(part)
         for name, mesh in zip((*names, *split[part][1]), meshes):
             elements[name], services[name], file_of[name] = (kind, title, mesh), service if name in names else ("IfcFlowFitting", *service[1:]), file
-        changed = changed - {part} | {name for name, (_, _, far) in zip(names, places) if far} | set(split[part][1])
+        whole = any(way[:2]) and part in shapes  # it had changed its height before it went aside
+        changed = changed - {part} | {name for name, (_, _, far) in zip(names, places) if far or whole} | set(split[part][1])
 
     length = lambda line: float(np.linalg.norm(np.subtract(line.end, line.start)))
     offsets: dict[str, list[Offset]] = defaultdict(list)

@@ -91,6 +91,8 @@ class Slides:
 
     def __init__(self, report: Report, policy: RunPolicy, parts: Collection[str], unsure: Collection[Pair], frozen: Collection[str] = (), covers: Collection[Pair] = ()) -> None:
         self.report, self.policy, self.parts, self.frozen = report, policy, set(parts), set(frozen)
+        for link in (*report.links, *report.uncertain):  # what has no shape stays, and holds the parts that are joined to it
+            self.frozen |= {one for one, two in ((link.first, link.second), (link.second, link.first)) if two not in report.elements}
         there = lambda pairs: _neighbours(pair for pair in pairs if pair[0] in report.elements and pair[1] in report.elements)
         self.joined = there((link.first, link.second) for link in report.links)
         self.unsure = there([*((link.first, link.second) for link in report.uncertain), *unsure])  # parts that may be joined
@@ -171,8 +173,8 @@ class Slides:
                 return None
             others = sorted(self.joined.get(name, set()) - {by})
             if kind == "IfcFlowSegment" and line is None:  # a flexible duct
-                if self.drains or name == part or name in group.ends:
-                    return None
+                if self.drains or not by or name == part or name in group.ends:
+                    return None  # also where it only touches: nothing says which of its ends would follow
                 group.ends[name] = ("flexible", 0)
                 continue
             along = line is not None and kind == "IfcFlowSegment" and abs(_way(line) @ direction) > ALONG
@@ -193,8 +195,9 @@ class Slides:
                     edge, cut = (low if towards < 0 else high), False
                     for (start, end), other in (joints[::-1] if towards < 0 else joints):
                         gap = edge - end if towards < 0 else start - edge
-                        if (end if towards < 0 else -start) > (edge if towards < 0 else -edge) + 1e-9:
-                            continue  # within or on the other side
+                        if (end if towards < 0 else -start) > (edge if towards < 0 else -edge) + 1e-9:  # within or on the other side
+                            edge = min(edge, start) if towards < 0 else max(edge, end)
+                            continue
                         if gap >= need:
                             cut = True
                             break
@@ -224,8 +227,8 @@ class Slides:
         return True
 
     def _hangs(self, name: str, line: Straight, direction: np.ndarray, moving: tuple[bool, bool]) -> bool:
-        """Whether an open end would go aside that goes on at the same place on another floor: that of an upright part, or of any drain."""
-        if not self.drains and abs(_axis(line)[2]) < ALONG or abs(direction[2]) > ALONG:
+        """Whether an open end would move that goes on at the same place on another floor: that of an upright part, or of any drain."""
+        if not self.drains and abs(_axis(line)[2]) < ALONG:
             return False
         joints = [self.place(name, other) for other in self.joined.get(name, set()) | self.unsure.get(name, set())]
         return moving[0] and not any(low <= END_M for low, _ in joints) or moving[1] and not any(high >= _length(line) - END_M for _, high in joints)

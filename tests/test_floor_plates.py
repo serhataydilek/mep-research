@@ -35,6 +35,12 @@ def plate(width=2.4, length=12.0, rib=0.2, floor=0.05, depth=0.4, turn=0.0):
     return mesh @ turned.T
 
 
+def column_with_a_head():
+    """A shaft of 40 cm below a head of 1.5 m, as one closed surface."""
+    shaft, head = box_mesh((-0.2, -0.2, 0), (0.2, 0.2, 2.88)), box_mesh((-0.75, -0.75, 2.88), (0.75, 0.75, 3))
+    return np.concatenate([shaft[(shaft[..., 2] < 2.87).any(axis=1)], head])
+
+
 class SplitPlateTests(unittest.TestCase):
     def test_floor_and_ribs(self) -> None:
         for turn in (0.0, 0.4):
@@ -54,7 +60,7 @@ class SplitPlateTests(unittest.TestCase):
         self.assertEqual([cuts(0.0), cuts(1.0), cuts(0.6), cuts(0.45)], [False, False, True, True])
 
     def test_other_parts_stay_whole(self) -> None:
-        for name, mesh in (("box", box_mesh((0, 0, 0), (2.4, 12, 0.4))), ("steel beam", plate(width=0.3, rib=0.01, floor=0.02, depth=0.3)), ("thick floor", plate(floor=0.2)), ("thin plate", box_mesh((0, 0, 0), (2.4, 12, 0.1)))):
+        for name, mesh in (("box", box_mesh((0, 0, 0), (2.4, 12, 0.4))), ("steel beam", plate(width=0.3, rib=0.01, floor=0.02, depth=0.3)), ("thick floor", plate(floor=0.2)), ("column with a wide head", column_with_a_head()), ("thin plate", box_mesh((0, 0, 0), (2.4, 12, 0.1)))):
             with self.subTest(name):
                 self.assertIsNone(split_plate(mesh))
 
