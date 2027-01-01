@@ -107,10 +107,10 @@
    "hangers": {
     "in_ground_m": 0.0,
     "in_walls": 23,
-    "length_m": 3692.4,
+    "length_m": 3690.4,
     "missing_after_m": 14.9,
     "missing_before_m": 14.9,
-    "on_floor_m": 9.1,
+    "on_floor_m": 9.2,
     "planned": 2502
    },
    "insulation": {
@@ -210,8 +210,8 @@
  },
  "schema_version": 2,
  "summary": {
-  "bends": 139,
-  "bends_added": 123,
+  "bends": 128,
+  "bends_added": 112,
   "bends_removed": 16,
   "clashes_after": 0,
   "clashes_before": 36,
@@ -221,11 +221,11 @@
   "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 57,
-  "fittings": 153,
+  "fittings": 142,
   "fittings_with_derived_size": 0,
   "movable_parts": 1022,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 88.78,
+  "new_pipe_length_m": 86.66,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 26,
   "places_partly_repaired": 0,

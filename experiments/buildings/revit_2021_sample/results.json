@@ -108,7 +108,7 @@
  "engineering": {
   "summary": {
    "by_repair": {
-    "NO_ROOM_FOR_INSULATION": 26
+    "NO_ROOM_FOR_INSULATION": 21
    },
    "drain_units": {
     "checked": 0,
@@ -117,21 +117,21 @@
    "hangers": {
     "in_ground_m": 0.0,
     "in_walls": 65,
-    "length_m": 2220.5,
-    "missing_after_m": 338.7,
+    "length_m": 2219.2,
+    "missing_after_m": 337.5,
     "missing_before_m": 343.4,
     "on_floor_m": 4.4,
-    "planned": 1083
+    "planned": 1085
    },
    "insulation": {
-    "checked_m": 860.2,
-    "short_after_m": 129.2,
+    "checked_m": 858.2,
+    "short_after_m": 129.6,
     "short_before_m": 134.4
    },
    "issues": {
-    "BLOCKED_ABOVE": 98,
+    "BLOCKED_ABOVE": 97,
     "NOTHING_ABOVE": 12,
-    "NO_ROOM_FOR_INSULATION": 297
+    "NO_ROOM_FOR_INSULATION": 289
    },
    "low_points": {
     "after": 0,
@@ -167,7 +167,7 @@
   {
    "code": "SIZES_GUESSED",
    "level": "info",
-   "text": "22 of 111 new fittings have a guessed size, because the building has no fitting of that size."
+   "text": "14 of 89 new fittings have a guessed size, because the building has no fitting of that size."
   },
   {
    "code": "NO_COUNTRY",
@@ -224,7 +224,7 @@
   },
   "places": {
    "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.": 1,
-   "Real elbows and tees do not fit into the free space.": 1,
+   "Real elbows and tees do not fit into the free space.": 2,
    "The pipe ends at a part that stays, and there is no room to leave it beside another pipe.": 2,
    "The pipe is fixed inside a beam, so no route can clear it. The design has to change.": 1,
    "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 2
@@ -232,10 +232,10 @@
  },
  "schema_version": 2,
  "summary": {
-  "bends": 90,
-  "bends_added": 72,
-  "bends_removed": 18,
-  "clashes_after": 46,
+  "bends": 70,
+  "bends_added": 53,
+  "bends_removed": 17,
+  "clashes_after": 47,
   "clashes_before": 94,
   "clashes_of_unknown_service": 0,
   "clashes_out_of_scope": 0,
@@ -243,15 +243,15 @@
   "clashes_solved_by_drains": 0,
   "clashes_solved_by_ducts": 1,
   "equipment_connections": 0,
-  "fittings": 111,
-  "fittings_with_derived_size": 22,
+  "fittings": 89,
+  "fittings_with_derived_size": 14,
   "movable_parts": 914,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 106.39,
+  "new_pipe_length_m": 101.61,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 27,
   "places_partly_repaired": 0,
-  "places_repaired": 20,
+  "places_repaired": 19,
   "places_with_design_fault": 3,
   "repairs_withdrawn": 0,
   "valves_moved": 0

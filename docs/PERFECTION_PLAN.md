@@ -31,11 +31,11 @@ still missing. All results are in the [compatibility table](IFC_COMPATIBILITY.md
 | Straight pipes and ducts understood | 92 to 100 % in eight models, the rest is flexible, bent or without a shape and is listed; none of the 24 pipes with sockets in the Infra-Plumbing scene | at least 95 % in every file, the rest listed with a reason |
 | Buildings | 9 published, 7 of them with clashes, from Revit, DDS-CAD, MagiCAD, BimCraft and SketchUp; the same command for all | any IFC set, no code changes; at least 6 buildings from 3 programs |
 | Unusable input | error or silence | a plain message: what is missing and what still works |
-| Clash places repaired | clinic pipes: 104 of 110; LTU A-House: 346 of 401; the rest with a reason | every place repaired, or listed with a design fault |
-| Fittings and bends | real fitting sizes; clinic repairs add 247 bends, 35 % fewer than before | real fitting sizes; at most half the bends |
+| Clash places repaired | clinic pipes: 104 of 110; LTU A-House: 344 of 401; the rest with a reason | every place repaired, or listed with a design fault |
+| Fittings and bends | real fitting sizes; clinic repairs add 243 bends, 36 % fewer than before | real fitting sizes; at most half the bends |
 | Output | IFC files, read back and checked again; opened in web-ifc | the same, and opened once in the engineer's own program |
 | Ducts | clinic: 708 of 768 clashes solved, 14 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
-| Waste and storm | clinic: 114 of 178 clashes solved, the rest with a reason; 501 of 668 m with enough fall | same rules as pipes, with fall for drains |
+| Waste and storm | clinic: 114 of 178 clashes solved, the rest with a reason; 506 of 668 m with enough fall | same rules as pipes, with fall for drains |
 | Engineering | insulation, hangers, sizes and vent low points checked with values of the US or Germany; every finding and everything not checked is listed | insulation, supports, sizes and vent low points checked |
 
 "Perfect" does not mean approved for construction. A responsible engineer still has to approve the result.

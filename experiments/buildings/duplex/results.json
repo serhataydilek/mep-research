@@ -1380,23 +1380,6 @@
     "by_repair": true,
     "check": "room",
     "code": "NO_ROOM_FOR_INSULATION",
-    "length_m": 1.179,
-    "limit": 0.0481,
-    "other_id": "2O2Fr$t4X7Zf8NOew3FNtn",
-    "part_id": "pipe of place 2, piece 38",
-    "position_m": [
-     2.05,
-     -0.449,
-     0.375
-    ],
-    "source": 3,
-    "text": "Only 15 mm are free beside a wall. Insulation and free space need 48 mm.",
-    "value": 0.0154
-   },
-   {
-    "by_repair": true,
-    "check": "room",
-    "code": "NO_ROOM_FOR_INSULATION",
     "length_m": 0.739,
     "limit": 0.0735,
     "other_id": "pipe of place 2, piece 8",
@@ -1406,7 +1389,7 @@
      -10.974,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 59 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0588
    },
@@ -1423,7 +1406,7 @@
      -10.582,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 52 mm are free beside a floor slab. Insulation and free space need 61 mm.",
     "value": 0.052
    },
@@ -1440,7 +1423,7 @@
      -8.893,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 29 mm are free beside \u201cM_Single-Flush\u201d. Insulation and free space need 48 mm.",
     "value": 0.0294
    },
@@ -1457,7 +1440,7 @@
      -7.193,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 14 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0145
    },
@@ -1474,7 +1457,7 @@
      -9.555,
      -0.674
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 38 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0375
    },
@@ -1491,7 +1474,7 @@
      -10.974,
      3.139
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 46 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0464
    },
@@ -1508,7 +1491,7 @@
      -9.311,
      -0.674
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 40 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0401
    },
@@ -1525,7 +1508,7 @@
      -8.917,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside \u201cM_Single-Flush\u201d. Insulation and free space need 48 mm.",
     "value": 0.0362
    },
@@ -1542,7 +1525,7 @@
      -17.415,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0153
    },
@@ -1559,7 +1542,7 @@
      -10.248,
      -0.658
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 14 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0141
    },
@@ -1576,7 +1559,7 @@
      -6.151,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1593,7 +1576,7 @@
      -11.553,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1610,7 +1593,7 @@
      -7.554,
      0.607
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 19 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0189
    },
@@ -1627,7 +1610,7 @@
      -10.248,
      0.585
     ],
-    "source": 3,
+    "source": 4,
     "text": "Another pipe lies against the pipe. Insulation and free space need 74 mm.",
     "value": 0.0
    },
@@ -1644,7 +1627,7 @@
      -10.44,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 9 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0094
    },
@@ -1661,7 +1644,7 @@
      -14.877,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 39 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0391
    },
@@ -1678,7 +1661,7 @@
      -8.441,
      0.809
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 14 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0143
    },
@@ -1695,7 +1678,7 @@
      -9.346,
      0.792
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0153
    },
@@ -1712,7 +1695,7 @@
      -15.135,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 73 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0728
    },
@@ -1729,7 +1712,7 @@
      -0.739,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1746,7 +1729,7 @@
      -13.455,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 51 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0506
    },
@@ -1763,7 +1746,7 @@
      -5.248,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -1780,7 +1763,7 @@
      -6.182,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -1797,7 +1780,7 @@
      -10.276,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 13 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0132
    },
@@ -1814,7 +1797,7 @@
      -11.748,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 51 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.051
    },
@@ -1831,7 +1814,7 @@
      -7.476,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1848,7 +1831,7 @@
      -10.086,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1865,7 +1848,7 @@
      -9.08,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0298
    },
@@ -1882,7 +1865,7 @@
      -17.415,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Another pipe lies against the pipe. Insulation and free space need 48 mm.",
     "value": 0.0
    },
@@ -1899,7 +1882,7 @@
      -7.677,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1916,7 +1899,7 @@
      -10.072,
      2.458
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0161
    },
@@ -1933,7 +1916,7 @@
      -9.137,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside \u201cStair\u201d. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -1950,7 +1933,7 @@
      -10.485,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 22 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0223
    },
@@ -1967,7 +1950,7 @@
      -9.016,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 8 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0082
    },
@@ -1984,7 +1967,7 @@
      -8.221,
      3.139
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 19 mm are free beside a floor slab. Insulation and free space need 35 mm.",
     "value": 0.0194
    },
@@ -2001,7 +1984,7 @@
      -10.683,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a floor slab. Insulation and free space need 35 mm.",
     "value": 0.015
    },
@@ -2018,7 +2001,7 @@
      -7.083,
      3.134
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 4 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0035
    },
@@ -2035,7 +2018,7 @@
      -10.723,
      3.372
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 35 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0348
    },
@@ -2052,7 +2035,7 @@
      -9.594,
      3.139
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 20 mm are free beside a floor slab. Insulation and free space need 35 mm.",
     "value": 0.0199
    },
@@ -2069,7 +2052,7 @@
      -6.804,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 1 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0014
    },
@@ -2086,7 +2069,7 @@
      -6.227,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2103,7 +2086,7 @@
      -8.944,
      3.138
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 19 mm are free beside a floor slab. Insulation and free space need 35 mm.",
     "value": 0.0188
    },
@@ -2120,7 +2103,7 @@
      -9.158,
      0.74
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 11 mm are free beside another pipe. Insulation and free space need 35 mm.",
     "value": 0.0106
    },
@@ -2137,7 +2120,7 @@
      -7.554,
      -0.674
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 12 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0118
    },
@@ -2154,7 +2137,7 @@
      -10.395,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 14 mm are free beside a floor slab. Insulation and free space need 35 mm.",
     "value": 0.0142
    },
@@ -2171,7 +2154,7 @@
      -10.665,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2188,7 +2171,7 @@
      -11.737,
      2.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 50 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0503
    },
@@ -2205,7 +2188,7 @@
      -13.463,
      2.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 50 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0503
    },
@@ -2222,7 +2205,7 @@
      -10.035,
      2.71
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -2239,7 +2222,7 @@
      -11.307,
      2.808
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -2256,7 +2239,7 @@
      -2.716,
      2.703
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0295
    },
@@ -2273,7 +2256,7 @@
      -0.687,
      2.703
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 29 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0294
    },
@@ -2290,7 +2273,7 @@
      -9.065,
      0.707
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 17 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0167
    },
@@ -2307,7 +2290,7 @@
      -9.065,
      0.8
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 26 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0259
    },
@@ -2324,7 +2307,7 @@
      -17.415,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 40 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0396
    },
@@ -2341,7 +2324,7 @@
      -15.083,
      2.792
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 71 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0708
    },
@@ -2358,7 +2341,7 @@
      -17.113,
      2.792
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 71 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0708
    },
@@ -2375,7 +2358,7 @@
      -6.352,
      3.109
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -2392,7 +2375,7 @@
      -7.625,
      3.109
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -2409,7 +2392,7 @@
      -6.062,
      3.131
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -2426,7 +2409,7 @@
      -4.319,
      3.131
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -2443,7 +2426,7 @@
      -7.832,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 17 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0167
    },
@@ -2460,7 +2443,7 @@
      -10.234,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 3 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0032
    },
@@ -2477,7 +2460,7 @@
      -10.383,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 19 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0187
    },
@@ -2494,7 +2477,7 @@
      -8.396,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 17 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0167
    },
@@ -2511,7 +2494,7 @@
      -10.097,
      2.725
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0161
    },
@@ -2528,7 +2511,7 @@
      -10.665,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 32 mm are free beside a beam. Insulation and free space need 48 mm.",
     "value": 0.0316
    },
@@ -2545,7 +2528,7 @@
      -10.226,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0151
    },
@@ -2562,7 +2545,7 @@
      -9.766,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 20 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0196
    },
@@ -2579,7 +2562,7 @@
      -11.444,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 57 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0569
    },
@@ -2596,7 +2579,7 @@
      -17.373,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 22 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0222
    },
@@ -2613,7 +2596,7 @@
      -8.112,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -2630,7 +2613,7 @@
      -9.586,
      0.74
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0153
    },
@@ -2647,7 +2630,7 @@
      -10.463,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2664,7 +2647,7 @@
      -6.902,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2681,7 +2664,7 @@
      -10.898,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Another pipe lies against the pipe. Insulation and free space need 48 mm.",
     "value": 0.0
    },
@@ -2698,7 +2681,7 @@
      -6.992,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2715,7 +2698,7 @@
      -10.248,
      3.077
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 19 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0191
    },
@@ -2732,7 +2715,7 @@
      -8.042,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 27 mm are free beside \u201cRailing\u201d. Insulation and free space need 48 mm.",
     "value": 0.0268
    },
@@ -2749,7 +2732,7 @@
      -7.554,
      3.079
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0159
    },
@@ -2766,7 +2749,7 @@
      -14.825,
      2.648
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 14 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0145
    },
@@ -2783,7 +2766,7 @@
      -12.818,
      2.648
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 14 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0145
    },
@@ -2800,7 +2783,7 @@
      -10.27,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Another pipe lies against the pipe. Insulation and free space need 74 mm.",
     "value": 0.0
    },
@@ -2817,7 +2800,7 @@
      -17.415,
      2.648
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 15 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0153
    },
@@ -2834,7 +2817,7 @@
      -17.415,
      2.648
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 15 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0153
    },
@@ -2851,7 +2834,7 @@
      -7.534,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 16 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0155
    },
@@ -2868,7 +2851,7 @@
      -9.71,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 22 mm are free beside a wall. Insulation and free space need 61 mm.",
     "value": 0.0222
    },
@@ -2885,7 +2868,7 @@
      -10.665,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -2902,7 +2885,7 @@
      -10.259,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0146
    },
@@ -2919,7 +2902,7 @@
      -8.057,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 20 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0197
    },
@@ -2936,7 +2919,7 @@
      -10.898,
      3.217
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 52 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0515
    },
@@ -2953,7 +2936,7 @@
      -9.016,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 2 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0024
    },
@@ -2970,7 +2953,7 @@
      -9.256,
      0.822
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 23 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0231
    },
@@ -2987,7 +2970,7 @@
      -9.698,
      -0.674
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 12 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0121
    },
@@ -3004,7 +2987,7 @@
      -9.665,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 26 mm are free beside \u201cRailing\u201d. Insulation and free space need 48 mm.",
     "value": 0.0262
    },
@@ -3021,7 +3004,7 @@
      -7.506,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 19 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0189
    },
@@ -3038,7 +3021,7 @@
      -7.289,
      3.1
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 2 mm are free beside another pipe. Insulation and free space need 35 mm.",
     "value": 0.0025
    },
@@ -3055,7 +3038,7 @@
      -10.898,
      3.171
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 47 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.047
    },
@@ -3072,7 +3055,7 @@
      -10.651,
      3.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside heating or cooling equipment. Insulation and free space need 61 mm.",
     "value": 0.016
    },
@@ -3089,7 +3072,7 @@
      -6.804,
      3.144
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 1 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0014
    },
@@ -3106,7 +3089,7 @@
      -4.319,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -3123,7 +3106,7 @@
      -6.182,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -3140,7 +3123,7 @@
      -6.223,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 43 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0429
    },
@@ -3157,7 +3140,7 @@
      -7.193,
      3.322
     ],
-    "source": 3,
+    "source": 4,
     "text": "Heating or cooling equipment lies against the pipe. Insulation and free space need 48 mm.",
     "value": 0.0
    },
@@ -3174,7 +3157,7 @@
      -10.607,
      3.322
     ],
-    "source": 3,
+    "source": 4,
     "text": "Heating or cooling equipment lies against the pipe. Insulation and free space need 48 mm.",
     "value": 0.0
    },
@@ -3191,7 +3174,7 @@
      -8.944,
      3.808
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 25 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0254
    },
@@ -3208,7 +3191,7 @@
      -5.002,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3225,7 +3208,7 @@
      -7.148,
      3.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 24 mm are free beside heating or cooling equipment. Insulation and free space need 48 mm.",
     "value": 0.0236
    },
@@ -3242,7 +3225,7 @@
      -6.902,
      3.093
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 31 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0309
    },
@@ -3259,7 +3242,7 @@
      -9.016,
      2.724
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 35 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0348
    },
@@ -3276,7 +3259,7 @@
      -10.898,
      3.1
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0304
    },
@@ -3293,7 +3276,7 @@
      -9.63,
      0.645
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0153
    },
@@ -3310,7 +3293,7 @@
      -11.411,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -3327,7 +3310,7 @@
      -10.224,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 5 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0049
    },
@@ -3344,7 +3327,7 @@
      -10.942,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Another pipe lies against the pipe. Insulation and free space need 48 mm.",
     "value": 0.0
    },
@@ -3361,7 +3344,7 @@
      -9.08,
      2.724
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 34 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0345
    },
@@ -3378,7 +3361,7 @@
      -8.541,
      0.707
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 17 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0167
    },
@@ -3395,7 +3378,7 @@
      -8.492,
      0.8
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 26 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0258
    },
@@ -3412,7 +3395,7 @@
      -0.607,
      2.635
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.0209
    },
@@ -3429,7 +3412,7 @@
      -9.016,
      2.726
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 34 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0341
    },
@@ -3446,7 +3429,7 @@
      -9.929,
      3.152
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3463,7 +3446,7 @@
      -9.138,
      2.792
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 42 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0422
    },
@@ -3480,7 +3463,7 @@
      -9.138,
      3.107
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3497,7 +3480,7 @@
      -8.597,
      0.879
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 22 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0217
    },
@@ -3514,7 +3497,7 @@
      -9.11,
      0.786
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0151
    },
@@ -3531,7 +3514,7 @@
      -9.298,
      0.74
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0153
    },
@@ -3548,7 +3531,7 @@
      -9.016,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0298
    },
@@ -3565,7 +3548,7 @@
      -6.902,
      3.229
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 61 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0607
    },
@@ -3582,7 +3565,7 @@
      -9.594,
      3.84
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 25 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0254
    },
@@ -3599,7 +3582,7 @@
      -10.974,
      3.572
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 34 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0335
    },
@@ -3616,7 +3599,7 @@
      -9.57,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 22 mm are free beside a wall. Insulation and free space need 61 mm.",
     "value": 0.0222
    },
@@ -3633,7 +3616,7 @@
      -6.101,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -3650,7 +3633,7 @@
      -11.663,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3667,7 +3650,7 @@
      -10.607,
      3.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Heating or cooling equipment lies against the pipe. Insulation and free space need 61 mm.",
     "value": 0.0
    },
@@ -3684,7 +3667,7 @@
      -9.173,
      0.914
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 23 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0231
    },
@@ -3701,7 +3684,7 @@
      -8.441,
      0.636
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 17 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0167
    },
@@ -3718,7 +3701,7 @@
      -10.318,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0161
    },
@@ -3735,7 +3718,7 @@
      -6.0,
      3.176
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3752,7 +3735,7 @@
      -8.508,
      0.768
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 22 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0217
    },
@@ -3769,7 +3752,7 @@
      -7.193,
      3.754
     ],
-    "source": 3,
+    "source": 4,
     "text": "Heating or cooling equipment lies against the pipe. Insulation and free space need 61 mm.",
     "value": 0.0
    },
@@ -3786,7 +3769,7 @@
      -10.137,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 16 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0161
    },
@@ -3803,7 +3786,7 @@
      -9.08,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0298
    },
@@ -3820,7 +3803,7 @@
      -0.647,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 21 mm are free beside a ceiling or cladding. Insulation and free space need 48 mm.",
     "value": 0.021
    },
@@ -3837,7 +3820,7 @@
      -2.992,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3848,13 +3831,13 @@
     "length_m": 0.053,
     "limit": 0.0481,
     "other_id": "2O2Fr$t4X7Zf8NOew3FNau",
-    "part_id": "pipe of place 2, piece 40",
+    "part_id": "pipe of place 2, piece 38",
     "position_m": [
      2.626,
      -8.799,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3865,13 +3848,13 @@
     "length_m": 0.053,
     "limit": 0.0481,
     "other_id": "2O2Fr$t4X7Zf8NOew3FLIE",
-    "part_id": "pipe of place 2, piece 45",
+    "part_id": "pipe of place 2, piece 43",
     "position_m": [
      2.558,
      -7.869,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -3888,7 +3871,7 @@
      -10.44,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -3905,7 +3888,7 @@
      -8.592,
      0.758
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 34 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0339
    },
@@ -3922,7 +3905,7 @@
      -9.046,
      3.826
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 25 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0254
    },
@@ -3939,7 +3922,7 @@
      -10.567,
      3.231
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 69 mm are free beside another pipe. Insulation and free space need 99 mm.",
     "value": 0.0693
    },
@@ -3956,7 +3939,7 @@
      -7.554,
      3.322
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 6 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0063
    },
@@ -3973,7 +3956,7 @@
      -14.825,
      0.14
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0643
    },
@@ -3990,7 +3973,7 @@
      -10.248,
      3.322
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 11 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0109
    },
@@ -4007,7 +3990,7 @@
      -10.898,
      2.704
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 17 mm are free beside another pipe. Insulation and free space need 48 mm.",
     "value": 0.0171
    },
@@ -4024,7 +4007,7 @@
      -6.902,
      3.137
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 65 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0647
    },
@@ -4041,7 +4024,7 @@
      -12.818,
      0.14
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0643
    },
@@ -4058,7 +4041,7 @@
      -10.27,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 5 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0048
    },
@@ -4075,7 +4058,7 @@
      -17.415,
      0.14
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 65 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0651
    },
@@ -4092,7 +4075,7 @@
      -17.415,
      0.14
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 65 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.065
    },
@@ -4109,7 +4092,7 @@
      -6.947,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -4126,7 +4109,7 @@
      -8.608,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4143,7 +4126,7 @@
      -4.961,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4160,7 +4143,7 @@
      -13.419,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4177,7 +4160,7 @@
      -10.898,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 56 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0565
    },
@@ -4194,7 +4177,7 @@
      -4.362,
      3.176
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4211,7 +4194,7 @@
      -6.902,
      3.189
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 72 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0722
    },
@@ -4228,7 +4211,7 @@
      -0.379,
      0.137
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 69 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0689
    },
@@ -4245,7 +4228,7 @@
      -0.379,
      0.137
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 69 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.069
    },
@@ -4262,7 +4245,7 @@
      -6.182,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -4279,7 +4262,7 @@
      -11.618,
      2.659
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 63 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0634
    },
@@ -4296,7 +4279,7 @@
      -7.083,
      3.84
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 33 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0332
    },
@@ -4313,7 +4296,7 @@
      -7.193,
      3.214
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 77 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0768
    },
@@ -4330,7 +4313,7 @@
      -10.898,
      3.584
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 34 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0336
    },
@@ -4347,7 +4330,7 @@
      -0.727,
      3.176
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0356
    },
@@ -4364,7 +4347,7 @@
      -10.607,
      3.126
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 62 mm are free beside another pipe. Insulation and free space need 99 mm.",
     "value": 0.0621
    },
@@ -4381,7 +4364,7 @@
      -17.073,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4398,7 +4381,7 @@
      -9.08,
      2.458
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0356
    },
@@ -4415,7 +4398,7 @@
      -9.208,
      0.74
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 42 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0422
    },
@@ -4432,7 +4415,7 @@
      -11.776,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4449,7 +4432,7 @@
      -8.592,
      0.707
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 36 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0364
    },
@@ -4466,7 +4449,7 @@
      -10.688,
      3.354
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 39 mm are free beside another pipe. Insulation and free space need 61 mm.",
     "value": 0.0392
    },
@@ -4483,7 +4466,7 @@
      -6.902,
      3.628
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 69 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.069
    },
@@ -4500,7 +4483,7 @@
      -8.508,
      0.823
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a fixture or air grille. Insulation and free space need 35 mm.",
     "value": 0.0152
    },
@@ -4517,7 +4500,7 @@
      -6.804,
      3.635
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 1 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0014
    },
@@ -4534,7 +4517,7 @@
      -9.289,
      0.822
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 15 mm are free beside a fixture or air grille. Insulation and free space need 35 mm.",
     "value": 0.015
    },
@@ -4551,7 +4534,7 @@
      -9.176,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4568,7 +4551,7 @@
      -9.046,
      3.888
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 27 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.027
    },
@@ -4585,7 +4568,7 @@
      -10.898,
      3.69
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 70 mm are free beside another pipe. Insulation and free space need 99 mm.",
     "value": 0.0699
    },
@@ -4602,7 +4585,7 @@
      -17.331,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 61 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0607
    },
@@ -4619,7 +4602,7 @@
      -12.851,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 59 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0593
    },
@@ -4636,7 +4619,7 @@
      -7.876,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 21 mm are free beside another pipe. Insulation and free space need 35 mm.",
     "value": 0.0207
    },
@@ -4653,7 +4636,7 @@
      -8.1,
      0.6
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 12 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0125
    },
@@ -4670,7 +4653,7 @@
      -0.469,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0643
    },
@@ -4687,7 +4670,7 @@
      -15.113,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4704,7 +4687,7 @@
      -10.064,
      3.196
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.064
    },
@@ -4721,7 +4704,7 @@
      -0.469,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0641
    },
@@ -4738,7 +4721,7 @@
      -9.109,
      2.749
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 30 mm are free beside a floor slab. Insulation and free space need 48 mm.",
     "value": 0.0296
    },
@@ -4755,7 +4738,7 @@
      -7.596,
      3.196
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 64 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.064
    },
@@ -4772,7 +4755,7 @@
      -2.687,
      3.176
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0355
    },
@@ -4789,7 +4772,7 @@
      -17.331,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 59 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0586
    },
@@ -4806,7 +4789,7 @@
      -9.208,
      0.762
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 32 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0317
    },
@@ -4823,7 +4806,7 @@
      -8.592,
      0.73
     ],
-    "source": 4,
+    "source": 3,
     "text": "Only 32 mm are free beside a wall. Insulation and free space need 35 mm.",
     "value": 0.0317
    },
@@ -4840,7 +4823,7 @@
      -9.902,
      3.195
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 36 mm are free beside a wall. Insulation and free space need 48 mm.",
     "value": 0.0357
    },
@@ -4857,7 +4840,7 @@
      -6.379,
      3.196
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 63 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0633
    },
@@ -4874,7 +4857,7 @@
      -11.281,
      3.196
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 63 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0632
    },
@@ -4891,7 +4874,7 @@
      -14.799,
      0.095
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 57 mm are free beside another pipe. Insulation and free space need 86 mm.",
     "value": 0.0569
    },
@@ -4908,7 +4891,7 @@
      -6.902,
      3.189
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 72 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.0718
    },
@@ -4925,7 +4908,7 @@
      -10.898,
      3.619
     ],
-    "source": 3,
+    "source": 4,
     "text": "Only 47 mm are free beside another pipe. Insulation and free space need 74 mm.",
     "value": 0.047
    },
@@ -4965,13 +4948,13 @@
    "Copper Development Association: cold water at most 8 feet per second",
    "Copper Development Association: hot water up to 140 \u00b0F at most 5 feet per second",
    "International Plumbing Code 704.2 and general practice: a drain must not get smaller in the direction of the flow",
-   "International Energy Conservation Code, pipe insulation table, 141 to 200 \u00b0F: 1.5 inch, from pipe size 1 1/2 inch on 2 inch; free space of 10 mm: value chosen for this project, not from a standard",
    "International Energy Conservation Code, pipe insulation table, 105 to 140 \u00b0F: 1 inch, from pipe size 1 1/2 inch on 1.5 inch; free space of 10 mm: value chosen for this project, not from a standard",
+   "International Energy Conservation Code, pipe insulation table, 141 to 200 \u00b0F: 1.5 inch, from pipe size 1 1/2 inch on 2 inch; free space of 10 mm: value chosen for this project, not from a standard",
    "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet"
   ],
   "summary": {
    "by_repair": {
-    "NO_ROOM_FOR_INSULATION": 9
+    "NO_ROOM_FOR_INSULATION": 8
    },
    "drain_units": {
     "checked": 17,
@@ -4980,20 +4963,20 @@
    "hangers": {
     "in_ground_m": 41.1,
     "in_walls": 22,
-    "length_m": 102.0,
+    "length_m": 101.8,
     "missing_after_m": 2.7,
     "missing_before_m": 2.7,
     "on_floor_m": 24.4,
     "planned": 8
    },
    "insulation": {
-    "checked_m": 170.5,
-    "short_after_m": 87.4,
+    "checked_m": 170.4,
+    "short_after_m": 86.2,
     "short_before_m": 118.0
    },
    "issues": {
     "BLOCKED_ABOVE": 1,
-    "NO_ROOM_FOR_INSULATION": 209,
+    "NO_ROOM_FOR_INSULATION": 208,
     "SMALLER_DOWNSTREAM": 1,
     "TOO_FAST": 20
    },
@@ -5051,7 +5034,7 @@
   {
    "code": "SIZES_GUESSED",
    "level": "info",
-   "text": "6 of 55 new fittings have a guessed size, because the building has no fitting of that size."
+   "text": "6 of 53 new fittings have a guessed size, because the building has no fitting of that size."
   }
  ],
  "places": [
@@ -6466,8 +6449,8 @@
        0.4017
       ],
       [
-       0.89549,
-       -0.40602,
+       0.92247,
+       -0.37904,
        0.37472
       ]
      ],
@@ -6489,8 +6472,8 @@
        0.35408
       ],
       [
-       2.07407,
-       -0.39968,
+       2.05343,
+       -0.37904,
        0.37472
       ]
      ],
@@ -6498,52 +6481,6 @@
      "position_m": [
       2.07407,
       -0.37904,
-      0.37472
-     ],
-     "radius_m": 0.0167
-    },
-    {
-     "body_radius_m": 0.0167,
-     "derived_size": false,
-     "ends_m": [
-      [
-       2.07407,
-       -0.4285,
-       0.37472
-      ],
-      [
-       2.05343,
-       -0.44914,
-       0.37472
-      ]
-     ],
-     "kind": "elbow",
-     "position_m": [
-      2.07407,
-      -0.44914,
-      0.37472
-     ],
-     "radius_m": 0.0167
-    },
-    {
-     "body_radius_m": 0.0167,
-     "derived_size": false,
-     "ends_m": [
-      [
-       0.91612,
-       -0.44914,
-       0.37472
-      ],
-      [
-       0.89549,
-       -0.4285,
-       0.37472
-      ]
-     ],
-     "kind": "elbow",
-     "position_m": [
-      0.89549,
-      -0.44914,
       0.37472
      ],
      "radius_m": 0.0167
@@ -7011,18 +6948,8 @@
        0.37472
       ],
       [
-       2.07407,
-       -0.44914,
-       0.37472
-      ],
-      [
-       0.89549,
-       -0.44914,
-       0.37472
-      ],
-      [
-       0.89549,
-       -0.39574,
+       0.91219,
+       -0.37904,
        0.37472
       ],
       [
@@ -7185,7 +7112,7 @@
     {
      "class": "IfcWallStandardCase",
      "element_id": "2O2Fr$t4X7Zf8NOew3FNtn",
-     "length_m": 2.6264
+     "length_m": 3.6955
     },
     {
      "class": "IfcWallStandardCase",
@@ -7708,8 +7635,8 @@
  },
  "schema_version": 2,
  "summary": {
-  "bends": 40,
-  "bends_added": 11,
+  "bends": 38,
+  "bends_added": 9,
   "bends_removed": 29,
   "clashes_after": 11,
   "clashes_before": 19,
@@ -7721,11 +7648,11 @@
   "clashes_solved_by_drains": 1,
   "clashes_solved_by_ducts": 0,
   "equipment_connections": 7,
-  "fittings": 55,
+  "fittings": 53,
   "fittings_with_derived_size": 6,
   "movable_parts": 613,
   "new_pipe_clashes": 0,
-  "new_pipe_length_m": 50.5,
+  "new_pipe_length_m": 50.36,
   "new_pipe_to_new_pipe_clashes": 0,
   "places": 7,
   "places_partly_repaired": 0,

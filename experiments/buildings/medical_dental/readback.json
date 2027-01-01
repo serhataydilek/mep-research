@@ -12,12 +12,12 @@
   "Clinic_Architectural.ifc": "2ac970ce065ecac4e0c9e5f453a257169e90d0067f419b7e33533a64ef837880",
   "Clinic_Electrical.ifc": "70c436de1f1e8a860acfba61b68da1c9243d18dcbbddb98b88b550a642d95d32",
   "Clinic_HVAC.ifc": "ba8ad6be9afb6b527d1b4fbf7e77d65e57ebed559901d8ed41a2b26f5946fd0c",
-  "Clinic_Plumbing.ifc": "89dfa956bc58fb8037c590ad887ced970668ef52c44e3579bf32b3f32643668c",
+  "Clinic_Plumbing.ifc": "62300ea62adedc9bab2e729cbcefe07e1b0c18bf753c1dd9222d2253df2173b1",
   "Clinic_Structural.ifc": "325287b375f154dc79504c4bbf67b40c501f458f23a8c4ba13b27171e00533d8"
  },
- "moved_drains": 1394,
+ "moved_drains": 1405,
  "moved_ducts": 2282,
- "new_parts": 1267,
+ "new_parts": 1255,
  "ok": true,
  "open_ends": [],
  "second_program": {
@@ -29,7 +29,7 @@
    "Clinic_Plumbing.ifc",
    "Clinic_Structural.ifc"
   ],
-  "parts_compared": 1675,
+  "parts_compared": 1663,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [],

@@ -11,12 +11,12 @@
  "files": {
   "Duplex_A_20110907.ifc": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
   "Duplex_Electrical_20121207.ifc": "d47b014ed5b3428496683ee75e4664013f6df8237ea571b8d13f877cea0b7a94",
-  "Duplex_MEP_20110907.ifc": "5d76fee558f09cd2ad8b4f08facf372d5bcff04b9fdb0d02c4fb94b3eedaf792",
+  "Duplex_MEP_20110907.ifc": "f9f7f68da923a85f1d032932d5e83551d60e87e6b7c2afb9b3593b1cec2e6fb2",
   "Duplex_Plumbing_20121113.ifc": "e84b93fbc0be28721da46b1c8aec38e4adc6a267fd1526955712e85a78bc90f7"
  },
  "moved_drains": 69,
  "moved_ducts": 0,
- "new_parts": 132,
+ "new_parts": 128,
  "ok": true,
  "open_ends": [],
  "second_program": {
@@ -27,7 +27,7 @@
    "Duplex_MEP_20110907.ifc",
    "Duplex_Plumbing_20121113.ifc"
   ],
-  "parts_compared": 132,
+  "parts_compared": 128,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [],

@@ -1,21 +1,21 @@
 {
  "broken": [],
  "changed": [],
- "clashes": 46,
+ "clashes": 47,
  "dataset": "Revit 2021 sample",
  "drain_clashes": 1,
  "duct_clashes": 46,
- "expected_clashes": 46,
+ "expected_clashes": 47,
  "expected_drain_clashes": 1,
  "expected_duct_clashes": 46,
  "files": {
   "Ifc4_Revit_ARC.ifc": "c4dd3612f126a0ca5a57f0e75d28f3e5da62751def85a452d849883c2892b518",
-  "Ifc4_Revit_MEP.ifc": "a1227a202ca4b516001715e9643139a1b55403bfc67f59bc207badf5d0fe8939",
+  "Ifc4_Revit_MEP.ifc": "91fd7fcbe4238108e1ec19f926781933837c834afab65a5ba49144cc7d208999",
   "Ifc4_Revit_STR.ifc": "8c16c7ecf76786568c5374e624575cbd3586ec646468dad6f9ea3c9a4e97239f"
  },
  "moved_drains": 50,
  "moved_ducts": 122,
- "new_parts": 299,
+ "new_parts": 249,
  "ok": true,
  "open_ends": [],
  "second_program": {
@@ -25,7 +25,7 @@
    "Ifc4_Revit_MEP.ifc",
    "Ifc4_Revit_STR.ifc"
   ],
-  "parts_compared": 369,
+  "parts_compared": 319,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [],
