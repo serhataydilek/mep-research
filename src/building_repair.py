@@ -39,6 +39,7 @@ from .ifc_network import (
 )
 from .duct_joints import loose_contacts
 from .engineering import room_of, rules_for
+from .floor_plates import split_plate
 from .mesh_detours import InlinePart, PipeLine, PipeNetwork, Repair, RepairPolicy, at_its_end, end_reach, mesh_contacts, repair_network, tube_mesh
 from .mesh_routing import MeshObstacle, Port, inside_mesh, surface_distance
 from .pipe_data import PipeData, read_pipe_data
@@ -443,6 +444,13 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
                 pair = sorted((names[file, link.first], names[file, link.second]))
                 if pair[0] != pair[1]:
                     target.add(Link(*pair, link.source))
+    plates = {name: parts for name, item in report.elements.items() if item[0].startswith(settings.structure) and not item[0].startswith(settings.penetrable) and (parts := split_plate(item[2]))}
+    for name, (ribs, floor) in plates.items():
+        kind, title, _ = report.elements[name]
+        report.elements |= {name: (kind, title, ribs), f"{name}#floor": ("IfcSlab", title, floor)}
+        report.file_of[f"{name}#floor"] = report.file_of[name]
+    if plates:
+        note("info", "RIBBED_FLOORS", f"{len(plates)} beams are floor plates with ribs. Pipes may pass the floor between the ribs, as they may pass any other floor.")
     report.links = sorted({(link.first, link.second): link for link in sorted(links, key=lambda link: link.source == "ports")}.values())
     known = {(link.first, link.second) for link in report.links}
     report.uncertain = sorted(link for link in uncertain if (link.first, link.second) not in known and link.first in report.elements and link.second in report.elements)
