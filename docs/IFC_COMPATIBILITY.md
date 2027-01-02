@@ -36,7 +36,7 @@ and is still treated as an obstacle.
 - **Ducts:** a run of ducts moves up or down, up to 0.6 m, as a whole or only for a stretch between two bends of at most
   45°. Upright ducts get longer or shorter and flexible ones follow. Grilles, fans and other equipment stay where they
   are. Where no height helps, the ducts around the clash go aside, or up or down in a part of the run only, by up to 0.6 m. Only the parts that have to
-  come along move: this ends in a duct that gets longer or shorter, in a flexible duct, or in two bends. Each piece of a duct that was cut can move again, and a part can move several times, but never more than 0.6 m in all. A duct never passes through a ceiling, slab or roof, and never goes aside through a wall. Pipes are repaired first, and ducts respect their new places.
+  come along move: this ends in a duct that gets longer or shorter, in a flexible duct, or in two bends. Each piece of a duct that was cut can move again, and a part can move several times, but never more than 0.6 m in all. Other ducts that are in the way come along. A duct never passes through a ceiling, slab or roof, and never goes aside through a wall. Pipes are repaired first, and ducts respect their new places.
   Every new shape is checked against all other parts except walls and what is joined to it, and a move that would cause
   a new clash is not made. A duct that touches a grille or a unit counts as joined to it there, even if
   no file says so. Ducts that touch each other move together. Dampers and duct silencers move with their duct; filters, fans and other equipment stay. A run that ends in the side of an upright duct keeps its height at that end.

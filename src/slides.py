@@ -24,7 +24,9 @@ UP = np.array([0.0, 0.0, 1.0])
 WALLS = ("IfcWall", "IfcCurtainWall")
 MOST_PARTS = 60  # that move together
 ROUNDS = 4  # a slide can make room for another one
-TRIES = 4  # distances that are drawn exactly before a way is given up
+NEAR_M = 2.0  # a slide this close to a clash can make room there
+PUSHES = 4  # times that more ducts are taken along, because they are in the way
+TRIES = 8  # distances that are drawn exactly before a way is given up
 ALONG, ACROSS = 0.9998, 0.0175  # cosines: one degree
 SLOPED = 0.1
 OFFSET_PRICE, PART_PRICE = 0.15, 0.005  # in metres of movement
@@ -192,13 +194,13 @@ class Slides:
                 kept.append(way)
         return [sign * way for way in (*kept, *([] if self.drains else [UP])) for sign in (1.0, -1.0)]
 
-    def group(self, part: str, clash: tuple[float, float] | None, direction: np.ndarray, rise: float, offsets: bool) -> _Group | None:
-        """What moves with a part, or None if something that stays is joined to it."""
+    def group(self, part: str, clash: tuple[float, float] | None, direction: np.ndarray, rise: float, offsets: bool, also: Mapping[str, tuple[float, float] | None] = {}) -> _Group | None:
+        """What moves with a part, or None if something that stays is joined to it.  ``also`` are other parts that come along, and where."""
         report, group = self.report, _Group(set(), {}, {})
-        todo: list[tuple[str, tuple[float, float] | None, str]] = [(part, clash, "")]
+        todo: list[tuple[str, tuple[float, float] | None, str]] = [*((name, at, "") for name, at in also.items()), (part, clash, "")]
         while todo:
             name, at, by = todo.pop()
-            if name in group.whole:
+            if name in group.whole or not by and name in group.partly and name in also:
                 continue
             if name in self.frozen or name in self.moved or name not in self.parts or len(group.whole) + len(group.partly) > MOST_PARTS:
                 return None
@@ -346,11 +348,10 @@ def find_slide(slides: Slides, pair: Pair) -> tuple[Slide, dict[str, list[np.nda
                     group = slides.group(part, clash, direction, float(shift), offsets)
                     if group is None or offsets and not group.partly or not slides.near_enough(group, float(shift) * direction):
                         continue
-                    price = float(shift) + OFFSET_PRICE * sum(low + high for _, _, low, high in group.partly.values()) + PART_PRICE * (len(group.whole) + len(group.partly))
-                    ways.append((price, len(ways), group, direction, float(shift), part, other))
+                    ways.append((_price(group, float(shift)), len(ways), group, direction, float(shift), part, other, clash, offsets))
     for clearance in dict.fromkeys((policy.clearance_m, policy.least_clearance_m)):
         tries: dict[tuple, int] = defaultdict(int)
-        for _, _, group, direction, shift, part, other in sorted(ways, key=lambda item: item[:2]):
+        for _, _, group, direction, shift, part, other, *_ in sorted(ways, key=lambda item: item[:2]):
             key = tuple(sorted(group.whole)), tuple(sorted(group.partly)), tuple(direction)
             if tries[key] >= TRIES or not clear(slides, group, direction, shift, clearance):
                 continue
@@ -361,30 +362,80 @@ def find_slide(slides: Slides, pair: Pair) -> tuple[Slide, dict[str, list[np.nda
             meshes = slide_meshes(report, slide)
             if fits(slides, meshes, (part, other)):
                 return slide, meshes
+    return None if slides.drains else _find_push(slides, ways)
+
+
+def _find_push(slides: Slides, ways: Sequence[tuple]) -> tuple[Slide, dict[str, list[np.ndarray]]] | None:
+    """A slide that takes along other ducts that are in its way."""
+    found = []
+    for number, (_, _, _, direction, shift, part, other, clash, offsets) in enumerate(ways):
+        also: dict[str, tuple[float, float] | None] = {}
+        for _ in range(PUSHES):
+            group = slides.group(part, clash, direction, shift, offsets, also)
+            if group is None or not slides.near_enough(group, shift * direction):
+                break
+            blocked = in_way(slides, group, direction, shift, slides.policy.least_clearance_m, movable=slides.parts)
+            if not blocked and also:
+                found.append((_price(group, shift), number, group, direction, shift, (part, other)))
+            if not blocked or other in blocked or not blocked.keys() <= slides.parts or blocked.keys() & also.keys():
+                break
+            also |= {name: _stretch(slides, name, box) for name, box in blocked.items()}
+    tries: dict[tuple, int] = defaultdict(int)
+    for _, _, group, direction, shift, pair in sorted(found, key=lambda item: item[:2]):
+        key = tuple(sorted(group.whole)), tuple(sorted(group.partly)), tuple(direction)
+        if tries[key] < TRIES:
+            tries[key] += 1
+            slide = slides.slide_of(group, direction, shift)
+            meshes = slide_meshes(slides.report, slide)
+            if fits(slides, meshes, pair):
+                return slide, meshes
     return None
+
+
+def _price(group: _Group, shift: float) -> float:
+    return shift + OFFSET_PRICE * sum(low + high for _, _, low, high in group.partly.values()) + PART_PRICE * (len(group.whole) + len(group.partly))
+
+
+def _stretch(slides: Slides, name: str, box: np.ndarray) -> tuple[float, float] | None:
+    """Where along a part a box is beside it."""
+    if (line := slides.report.straights.get(name)) is None:
+        return None
+    corners = np.array([[x, y, z] for x in box[:, 0] for y in box[:, 1] for z in box[:, 2]])
+    at, gap = (corners - np.array(line.start)) @ _axis(line), slides.policy.clearance_m
+    return float(np.clip(at.min() - gap, 0, _length(line))), float(np.clip(at.max() + gap, 0, _length(line)))
 
 
 def clear(slides: Slides, group: _Group, direction: np.ndarray, shift: float, clearance: float) -> bool:
     """A quick look whether the parts have their clearance at the new place, and do not get there through a wall, a ceiling or a floor."""
+    return not in_way(slides, group, direction, shift, clearance, movable=())
+
+
+def in_way(slides: Slides, group: _Group, direction: np.ndarray, shift: float, clearance: float, *, movable: Collection[str]) -> dict[str, np.ndarray]:
+    """What is in the way of parts that move, each with the box in which they pass.  The first one that is not ``movable`` ends the look."""
+    found: dict[str, np.ndarray] = {}
     air, frame = group.whole | group.partly.keys() | group.ends.keys(), frame_of(direction)
     pieces = [(name, slides.bodies[name]) for name in sorted(group.whole)]
     pieces += [(name, between(slides.bodies[name], slides.report.straights[name], low, high)) for name, (low, high, _, _) in sorted(group.partly.items())]
     for name, mesh in pieces:
         ends = np.stack([mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1)), mesh.min(axis=(0, 1)) + shift * direction, mesh.max(axis=(0, 1)) + shift * direction])
         skip = air | slides.joined.get(name, set()) | slides.covers.get(name, set())
-        for other in slides.beside(name, ends.min(axis=0) - clearance, ends.max(axis=0) + clearance):
+        box = np.array([ends.min(axis=0), ends.max(axis=0)])
+        for other in slides.beside(name, box[0] - clearance, box[1] + clearance):
             if other in skip:
                 continue
             stops = blocked_shifts(mesh @ frame.T, slides.bodies[other] @ frame.T, clearance)
             closed = slides.report.elements[other][0].startswith((*WALLS, *NOT_BEYOND))
             if len(touched := stops[(stops[:, 0] < 0) & (stops[:, 1] > 0)]):  # as close as this before
                 deep = float(np.ptp(mesh @ direction))
-                if closed and any(low + high > 0 and not (low < -deep and high > deep) for low, high in touched):
-                    return False  # it lies against this one, and would go through it
-                continue
-            if ((stops[:, 0] < shift - 1e-6) & ((stops[:, 1] > shift + 1e-6) | closed & (stops[:, 0] >= 0))).any():
-                return False
-    return True
+                stays = closed and any(low + high > 0 and not (low < -deep and high > deep) for low, high in touched)  # it lies against this one, and would go through it
+            else:
+                stays = ((stops[:, 0] < shift - 1e-6) & ((stops[:, 1] > shift + 1e-6) | closed & (stops[:, 0] >= 0))).any()
+            if stays:
+                before = found.get(other, box)
+                found[other] = np.array([np.minimum(before[0], box[0]), np.maximum(before[1], box[1])])
+                if other not in movable:
+                    return found
+    return found
 
 
 def fits(slides: Slides, meshes: Mapping[str, list[np.ndarray]], pair: Pair) -> bool:
@@ -419,13 +470,26 @@ def run_slides(slides: Slides, left: Collection[Pair]) -> tuple[list[Slide], set
         one, two = ({name: slides.bodies[name] for name in sorted(pieces.get(part, {part})) if name in slides.bodies} for part in pair)
         return sorted(surface_clashes(one, two))
 
+    moves: list[np.ndarray] = []  # the box of every slide
+    failed: dict[Pair, int] = {}  # how many slides there were when a clash found no way out
+
+    def search(cut: Pair) -> tuple[Slide, dict[str, list[np.ndarray]]] | None:
+        if cut in failed:  # only what happened near it since then can help
+            low, high = (pick([pick(slides.bodies[name], axis=(0, 1)) for name in cut], axis=0) for pick in (np.min, np.max))
+            if not any((box[0] < high + NEAR_M).all() and (box[1] > low - NEAR_M).all() for box in moves[failed[cut]:]):
+                return None
+        failed[cut] = len(moves)
+        return find_slide(slides, cut)
+
     found, still = [], {pair: cutting(pair) for pair in sorted(left)}
     for _ in range(ROUNDS):
         before = len(found)
         for pair in list(still):
-            while answer := next((answer for cut in still.get(pair, ()) if (answer := find_slide(slides, cut))), None):
+            while answer := next((answer for cut in still.get(pair, ()) if (answer := search(cut))), None):
                 slide, meshes = answer
                 found.append(slide)
+                points = np.concatenate([mesh.reshape(-1, 3) for shapes in meshes.values() for mesh in shapes])
+                moves.append(np.array([points.min(axis=0), points.max(axis=0)]))
                 changed, parts = slides.put(slide, meshes), {whole_part(name) for name in meshes}
                 for part in parts:
                     pieces[part] = {name for name in pieces[part] if name in slides.bodies} | {name for name in changed if whole_part(name) == part}

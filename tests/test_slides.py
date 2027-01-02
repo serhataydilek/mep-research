@@ -104,6 +104,26 @@ class SlideTests(unittest.TestCase):
         self.assertTrue(result["offsets"])
         self.assertTrue(result["slides"][0]["offsets"][0]["part_id"].startswith("level, piece "))
 
+    def test_duct_takes_its_neighbour_along(self) -> None:
+        """A wall on one side and a second duct on the other leave no room, unless both ducts move."""
+        ducts = self.column(Ducts().between_risers())
+        ducts.part("wall", "IfcWall", (-1, -0.45, 0), (7, -0.35, 9))
+        ducts.duct("neighbour", (0.5, 0.35, 3), (5.5, 0.35, 3))
+        result = self.repair(ducts)
+        slide, = result["slides"]
+        self.assertEqual((result["summary"]["clashes_after"], slide["direction"][1]), (0, 1.0))
+        self.assertEqual({offset["part_id"] for offset in slide["offsets"]}, {"level", "neighbour"})
+
+    def test_neighbour_that_is_held_does_not_come_along(self) -> None:
+        ducts = self.column(Ducts().between_risers())
+        ducts.part("wall", "IfcWall", (-1, -0.45, 0), (7, -0.35, 9))
+        ducts.duct("neighbour", (2.6, 0.35, 3), (3.6, 0.35, 3))
+        for name, x in (("fan", 2.45), ("unit", 3.75)):
+            ducts.fitting(name, (x, 0.35, 3), kind="IfcFlowMovingDevice")
+        ducts.link("fan", "neighbour", "unit")
+        result = self.repair(ducts)
+        self.assertEqual((result["summary"]["clashes_after"], result["slides"]), (1, []))
+
     def test_no_part_gets_farther_than_allowed_in_several_slides(self) -> None:
         slides = Slides(self.two_columns().report, RunPolicy(), {"level"}, ())
         slides.way["level"] = np.array([0, 0.5, 0.3])
