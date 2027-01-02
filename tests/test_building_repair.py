@@ -1017,14 +1017,14 @@ class PublishedResultTests(unittest.TestCase):
 
     def test_every_duct_clash_is_solved_or_explained(self) -> None:
         clinic = self.payloads["medical_dental"]["ducts"]
-        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 74])
+        self.assertEqual([clinic["summary"][key] for key in ("clashes_before", "clashes_after")], [768, 38])
         # Moving drains solves more of them.  Pipes, ducts and drains together must not get worse (a drain in a duct counts for both here).
         whole = self.payloads["medical_dental"]
         ducts = clinic["summary"]["clashes_after"] - whole["drains"]["summary"]["duct_clashes_solved"]
-        self.assertLessEqual(ducts, 60)
-        self.assertLessEqual(whole["summary"]["clashes_after"] + ducts + whole["drains"]["summary"]["clashes_after"], 139)
+        self.assertLessEqual(ducts, 32)
+        self.assertLessEqual(whole["summary"]["clashes_after"] + ducts + whole["drains"]["summary"]["clashes_after"], 103)
         structure = [item for item in clinic["clashes"] if not item["class"].startswith("IfcFlow")]
-        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 51))
+        self.assertEqual((len(structure), sum(bool(item["reason"]) for item in structure)), (728, 25))
         for name, payload in self.payloads.items():
             with self.subTest(building=name):
                 ducts, policy = payload["ducts"], payload["ducts"]["policy"]
@@ -1056,9 +1056,9 @@ class PublishedResultTests(unittest.TestCase):
                     self.assertFalse(item["before"] is not None and item["after"] is not None and item["after"] < min(item["before"], item["needed"]) - 1e-4, item)  # no drain gets flatter
                 self.assertTrue(policy["least_fall_source"])
         clinic = self.payloads["medical_dental"]["drains"]["summary"]
-        self.assertEqual((clinic["clashes_before"], clinic["length_m"]), (178, 668.47))
-        self.assertLessEqual(clinic["clashes_after"], 86)
-        self.assertGreater(clinic["length_with_fall_after_m"], 500)
+        self.assertEqual((clinic["clashes_before"], clinic["length_m"]), (168, 668.47))  # ducts that moved solved 10 others
+        self.assertLessEqual(clinic["clashes_after"], 56)
+        self.assertGreater(clinic["length_with_fall_after_m"], 550)
 
     def test_summary_matches_the_listed_places(self) -> None:
         for name, payload in self.payloads.items():
