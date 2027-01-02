@@ -34,6 +34,7 @@ REASONS = {
     "NO_FREE_HEIGHT": "There is no free height within {reach} m{beside}. A smaller drain or another route is needed",
     "NEEDS_LOWER_CEILING": "The drain would only be clear below the ceiling, so it needs a lower ceiling or another route",
     "NO_ROOM_FOR_FALL": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts",
+    "RISER_ON_FOOTING": "A pipe from above comes down onto this footing, so the drain cannot go below it, and above it there is not enough room. The footing has to be lower or the pipe has to come down beside it",
     "UPRIGHT": "The drain runs upright here, and there is no room to go around",
 }
 

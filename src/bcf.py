@@ -25,6 +25,8 @@ NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 IFC_ID = re.compile(r"[0-3][0-9A-Za-z_$]{21}")
 NEAREST_M = 3.0
 FIELD_OF_VIEW = 60.0
+DESIGN = "Design has to change"
+DESIGN_REASONS = ("INLET", "RISER_ON_FOOTING")
 LOOK = np.array((0.6, 0.6, -0.53))  # from above, at an angle
 
 
@@ -48,7 +50,7 @@ def open_issues(results: Mapping[str, Any]) -> list[Issue]:
     for place in results["places"]:
         left = tuple(item for item in place["original_clashes"] if item.get("open", True))
         if place["status"] != "CLEARED" and left:
-            labels = ("Pipe", *(("Design has to change",) if place["design_fault"] else ()))
+            labels = ("Pipe", *((DESIGN,) if place["design_fault"] else ()))
             title = f"Pipe place {place['place_id']}: {', '.join(place['services']) or 'pipe'} cuts into {_hit(left)}"
             issues.append(Issue("Pipe", str(place["place_id"]), title, place["explanation"], labels, left))
     ducts, drains = (results.get(kind, {}).get("clashes", ()) for kind in ("ducts", "drains"))
@@ -58,7 +60,7 @@ def open_issues(results: Mapping[str, Any]) -> list[Issue]:
         for item in clashes:
             if item["reason"]:
                 groups.setdefault((item["part_id"], item["explanation"]), []).append(item)
-        issues += [Issue(kind, part, f"{kind} cuts into {_hit(items)}", text, (kind,), tuple(items)) for (part, text), items in groups.items()]
+        issues += [Issue(kind, part, f"{kind} cuts into {_hit(items)}", text, (kind, *((DESIGN,) if items[0]["reason"] in DESIGN_REASONS else ())), tuple(items)) for (part, text), items in groups.items()]
     return issues
 
 

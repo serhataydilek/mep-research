@@ -24,6 +24,7 @@ from .mesh_routing import inside_mesh
 from .near_parts import Boxes
 
 UPRIGHT_COSINE = 0.9998  # about one degree: a duct that leans more cannot get longer without leaving its place
+OFF_PLUMB_M, SHORT_COSINE = 0.002, 0.99  # the line of a very short pipe is measured less exactly
 NEVER_STOPS = ("IfcWall", "IfcCurtainWall", "IfcOpening", "IfcSpace")  # ducts cross walls, and the opening moves with them
 NOT_BEYOND = ("IfcCovering", "IfcSlab", "IfcRoof")  # on the other side of these is another room
 # Free ducts are divided so that every piece has room for a step this high, in metres, and so that the steps lie between
@@ -98,7 +99,8 @@ def is_upright(report: Report, name: str) -> bool:
     if line is None:
         return False
     along = np.subtract(line.end, line.start)
-    return bool(abs(along[2]) > UPRIGHT_COSINE * np.linalg.norm(along))
+    upright = abs(along[2]) / max(float(np.linalg.norm(along)), 1e-9)
+    return bool(upright > UPRIGHT_COSINE or upright > SHORT_COSINE and np.hypot(*along[:2]) < OFF_PLUMB_M)
 
 
 def read_runs(report: Report) -> list[Run]:

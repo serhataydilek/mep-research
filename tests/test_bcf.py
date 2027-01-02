@@ -38,6 +38,10 @@ class OpenIssuesTests(unittest.TestCase):
     def test_results_without_the_mark_count_every_clash_of_an_open_place(self) -> None:
         self.assertEqual(len(open_issues(results([place(1, "PARTLY_CLEARED", [clash(PIPE, BEAM)])]))[0].clashes), 1)
 
+    def test_drains_that_only_the_design_can_clear_are_marked(self) -> None:
+        issues = open_issues(results(drains=[clash(DRAIN, WALL, "IfcFooting", reason="RISER_ON_FOOTING", explanation="Fixed."), clash(DRAIN, BEAM, reason="UPRIGHT", explanation="Upright.")]))
+        self.assertEqual([issue.labels for issue in issues], [("Drain", "Design has to change"), ("Drain",)])
+
     def test_duct_and_drain_clashes_are_grouped_by_part_and_not_named_twice(self) -> None:
         ducts = [clash(DUCT, BEAM, reason="HELD", explanation="Held."), clash(DUCT, WALL, reason="HELD", explanation="Held."), clash(DUCT, TRAY, reason="", explanation=""),
                  clash(DUCT, DRAIN, "IfcFlowSegment", reason="HELD", explanation="Held."), clash(TRAY, DRAIN, "IfcFlowSegment", reason="HELD", explanation="Held.")]

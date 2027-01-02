@@ -2,9 +2,9 @@
 
 Every group of fittings gets a height.  A pipe between two groups may get steeper, but never flatter
 than it was drawn or than it has to be.  A long pipe may also drop with the flow, over two bends of 45
-degrees, and goes on with its fall behind them.  Heights are counted from the line of least fall, so that a
-branch that moves in one piece has exactly the fall it needs on every pipe.  Upright pipes get
-longer or shorter.  Where there is no room for fall, a branch may stay as flat as it was drawn.
+degrees or sharper ones where these do not fit, and goes on with its fall behind them.  Heights are
+counted from the line of least fall, so that a branch that moves in one piece has exactly the fall it
+needs on every pipe.  Upright pipes get longer or shorter.  Where there is no room for fall, a branch may stay as flat as it was drawn.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from .building_repair import Pair, Report, surface_clashes
 from .drain_network import LEVEL, STUB_M, Branch, Joints, fall_of, inlets, least_fall, plan_length, read_branches
 from .duct_joints import END_M, between
 from .duct_moves import Meshes, _still_there, new_clashes, offset_mesh
-from .duct_runs import IMPOSSIBLE, NEVER_STOPS, NEW_CLASH, NOT_BEYOND, Offset, _hull, beyond, blocked_shifts, closed_beyond, is_upright, room_beyond
-from .height_search import improve, lowest, retry
+from .duct_runs import IMPOSSIBLE, NEVER_STOPS, NEW_CLASH, NOT_BEYOND, Offset, _heights_over, _hull, beyond, blocked_shifts, closed_beyond, is_upright, room_beyond
+from .height_search import improve, lowest, retry, total_cost
 from .ifc_network import Straight
 from .mesh_routing import surface_distance
 from .near_parts import Boxes
@@ -29,11 +29,15 @@ from .near_parts import Boxes
 CELL_M = 0.25  # a sloped pipe is measured in pieces this long
 TOUCH_M = 0.02
 FIXTURES = ("IfcFlow", "IfcEnergyConversion", "IfcDistribution", "IfcFurnishing", "IfcFurniture", "IfcSystemFurniture", "IfcBuildingElementProxy")  # a drain can end in them
-STEEP = 0.2  # a pipe with more fall keeps its angle and moves with its fittings
+STEEP = 0.2  # a pipe with more fall keeps its angle: it moves with its fittings, or drops if it is long enough
+STEEP_LENGTH_M = 0.3  # in plan
 FLAT_PRICE = 0.9  # a branch without its fall is a little better than one clash
 MOVE_PRICE = 0.1
 DROP_PRICE = 0.2  # two more bends
+SHARP_PRICE = 0.1  # for every step to sharper bends
+BENDS = (np.pi / 4, np.radians(67.5), np.radians(87.5))  # usual bends of drains
 DROP_END_M = 0.05  # that much of the pipe stays before and behind a drop
+DEAR = 0.9 * NEW_CLASH  # what an old clash costs in the first search
 DROP_PLACES = (0.0, 1.0)
 
 Heights = dict[str, tuple[float, float]]  # how far the start and the end of a pipe move up; twice the same for a fitting
@@ -116,12 +120,13 @@ class _Way:
     place: float | None  # None: straight; else where it drops, from 0 at its start to 1 at its end
     slope: float  # of its pieces, if it drops
     cost: np.ndarray
+    known: np.ndarray | float = 0.0  # as much of the cost as comes from the clashes to solve
 
 
-def drop_size(rise: np.ndarray, width: float) -> tuple[np.ndarray, np.ndarray]:
-    """Length in plan and angle of two bends, as for ducts."""
+def drop_size(rise: np.ndarray, width: float, most: float = BENDS[0]) -> tuple[np.ndarray, np.ndarray]:
+    """Length along the pipe and angle of two bends, as for ducts."""
     rise = np.abs(rise)
-    angle = np.minimum(np.pi / 4, np.arccos(np.maximum(1 - rise / (2 * width), -1)))
+    angle = np.minimum(most, np.arccos(np.maximum(1 - rise / (2 * width), -1)))
     return rise / np.tan(np.maximum(angle, 1e-9)) + 2 * width * np.tan(angle / 2), angle
 
 
@@ -143,6 +148,15 @@ def moved_mesh(mesh: np.ndarray, line: Straight | None, heights: tuple[float, fl
     across, middle = away - at[..., None] * one, one + two
     turned = across - ((across @ middle) / (1 + one @ two))[..., None] * middle  # from the old direction to the new one, the short way
     return np.array(new.start) + (at * new_length / old_length)[..., None] * two + turned
+
+
+def _add(alone: np.ndarray, pairs: dict[tuple[int, int], np.ndarray], one: int, two: int, cost: np.ndarray) -> None:
+    """Add what the heights of two nodes cost together.  Both can be the same node."""
+    if one == two:
+        alone[one] += cost.diagonal()
+    elif cost.any():
+        key, cost = ((one, two), cost) if one < two else ((two, one), cost.T)
+        pairs[key] = pairs[key] + cost if key in pairs else cost.astype(np.float32)
 
 
 Blocked = list[tuple[float, float, float]]  # from, to, and what a height between them costs
@@ -167,6 +181,16 @@ def _blocked(part: np.ndarray, others: Sequence[tuple[str, np.ndarray, bool]], p
                 blocked.append((float(low), float(high), 1.0 if known else price))
         found.append((blocked, overlaps))
     return found
+
+
+def fitting_drop(rise: np.ndarray, width: float, slope: float, plan: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Length in plan and angle of a drop in a pipe, with the least sharp bends that have room, and which bends these are.  Without any room it is the number of bends."""
+    longer = np.hypot(1, slope)
+    sizes, angles = (np.array(item) for item in zip(*(drop_size(rise, width, most) for most in BENDS)))
+    room = sizes / longer + 2 * DROP_END_M <= plan
+    which = np.where(room.any(axis=0), room.argmax(axis=0), len(BENDS))
+    take = lambda items: np.take_along_axis(items, np.minimum(which, len(BENDS) - 1)[None], axis=0)[0]
+    return take(sizes) / longer, take(angles), which
 
 
 def _drop_start(place: float, pipe: float, size: np.ndarray) -> np.ndarray:
@@ -218,6 +242,8 @@ class Contacts:
             for other in map(str, near):
                 if other == name or other in joints.of(name) or not (other in report.services or report.elements[other][0].startswith(FIXTURES)):
                     continue
+                if joints.of(name) & joints.of(other):
+                    continue  # the part between them joins them
                 if in_row and (report.file_of.get(other) == report.file_of.get(name) or other not in self.moving):
                     continue
                 if surface_distance(points, report.elements[other][2], reach).min() < reach - 1e-9:
@@ -243,6 +269,7 @@ class _Search:
         self._set_values()
         self.alone = np.zeros(self.values.shape)
         self.pairs: dict[tuple[int, int], np.ndarray] = {}
+        self.known_alone, self.known_pairs = np.zeros(self.values.shape), {}  # as much of both as comes from the clashes to solve
         self._rules()
         self.ways = {pipe.name: self._ways(pipe) for pipe in self.pipes}
         self._measure()
@@ -256,7 +283,7 @@ class _Search:
         flows = {name: flow for branch in self.branches for name, flow in branch.flows.items()}
         moving = self.contacts.moving
         self.uprights = sorted(name for name in joints.pipes if is_upright(report, name))
-        free = {name for name in joints.pipes - set(self.uprights) if plan_length(report.straights[name]) >= STUB_M and abs(fall_of(report.straights[name])) < STEEP
+        free = {name for name in joints.pipes - set(self.uprights) if plan_length(report.straights[name]) >= (STUB_M if abs(fall_of(report.straights[name])) < STEEP else STEEP_LENGTH_M)
                 and all(joints.end_at(name, other) is not None for other in joints.of(name))}
         leader: dict[tuple[str, int], tuple[str, int]] = {}
 
@@ -268,7 +295,7 @@ class _Search:
             return end
 
         ends = lambda name: [(name, 0), (name, 1)] if name in joints.pipes else [(name, 0)]
-        self.moving, stays = moving, set()
+        self.moving, stays, met = moving, set(), set()
         self.touching: set[frozenset[str]] = set()  # joined without a link: the end stays, and its rim may turn into the other part
         for name in sorted(moving):
             if name in joints.pipes and name not in free and name not in self.uprights:
@@ -276,7 +303,7 @@ class _Search:
             for other in sorted(joints.of(name) | self.unsure[name]):
                 side = joints.end_at(name, other) if name in joints.pipes else 0
                 own = ends(name) if side is None else [(name, side)]
-                if other in moving and side is not None and (back := joints.end_at(other, name) if other in joints.pipes else 0) is not None and other not in self.unsure[name]:
+                if other in moving and side is not None and (back := joints.end_at(other, name) if other in joints.pipes else 0) is not None:
                     leader[find(own[0])] = find((other, back))
                 else:
                     stays |= set(own)
@@ -285,13 +312,17 @@ class _Search:
         for name in moving:
             for end, other in self.contacts.of(name):
                 self.touching.add(frozenset((name, other)))
-                stays.add(end)
-                if other in moving:  # a pipe that is touched near one end can still turn about it
+                near = [0] if other not in joints.pipes else []
+                if other in joints.pipes:  # a pipe that is touched near one end can still turn about it
                     own = joints.point(end)[None, None].repeat(3, axis=1) if name in joints.pipes else report.elements[name][2]
-                    near = [side for side in (0, 1) if other in joints.pipes and surface_distance(joints.point((other, side))[None], own, 1.0)[0] <= END_M + report.straights[other].width_m / 2]
-                    stays |= {(other, near[0])} if near else set(ends(other))
+                    near = [side for side in (0, 1) if surface_distance(joints.point((other, side))[None], own, 1.0)[0] <= END_M + report.straights[other].width_m / 2]
+                if other in moving and near:  # both go together, which keeps them as close as they are
+                    leader[find(end)] = find((other, near[0]))
+                    met.add(end)
+                else:
+                    stays |= {end, *(ends(other) if other in moving else ())}
         for name in self.uprights:  # its open end goes on where the file ends
-            stays |= {end for end in ends(name) if end in self.contacts.free_ends}
+            stays |= {end for end in ends(name) if end in self.contacts.free_ends and end not in met}
         roots = sorted({find(end) for name in moving for end in ends(name)})
         number = {root: index for index, root in enumerate(roots)}
         self.node = {end: number[find(end)] for name in moving for end in ends(name)}
@@ -348,17 +379,15 @@ class _Search:
 
     # -- costs
 
-    def _pair(self, one: int, two: int, cost: np.ndarray) -> None:
-        if one == two:
-            self.alone[one] += cost.diagonal()
-        elif cost.any():
-            key, cost = ((one, two), cost) if one < two else ((two, one), cost.T)
-            self.pairs[key] = self.pairs[key] + cost if key in self.pairs else cost.astype(np.float32)
+    def _pair(self, one: int, two: int, cost: np.ndarray, *, known: bool = False) -> None:
+        for alone, pairs in ((self.alone, self.pairs), *([(self.known_alone, self.known_pairs)] if known else [])):
+            _add(alone, pairs, one, two, cost)
 
     def _rules(self) -> None:
         for node in self.fixed:
             self.alone[node, np.abs(self.values[node]) > 1e-9] = IMPOSSIBLE
         sizes = np.bincount(self.run_of)
+        self.standing: dict[str, set[int]] = defaultdict(set)  # footings below upright pipes, with the runs of these pipes
         self.alone += MOVE_PRICE * np.abs(self.values) / sizes[self.run_of][:, None]
         self.lengths = np.zeros(len(sizes))  # of the drains that have to have a fall
         for pipe in self.pipes:
@@ -372,8 +401,27 @@ class _Search:
             for node, on_top in ((high, True), (low, False)):
                 box = beyond(self.report, name, on_top, 2 * self.policy.farthest_m, self.policy.clearance_m)
                 others = [other for other in self._in_box(*box) if other not in self.moving and other not in self.joints.of(name)]
+                through = {other for other in others if self._reaches_into(name, on_top, other)}
+                self.touching |= {frozenset((name, other)) for other in through}
+                others = [other for other in others if other not in through]
+                if not on_top:
+                    for other in others:
+                        if self.report.elements[other][0] == "IfcFooting" and np.isfinite(room_beyond(self.report, name, False, [other], self.policy.clearance_m)):
+                            self.standing[other].add(self.run_of[node])
                 growth = self.values[node] if on_top else -self.values[node]
                 self.alone[node] += NEW_CLASH * ((growth > 1e-9) & (growth > room_beyond(self.report, name, on_top, others, self.policy.clearance_m) + 1e-9))
+
+    def _reaches_into(self, upright: str, on_top: bool, slab: str) -> bool:
+        """Whether an upright pipe, or what is joined to this end of it, ends in the slab as drawn, so that it can go on through it."""
+        if not self.report.elements[slab][0].startswith("IfcSlab"):
+            return False
+        end = max((0, 1), key=lambda side: (self.joints.point((upright, side))[2] > self.joints.point((upright, 1 - side))[2]) == on_top)
+        mesh = self.report.elements[upright][2]
+        layers = np.array(_heights_over(_hull(mesh.reshape(-1, 3)[:, :2]), self.report.elements[slab][2])).reshape(-1, 2)
+        if not len(layers):
+            return False
+        ends = [self.report.elements[name][2][..., 2] for name in (upright, *(other for other in self.joints.of(upright) if self.joints.end_at(upright, other) == end))]
+        return bool(max(item.max() for item in ends) > layers.min() + 1e-6 if on_top else min(item.min() for item in ends) < layers.max() - 1e-6)
 
     def _ways(self, pipe: _Pipe) -> list[_Way]:
         """What the forms of a pipe cost by the heights of its start and its end, without anything in the way."""
@@ -395,10 +443,11 @@ class _Search:
             cost = np.where(fall > steepest, IMPOSSIBLE, cost)
         rise = end - start - (keep - drawn) * pipe.length
         cost = np.where(too_far, IMPOSSIBLE, cost)
-        fits = (abs(keep - drawn) <= self.policy.most_turn + 1e-9) & (np.abs(rise) > 1e-6 if pipe.vent else down * rise > 1e-6) & (drop_size(rise, line.width_m)[0] + 2 * DROP_END_M <= pipe.length)
+        sharp = fitting_drop(rise, line.width_m, keep, pipe.length)[2]
+        fits = (abs(keep - drawn) <= self.policy.most_turn + 1e-9) & (np.abs(rise) > 1e-6 if pipe.vent else down * rise > 1e-6) & (sharp < len(BENDS))
         ways = [_Way(None, keep, cost)]
         if fits.any():
-            ways += [_Way(place, keep, np.where(fits, DROP_PRICE + MOVE_PRICE * np.abs(rise), IMPOSSIBLE)) for place in DROP_PLACES]
+            ways += [_Way(place, keep, np.where(fits, DROP_PRICE + SHARP_PRICE * sharp + MOVE_PRICE * np.abs(rise), IMPOSSIBLE)) for place in DROP_PLACES]
         return ways
 
     def _best(self, name: str) -> np.ndarray:
@@ -416,7 +465,7 @@ class _Search:
         length, middle = plan_length(line), (cell.low_m + cell.high_m) / 2
         turn = way.slope - (line.end[2] - line.start[2]) / length
         before, behind = start + turn * middle, end - turn * (length - middle)
-        size = drop_size(end - start - turn * length, line.width_m)[0]
+        size = fitting_drop(end - start - turn * length, line.width_m, way.slope, length)[0]
         first = _drop_start(way.place, length, size)
         low = np.where(cell.high_m <= first, before, behind)
         high = np.where(cell.low_m >= first + size, behind, before)
@@ -490,9 +539,13 @@ class _Search:
             self.static[part].append((other, items))
             cost_of = lambda way: np.max([self._table(blocked, *self._reach_of(cell, way), clash) for cell, blocked in items], axis=0)
             for way in self.ways.get(part, ()):
-                way.cost += cost_of(way)
+                cost = cost_of(way)
+                way.cost += cost
+                way.known = way.known + clash * cost
             if part not in self.ways:
-                self.alone[items[0][0].one] += cost_of(None)
+                cost, node = cost_of(None), items[0][0].one
+                self.alone[node] += cost
+                self.known_alone[node] += clash * cost
 
     def _cuts(self, one: str, two: str) -> bool:
         return bool(surface_clashes({one: self.report.elements[one][2]}, {two: self.report.elements[two][2]}, self.report.straights))
@@ -502,14 +555,40 @@ class _Search:
         own, node = (item.one if item.share < 0.5 else item.two for item in (cell, other))
         if own != node:
             apart = self.values[own][:, None] - self.values[node][None]
-            self._pair(own, node, self._table(blocked, apart, apart, frozenset((cell.part, other.part)) in self.known))
+            known = frozenset((cell.part, other.part)) in self.known
+            self._pair(own, node, self._table(blocked, apart, apart, known), known=known)
+
+    def _with_dear_clashes(self, price: float) -> tuple[np.ndarray, dict[tuple[int, int], np.ndarray]]:
+        """All costs, if each of the clashes to solve cost this much."""
+        alone, pairs = self.alone + (price - 1) * self.known_alone, dict(self.pairs)
+        for key, cost in self.known_pairs.items():
+            pairs[key] = pairs[key] + (price - 1) * cost
+        for pipe in self.pipes:
+            ways = self.ways[pipe.name]
+            if any(np.any(way.known) for way in ways):
+                _add(alone, pairs, pipe.start, pipe.end, np.min([way.cost + (price - 1) * way.known for way in ways], axis=0) - self._best(pipe.name))
+        return alone, pairs
 
     # -- search
 
     def choose(self, before: np.ndarray | None = None) -> np.ndarray:
         if before is not None:
             return improve(self.alone, self.pairs, before)
-        return retry(self.alone, self.pairs, lowest(self.alone, self.pairs, self.run_of, self.still, impossible=IMPOSSIBLE))
+        chosen = lowest(self.alone, self.pairs, self.run_of, self.still, impossible=IMPOSSIBLE)
+        if self.known_alone.any() or any(np.any(way.known) for ways in self.ways.values() for way in ways):
+            # A large branch gets clear only as a whole.  With dear clashes the search goes all the way, and then it takes back what was not worth it.
+            clear = improve(self.alone, self.pairs, lowest(*self._with_dear_clashes(DEAR), self.run_of, self.still, impossible=IMPOSSIBLE))
+            chosen = self._better_runs(chosen, clear)
+        return retry(self.alone, self.pairs, chosen)
+
+    def _better_runs(self, chosen: np.ndarray, other: np.ndarray) -> np.ndarray:
+        """Take over every run that costs less in the other choice."""
+        cost, run_of = total_cost(self.alone, self.pairs, chosen), np.array(self.run_of)
+        for run in np.unique(run_of[chosen != other]):
+            mixed = np.where(run_of == run, other, chosen)
+            if (now := total_cost(self.alone, self.pairs, mixed)) < cost - 1e-9:
+                chosen, cost = mixed, now
+        return chosen
 
     def height(self, node: int, chosen: np.ndarray) -> float:
         return round(float(self.values[node, chosen[node]]), 5) + 0.0
@@ -522,7 +601,7 @@ class _Search:
             if way.place is not None:
                 line, (start, end) = self.report.straights[pipe.name], ends[pipe.name]
                 rise = end - start - (way.slope * pipe.length - (line.end[2] - line.start[2]))
-                length, angle = drop_size(np.array(rise), line.width_m)
+                length, angle, _ = fitting_drop(np.array(rise), line.width_m, way.slope, pipe.length)
                 drops[pipe.name] = Drop(round(float(_drop_start(way.place, pipe.length, length)), 6), round(float(length), 6), float(angle), round(rise, 6), round(way.slope, 7))
         return {name: item for name, item in ends.items() if any(item) or name in drops}, drops
 
@@ -557,7 +636,7 @@ class _Search:
         costs = {name: sum((self._table(blocked, shifts, shifts, frozenset((part, name)) in self.known) for _, blocked in items), np.zeros(len(shifts))) for name, items in self.static[part]}
         total = sum(costs.values())
         if (total < 0.9).any():
-            return "NO_ROOM_FOR_FALL", ()
+            return "RISER_ON_FOOTING" if self.run_of[cells[0].one] in self.standing.get(other, ()) else "NO_ROOM_FOR_FALL", ()
         if (total - sum((cost for name, cost in costs.items() if self.report.elements[name][0] == "IfcCovering"), np.zeros(len(shifts))) < 0.9).any():
             return "NEEDS_LOWER_CEILING", ()
         in_way = sorted(costs, key=lambda name: (-int((costs[name] >= 1).sum()), name))

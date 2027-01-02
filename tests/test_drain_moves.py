@@ -5,6 +5,7 @@ import numpy as np
 from src.building_repair import surface_clashes
 from src.drain_moves import DrainPolicy, move_drains, moved_line, moved_mesh
 from src.drain_network import check_fall, fall_of, read_branches
+from src.ifc_network import Link
 from src.mesh_routing import surface_distance
 from tests.test_drain_network import Drains
 
@@ -134,6 +135,48 @@ class MoveDrainsTests(unittest.TestCase):
                 self.assertEqual(len(moves.meshes["level"]), 3)
                 self.assertLess(moves.heights["elbow 2"][0], -0.35)
                 self.assert_fits(drains, moves)
+
+    def test_short_pipe_drops_with_steeper_bends(self) -> None:
+        drains = Drains()
+        drains.fitting("Floor Drain", (0, 0, 0))
+        drains.pipe("short", (0.06, 0, 0), (0.64, 0, 0))
+        drains.fitting("elbow 1", (0.7, 0, 0))
+        drains.pipe("level", (0.76, 0, 0), (5.94, 0, 0))
+        drains.fitting("elbow 2", (6, 0, 0))
+        drains.pipe("outlet", (6, 0, -0.06), (6, 0, -3))
+        drains.link("Floor Drain", "short", "elbow 1", "level", "elbow 2", "outlet")
+        drains.part("footing", "IfcFooting", (0.9, -1, -0.5), (5.5, 1, 0.3), file="structure.ifc")
+        moves = solve(drains, ("level", "footing"))
+        self.assertEqual(moves.left, {})
+        self.assertNotIn("Floor Drain", moves.heights)
+        self.assertGreater(np.degrees(moves.drops["short"].angle), 46)
+        self.assertLess(np.degrees(moves.drops["short"].angle), 88)
+        self.assert_fits(drains, moves)
+
+    def test_steep_pipe_gets_a_drop_when_only_the_main_goes_down(self) -> None:
+        """The side branch has to stay above its own footing."""
+        drains = Drains().stack()
+        drains.report.links = []
+        drains.pipe("level", (0.06, 0, 0), (2.94, 0, 0))
+        drains.fitting("tee", (3, 0, 0))
+        drains.pipe("level 2", (3.06, 0, 0), (5.94, 0, 0))
+        drains.link("inlet", "elbow 1", "level", "tee", "level 2", "elbow 2", "outlet")
+        drains.pipe("steep", (3, 1.44, 0.5), (3, 0.06, 0.02))
+        drains.fitting("elbow 3", (3, 1.5, 0.5))
+        drains.pipe("branch", (3, 4.94, 0.55), (3, 1.56, 0.5))
+        drains.fitting("elbow 4", (3, 5, 0.55))
+        drains.pipe("riser", (3, 5, 0.61), (3, 5, 3))
+        drains.link("tee", "steep", "elbow 3", "branch", "elbow 4", "riser")
+        drains.part("footing", "IfcFooting", (0.5, -0.3, -0.2), (5.5, 0.3, 0.06), file="structure.ifc")
+        drains.part("beam", "IfcBeam", (0.5, -0.3, 0.1), (2.5, 0.3, 0.9), file="structure.ifc")
+        drains.part("footing 2", "IfcFooting", (2, 1.6, -0.6), (4, 4.5, 0.4), file="structure.ifc")
+        known = [(name, "footing") for name in ("level", "tee", "level 2", "steep")]
+        moves = solve(drains, *known)
+        self.assertEqual(moves.left, {})
+        self.assertLess(moves.heights["tee"][0], -0.2)
+        self.assertGreater(min(moves.heights.get("elbow 3", (0, 0))), -0.05)
+        self.assertIn("steep", moves.drops)
+        self.assert_fits(drains, moves)
 
     def test_pieces_of_a_drop_follow_each_other(self) -> None:
         drains = Drains().stack()
@@ -329,6 +372,66 @@ class ReviewedContactTests(unittest.TestCase):
         drains.link("inlet", "elbow 1", "level", "tee", "level 2", "elbow 2", "outlet")
         self.side_branch(drains, (3, 0.06, 0))
         self.assertLess(self.gap(drains, solve(drains, ("level", "footing")), "side", "tee"), 0.01)
+
+    def test_drains_that_touch_without_a_link_go_down_together(self) -> None:
+        for unsure in (False, True):
+            with self.subTest(unsure=unsure):
+                drains = Drains()
+                drains.pipe("riser", (0, 0, 0.11), (0, 0, 3))
+                drains.fitting("ring", (0, 0, 0.09), 0.04)
+                drains.fitting("elbow 1", (0, 0, 0))
+                drains.pipe("level", (0.06, 0, 0), (5.94, 0, 0))
+                drains.fitting("elbow 2", (6, 0, 0))
+                drains.pipe("outlet", (6, 0, -0.06), (6, 0, -3))
+                drains.link("riser", "ring")
+                drains.link("elbow 1", "level", "elbow 2", "outlet")
+                if unsure:
+                    drains.report.uncertain.append(Link("ring", "elbow 1", "geometry"))
+                drains.part("footing", "IfcFooting", (2, -1, -0.1), (4, 1, 0.3), file="structure.ifc")
+                before = self.gap(drains, solve(drains), "ring", "elbow 1")
+                moves = solve(drains, ("level", "footing"))
+                self.assertEqual(moves.left, {})
+                self.assertLess(moves.heights["ring"][0], -0.1)
+                self.assertEqual(moves.heights["ring"], moves.heights["elbow 1"])
+                self.assertAlmostEqual(self.gap(drains, moves, "ring", "elbow 1"), before, places=6)
+
+    def test_short_riser_below_the_floor_gets_longer(self) -> None:
+        """The ring at the floor and the elbow are close to each other, but the pipe between them joins them.  Short pipes are measured a little off plumb."""
+        for height, off in ((0.01, 0.0), (0.07, 0.0015)):
+            with self.subTest(height=height):
+                drains = Drains()
+                drains.fitting("elbow 1", (0, 0, 0))
+                drains.pipe("stub", (0, 0, 0.06), (off, 0, 0.06 + height))
+                drains.part("ring", "IfcFlowFitting", (-0.05, -0.05, 0.06 + height), (0.05, 0.05, 0.065 + height), "drain")
+                drains.pipe("level", (0.06, 0, 0), (5.94, 0, 0))
+                drains.fitting("elbow 2", (6, 0, 0))
+                drains.pipe("outlet", (6, 0, -0.06), (6, 0, -3))
+                drains.link("ring", "stub", "elbow 1", "level", "elbow 2", "outlet")
+                drains.part("footing", "IfcFooting", (0.5, -1, -0.1), (5.5, 1, 0.3), file="structure.ifc")
+                moves = solve(drains, ("level", "footing"))
+                self.assertEqual(moves.left, {})
+                self.assertNotIn("ring", moves.heights)
+                self.assertLess(moves.heights["elbow 1"][0], -0.1)
+                self.assertEqual(moves.heights["stub"], (moves.heights["elbow 1"][0], 0))
+
+    def test_riser_that_ends_in_the_floor_slab_goes_on_through_it(self) -> None:
+        """Its elbow is drawn in the slab, so that the hole is there already.  A floor further down still stops it."""
+        for low, solved in ((-0.03, True), (-0.32, False)):
+            with self.subTest(low=low):
+                drains = Drains().stack()
+                drains.part("slab", "IfcSlab", (-2, -2, low), (0.15, 2, low + 0.12), file="arch.ifc")
+                drains.part("footing", "IfcFooting", (0.2, -1, -0.1), (5.9, 1, 0.9), file="structure.ifc")
+                moves = solve(drains, ("level", "footing"))
+                self.assertEqual(not moves.left, solved)
+                if solved:
+                    self.assertLess(moves.heights["inlet"][0], -0.12)
+
+    def test_riser_that_stands_on_the_footing_is_named(self) -> None:
+        drains = Drains().stack()
+        drains.part("footing", "IfcFooting", (-1, -1, -0.4), (7, 1, -0.01), file="structure.ifc")
+        drains.part("floor", "IfcSlab", (-1, -1, 0.1), (7, 1, 0.2), file="arch.ifc")
+        moves = solve(drains, ("level", "footing"), held={"elbow 2"})
+        self.assertEqual(moves.left, {("level", "footing"): ("RISER_ON_FOOTING", ())})
 
 
 if __name__ == "__main__":
