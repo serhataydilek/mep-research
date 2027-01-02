@@ -11,11 +11,11 @@
  "files": {
   "LTU_A-House_Air.ifc": "da0c0dcf79e2ea4f258cf2247bfc3a075bf173a9583631636e08308906f00df9",
   "LTU_A-House_Cooling.ifc": "c1bdc63a8645806b6858172ae8bea743fd63d2142444336ad8d7cfc3795e37f6",
-  "LTU_A-House_Heating.ifc": "a3e60773359fa531898184c6ff02a5d952464405fe216ea0b6b20b88289355ba",
+  "LTU_A-House_Heating.ifc": "8c25862d694cb4e18f6c9e5afcef70afc626de07cafffb005a296bf7ba7bac80",
   "LTU_A-House_K-modell.ifc": "cb6f4250571e7a55771f6f5e901c2d46d8d8145bc5f16c1ca6617814dac40326",
-  "LTU_A-House_Sanitation.ifc": "a45c9cd939c94e2425fbf8b5d38dcbe2652051a00944b328790b156c737c51ef"
+  "LTU_A-House_Sanitation.ifc": "0f6c4a5a044981e599ce4be0003c477c26102163f217657333acd0788ceb0f02"
  },
- "moved_drains": 2154,
+ "moved_drains": 2105,
  "moved_ducts": 584,
  "new_parts": 4739,
  "ok": true,
@@ -29,7 +29,7 @@
    "LTU_A-House_K-modell.ifc",
    "LTU_A-House_Sanitation.ifc"
   ],
-  "parts_compared": 6393,
+  "parts_compared": 6392,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [
@@ -53,8 +53,8 @@
   "1 x 1.8 m of the new pipes in place 300 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 2.1 m of the new pipes in place 67 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 2.5 m of the new pipes in place 38 have no insulation, because it would cut into another part. The old pipe had some.",
-  "1 x 2.8 m of the new pipes in place 27 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 3.6 m of the new pipes in place 44 have no insulation, because it would cut into another part. The old pipe had some.",
+  "1 x 3.9 m of the new pipes in place 27 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 0.2 m of the new pipes in place 11 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 0.3 m of the new pipes in place 230 have no insulation, because it would cut into another part. The old pipe had some.",
   "1 x 0.4 m of the new pipes in place 258 have no insulation, because it would cut into another part. The old pipe had some.",

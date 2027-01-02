@@ -110,20 +110,20 @@
    "clashes_with_ducts": 11,
    "drops": 24,
    "duct_clashes_solved": 4,
-   "largest_move_m": 0.78548,
+   "largest_move_m": 0.79548,
    "largest_slide_m": 0.175,
    "length_m": 1661.19,
-   "length_with_fall_after_m": 1549.89,
+   "length_with_fall_after_m": 1559.69,
    "length_with_fall_before_m": 1210.24,
    "low_points_after": 0,
    "low_points_before": 0,
    "parts_in_slides": 50,
-   "parts_moved": 2007,
+   "parts_moved": 1949,
    "pieces_by_fall_after": {
     "against the flow": 6,
     "level": 1,
-    "ok": 1580,
-    "too flat": 51
+    "ok": 1581,
+    "too flat": 50
    },
    "pieces_by_fall_before": {
     "against the flow": 26,
@@ -165,16 +165,16 @@
    },
    "hangers": {
     "in_ground_m": 1155.2,
-    "in_walls": 149,
-    "length_m": 20059.2,
+    "in_walls": 148,
+    "length_m": 20059.4,
     "missing_after_m": 3921.1,
     "missing_before_m": 3897.6,
     "on_floor_m": 3660.7,
-    "planned": 12989
+    "planned": 12990
    },
    "insulation": {
     "checked_m": 9304.8,
-    "short_after_m": 5586.2,
+    "short_after_m": 5586.3,
     "short_before_m": 5722.4
    },
    "issues": {
