@@ -19,6 +19,20 @@ software.
 > not covered. See [Phase 12](docs/PHASE_12_CLASH_FREE_ROUTING.md) and
 > [Phase 13](docs/PHASE_13_CLINIC_CLASH_REPAIR.md).
 
+## Use it on a folder of IFC files
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+```bash
+python -m src.run path/to/folder
+```
+
+It repairs the pipes, ducts and drains that clash, and writes the repaired IFC files, the clashes that are left as a BCF file,
+and a report to `out/repairs/<folder>/`. The original files are not changed. What works with which program is in
+[IFC compatibility](docs/IFC_COMPATIBILITY.md#run-it-on-your-own-files).
+
 ## Current research map
 
 - **Synthetic benchmark:** B0 independently routes all 292 requests but leaves

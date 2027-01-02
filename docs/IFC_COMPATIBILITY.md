@@ -121,12 +121,30 @@ and is still treated as an obstacle.
 python -m src.building_repair path/to/folder --check-only
 ```
 
+This lists problems with the files and counts clashes. It changes nothing.
+
+```bash
+python -m src.run path/to/folder
+```
+
+This does everything: it repairs the clashes, writes the repaired files, reads them again to check them, and lists what is left.
+A small building takes minutes, a large one can take more than an hour. The folder `out/repairs/<folder>/` then holds:
+
+- `report.html`: open this first. It says whether the written files are right, what was solved and what is left.
+- `open_clashes.bcf`: one issue for every pipe place, duct and drain that still clashes, with the reason, the parts and a view of
+  the place. It is BCF 2.1, which Solibri, Navisworks and Revit read, some of them with an add-in. The ids are those of the
+  repaired files, so load these files with it. It was checked against the official schemas and read with the BCF library of
+  IfcOpenShell, but not yet opened in these programs.
+- `ifc/`: the repaired files. `ifc_readback.json` has their check, and `results.json` every repair with its route.
+
+An existing result is never overwritten. Choose another folder with `--output`. Clashes of pipes without a known service and other
+clashes that are only counted are in the report, not in the BCF file.
+
+The two steps can also be run one by one. The first writes `out/buildings/<folder>/results.json`, which is not tracked by git:
+
 ```bash
 python -m src.building_repair path/to/folder
 ```
-
-The first command lists problems with the files and counts clashes. The second also repairs them and
-writes `out/buildings/<folder>/results.json`, which is not tracked by git.
 
 ```bash
 python -m src.ifc_export path/to/folder
