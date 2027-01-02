@@ -12,7 +12,7 @@ from .building_repair import Report
 from .duct_joints import END_M, heights_on
 from .duct_moves import follow, followers, hose_lift, moves_from, offset_line
 from .duct_runs import Moves, hose_ends, read_runs
-from .slides import end_of_hose, section, slide_meshes, slides_from
+from .slides import end_of_hose, section, slide_meshes, slides_from, way_in_words
 from .ifc_network import Straight
 from .part_export import UP, Cut, CutPiece, PartWriter
 
@@ -91,12 +91,12 @@ class SlideWriter(PartWriter):
     def __init__(self, writer: Any, results: Mapping[str, Any], building: Report) -> None:
         """``building`` has the parts at their new heights."""
         self.slides, self.results = slides_from(results), results
-        super().__init__(writer, building, {name: meshes for slide in self.slides for name, meshes in slide_meshes(building, slide).items()}, (results["slides"],))
+        super().__init__(writer, building, {name: meshes for slide in self.slides for name, meshes in slide_meshes(building, slide).items()}, (results["slides"], results.get("trays", ())))
 
     def write(self) -> None:
         for slide in self.slides:
             way = np.array(slide.direction)
-            text = ("Moved", "text", f"{1000 * slide.shift_m:.0f} mm " + ("up" if way[2] > 0.5 else "down" if way[2] < -0.5 else "aside"))
+            text = ("Moved", "text", way_in_words(slide))
             here = lambda names: [name for name in names if name in self.meshes and name in self.names]
             for name in here(slide.whole):
                 self.own_history(name)

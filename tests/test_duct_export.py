@@ -71,17 +71,20 @@ def building(schema, *, grille=False, ports=True, round_=False, beam=(4.0, 2.99)
 
 
 class DuctExportTests(unittest.TestCase):
-    def round_trip(self, model, change=None):
+    def round_trip(self, model, change=None, other=None):
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder, "in"), Path(folder, "out")
             source.mkdir()
             model.file.write(str(source / "ducts.ifc"))
-            self.before = ifcopenshell.open(str(source / "ducts.ifc"))
+            changed = "other.ifc" if other else "ducts.ifc"
+            if other:
+                other.file.write(str(source / changed))
+            self.before = ifcopenshell.open(str(source / changed))
             settings = Settings(name="test")
-            report = inspect_building([source / "ducts.ifc"], settings, cache=None, jobs=1)
+            report = inspect_building(sorted(source.iterdir()), settings, cache=None, jobs=1)
             self.results = json.loads(json.dumps(repair_building(report, jobs=1)))
             self.warnings = export_building(source, self.results, target, report)
-            self.after = ifcopenshell.open(str(target / "ducts.ifc"))
+            self.after = ifcopenshell.open(str(target / changed))
             if change:
                 change(self.after)
                 self.after.write(str(target / "ducts.ifc"))
@@ -239,6 +242,35 @@ class DuctExportTests(unittest.TestCase):
                     self.assertTrue(answer.ok, answer)
                     self.assertEqual(middle.GlobalId in {item["part_id"] for item in self.results["ducts"]["moved"]}, silencer)
                     self.assertEqual([self.results["ducts"]["summary"][key] for key in ("clashes_before", "clashes_after")], [1, 0] if silencer else [0, 0])
+
+    def test_cable_tray_makes_room_for_a_duct_that_is_held(self) -> None:
+        for schema in ("IFC2X3", "IFC4"):
+            for tray in (True, False):
+                ducts, old = DuctModel(schema), schema == "IFC2X3"
+                duct = ducts.duct((1.7, 0, 2.9), (2.3, 0, 2.9))
+                fan, unit = (ducts.add("IfcFlowMovingDevice" if old else "IfcFan", "Air unit", (x, 0, 2.9), (x + 0.3, 0, 2.9), 0.2) for x in (1.4, 2.3))
+                ducts.joined(fan, duct, unit)
+                ducts.close()
+                model = DuctModel(schema)  # the electrical file
+                one, two = (model.add("IfcFlowSegment" if old else "IfcCableCarrierSegment" if tray else "IfcCableSegment", "Ladder", (2, y, 3.0), (2, y + 3, 3.0), 0.05) for y in (-3, 0))
+                model.join(one, two)
+                f = model.file
+                kind = f.create_entity(f"IfcCable{'Carrier' if tray else ''}SegmentType", model.guid(), model.owner, "Ladder", PredefinedType="CABLELADDERSEGMENT" if tray else "CABLESEGMENT")
+                f.createIfcRelDefinesByType(model.guid(), model.owner, None, None, [one, two], kind)
+                model.close()
+                with self.subTest(schema=schema, tray=tray):
+                    answer = self.round_trip(ducts, other=model)
+                    found = self.results["ducts"]
+                    self.assertTrue(answer.ok, answer)
+                    self.assertEqual([item["whole"] for item in found["trays"]], [sorted((one.GlobalId, two.GlobalId))] if tray else [])
+                    self.assertEqual(found["summary"]["clashes_after"], answer.duct_clashes)
+                    self.assertEqual(found["summary"]["clashes_solved_by_trays"], found["summary"]["clashes_before"] if tray else 0)
+                    self.assertEqual(errors(self.after) - errors(self.before), set())
+                    if tray:
+                        notes = ifcopenshell.util.element.get_pset(self.after.by_guid(one.GlobalId), "MEP_Repair_Slide")
+                        self.assertEqual(notes["Moved"], found["trays"][0]["moved"])
+                        height = lambda model_: ifcopenshell.util.placement.get_local_placement(model_.by_guid(two.GlobalId).ObjectPlacement)[2, 3]
+                        self.assertAlmostEqual(height(self.after) - height(self.before), 1000 * found["trays"][0]["shift_m"])
 
     def test_short_run_slides_with_its_neighbours(self) -> None:
         for schema in ("IFC2X3", "IFC4"):

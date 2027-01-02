@@ -52,6 +52,9 @@ def report_page(results: Mapping[str, Any], answer: Mapping[str, Any] | None, *,
         parts.append(f"<p>{drains['clashes_with_ducts']:,} of the drain clashes are clashes with ducts, so they count among the ducts too.</p>")
     if drains and drains["length_m"]:
         parts.append(f"<p>{drains['length_with_fall_after_m']:,.0f} of {drains['length_m']:,.0f} m of drains have enough fall, {drains['length_with_fall_before_m']:,.0f} m before.</p>")
+    if trays := results.get("ducts", {}).get("trays"):
+        parts += ["<h2>Cable trays that were moved</h2>", "<p>These ducts had no other place to go. Ask the electrical designer whether the trays may move, and check the room height where they go down.</p>",
+                  _table(("File", "One of its parts", "Parts", "Moved", "Duct clashes solved"), ((item["file"], item["whole"][0], len(item["whole"]), item["moved"], item["clashes_solved"]) for item in trays))]
     if issues := open_issues(results):
         groups: dict[tuple[str, str], list[int]] = {}
         for issue in issues:

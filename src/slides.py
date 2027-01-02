@@ -398,10 +398,14 @@ def stored_slides(slides: Sequence[Slide]) -> list[dict[str, Any]]:
 
 
 def slides_from(results: Mapping[str, Any]) -> list[Slide]:
-    """The slides as they are stored in the results for ducts or drains."""
+    """The slides as they are stored in the results for ducts or drains, and the cable trays that made room for ducts."""
     return [Slide(tuple(item["direction"]), item["shift_m"], tuple(item["whole"]),
                   tuple(Offset(at["part_id"], at["start_m"], at["length_m"], at["from_m"], at["to_m"], float(np.radians(at["angle_deg"]))) for at in item["offsets"]),
-                  tuple((end["part_id"], end["kind"], end["end"]) for end in item["ends"])) for item in results.get("slides", ())]
+                  tuple((end["part_id"], end["kind"], end["end"]) for end in item["ends"])) for item in (*results.get("slides", ()), *results.get("trays", ()))]
+
+
+def way_in_words(slide: Slide) -> str:
+    return f"{1000 * slide.shift_m:.0f} mm " + ("up" if slide.direction[2] > 0.5 else "down" if slide.direction[2] < -0.5 else "aside")
 
 
 def changed_ids(results: Mapping[str, Any]) -> set[str]:

@@ -690,7 +690,7 @@ def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, bui
         writer.write(group)
     if ducts:
         DuctWriter(writer, ducts, report).write()
-        if ducts.get("slides"):
+        if ducts.get("slides") or ducts.get("trays"):
             SlideWriter(writer, ducts, at_new_heights(report, ducts)[0]).write()
     if drains:
         DrainWriter(writer, drains, report).write()

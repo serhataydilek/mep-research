@@ -59,6 +59,12 @@ class RunTests(unittest.TestCase):
             self.assertIn(text, page)
         self.assertNotIn("Do not use", page)
 
+    def test_report_names_every_cable_tray_that_moved(self) -> None:
+        trays = [{"file": "power.ifc", "whole": ["tray 1", "tray 2"], "moved": "75 mm up", "clashes_solved": 3}]
+        page = report_page({**self.results, "ducts": {**self.results["ducts"], "trays": trays}}, {"ok": True, "warnings": []})
+        self.assertIn('<td>power.ifc</td><td>tray 1</td><td class="n">2</td><td>75 mm up</td><td class="n">3</td>', page)
+        self.assertNotIn("Cable trays", report_page(self.results, {"ok": True, "warnings": []}))
+
     def test_report_warns_of_wrong_files_and_shows_names_as_text(self) -> None:
         for answer in (None, {"ok": False, "warnings": ["<script>x</script>"]}):
             page = report_page({**self.results, "dataset": "<b>House</b>"}, answer)

@@ -78,6 +78,7 @@ class Settings:
     inside_allowed: tuple[str, ...] = ()  # words in the names of walls that pipes may run inside
     clearances_m: tuple[float, ...] = (0.025, 0.01)
     move_ducts: bool = True
+    move_trays: bool = True  # cable trays in the way of ducts, if the ducts themselves find no place
     move_drains: bool = True
     least_fall: tuple[tuple[float | None, float], ...] = ((None, 0.01),)  # largest outer diameter of a drain in metres, and drop per metre
     least_fall_source: str = "the usual least fall of 1 cm per metre"
@@ -106,6 +107,7 @@ class Report:
     links: list[Link] = field(default_factory=list)
     uncertain: list[Link] = field(default_factory=list)  # parts that look joined, but no link says so
     insulation: dict[str, str] = field(default_factory=dict)  # each insulation with the part that it is on
+    trays: set[str] = field(default_factory=set)  # cable trays, ladders and conduits, with their fittings
     copies: dict[str, dict[str, str]] = field(default_factory=dict)  # for each file, parts of other files with the IFC id of their copy in it
 
     @property
@@ -177,6 +179,11 @@ def _service_class(element: Any) -> str:
     if element.is_a("IfcDuctSilencer") or element.is_a("IfcFlowTreatmentDevice") and (kind := ifcopenshell.util.element.get_type(element)) and kind.is_a("IfcDuctSilencerType"):
         return "IfcFlowController"  # it sits in the duct like a damper and moves with it
     return next(name for name in SERVICE_CLASSES if element.is_a(name))
+
+
+def _is_tray(element: Any) -> bool:
+    """Whether a part carries cables.  In IFC2X3 only its type object says so."""
+    return any(part.is_a().startswith("IfcCableCarrier") for part in (element, ifcopenshell.util.element.get_type(element)) if part)
 
 
 def _separate_ids(model: Any) -> int:
@@ -268,7 +275,7 @@ def _read_file(settings: Settings, cache: Path | None, path: Path) -> Finding | 
     programs = [name if version in name else f"{name} {version}" for name, version in programs]
     return {
         "elements": {name: (classes.get(name, item[0]), item[1], item[2]) for name, item in meshes.items()},
-        "straights": straights, "services": services, "data": data, "links": links, "insulation": read_insulation(model), "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
+        "straights": straights, "services": services, "data": data, "links": links, "insulation": read_insulation(model), "trays": {name for name, part in parts.items() if services[name][1] == "electrical" and _is_tray(part)}, "uncertain": uncertain_joints(straights, geometry, links, meshes=shapes), "notes": notes,
         "info": {
             "sha256": digest, "schema": model.schema, "program": programs[0] if programs else "", "parts": len(meshes),
             "segments": len(segments), "segments_read": len(straights), "segments_not_read": dict(sorted(reasons.items())),
@@ -441,6 +448,7 @@ def inspect_building(paths: Sequence[Path], settings: Settings, *, cache: Path |
             # A part that was set aside keeps its service, so that what is linked to it stays in place.
             target.update({own[part]: item for part, item in data[key].items() if part in own and (key == "services" or part not in set_aside[file])})
         report.insulation |= {own[cover]: names[file, part] for cover, part in data["insulation"].items() if cover in own and (file, part) in names}
+        report.trays |= {own[part] for part in data["trays"] if part in own and part not in set_aside[file]}
         for key, target in (("links", links), ("uncertain", uncertain)):
             for link in data[key]:
                 pair = sorted((names[file, link.first], names[file, link.second]))
