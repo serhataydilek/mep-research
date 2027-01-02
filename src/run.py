@@ -57,7 +57,7 @@ def run(folder: Path, settings: Path | None, output: Path, *, web_ifc: Path | No
         answer = None
     files = {name: text for name, text in WRITTEN.items() if name == "report.html" or (output / name).exists()}
     (output / "report.html").write_text(report_page(results, answer, files=files), encoding="utf-8")
-    step(f"Done. {issues} issues are left to do by hand. Open {output / 'report.html'}")
+    step(f"Done. {issues} {'issue is' if issues == 1 else 'issues are'} left to do by hand. Open {output / 'report.html'}")
     return 0 if answer and answer["ok"] else 1
 
 

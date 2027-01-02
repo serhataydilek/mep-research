@@ -6476,6 +6476,7 @@
     {
      "class": "IfcFlowTerminal",
      "element_id": "1Z8lfY0eD2TxAJdwT6BD_X",
+     "open": false,
      "part_id": "0WErJv5cj6NB5b$ofJagDu",
      "position_m": [
       26.341,
@@ -6486,6 +6487,7 @@
     {
      "class": "IfcFlowTerminal",
      "element_id": "1Z8lfY0eD2TxAJdwT6BDxw",
+     "open": false,
      "part_id": "0WErJv5cj6NB5b$ofJagDu",
      "position_m": [
       26.341,
@@ -6949,6 +6951,7 @@
     {
      "class": "IfcFlowTerminal",
      "element_id": "37fQjlRFnBxAG9S0ji8DW_",
+     "open": false,
      "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
      "position_m": [
       50.679,
@@ -6959,6 +6962,7 @@
     {
      "class": "IfcFlowTerminal",
      "element_id": "37fQjlRFnBxAG9S0ji8DWm",
+     "open": false,
      "part_id": "2hMjjbZvP4CAN9xX2G5F3w",
      "position_m": [
       50.679,

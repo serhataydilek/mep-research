@@ -5564,6 +5564,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5ki6q",
+     "open": false,
      "part_id": "0A7GgHTNL3DA8CJTRc8weE",
      "position_m": [
       4.803,
@@ -5574,6 +5575,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5ki6n",
+     "open": false,
      "part_id": "39uRbNnz16PuVI9nFtOtMv",
      "position_m": [
       4.803,
@@ -5584,6 +5586,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5ki6x",
+     "open": false,
      "part_id": "39uRbNnz16PuVI9nFtOtMv",
      "position_m": [
       4.803,
@@ -5804,6 +5807,7 @@
     {
      "class": "IfcFlowTerminal",
      "element_id": "1K7eM1Qof1dOc9$mY9I4DU",
+     "open": false,
      "part_id": "1Ahmk4zEPCaB60aroK8iVk",
      "position_m": [
       6.278,
@@ -7035,6 +7039,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "open": false,
      "part_id": "2$dTH4D0v6UvzO4e0uyqyN",
      "position_m": [
       3.317,
@@ -7045,6 +7050,7 @@
     {
      "class": "IfcFlowFitting",
      "element_id": "1uUs2cHDPBOxkzgUctDpHW",
+     "open": false,
      "part_id": "3SxW3p0SzBdhood6G7P9qz",
      "position_m": [
       3.688,
@@ -7363,6 +7369,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5kiAW",
+     "open": false,
      "part_id": "3AGn3GHBHBhOuunhh8DI0V",
      "position_m": [
       4.09,
@@ -7412,6 +7419,7 @@
     {
      "class": "IfcEnergyConversionDevice",
      "element_id": "10k69mF8j4eeUjUpzCXCG7",
+     "open": true,
      "part_id": "04OAg5Hg10Ug3c4kXimFMg",
      "position_m": [
       5.049,
@@ -7422,6 +7430,7 @@
     {
      "class": "IfcEnergyConversionDevice",
      "element_id": "10k69mF8j4eeUjUpzCXCG7",
+     "open": true,
      "part_id": "0Rt1BXEtP6E8c0r6LHZfqD",
      "position_m": [
       5.067,
@@ -7432,6 +7441,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5ki41",
+     "open": true,
      "part_id": "235DtGn3D5J8_g$P9SiyZe",
      "position_m": [
       4.747,
@@ -7442,6 +7452,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5ki5F",
+     "open": true,
      "part_id": "235DtGn3D5J8_g$P9SiyZe",
      "position_m": [
       4.731,
@@ -7483,6 +7494,7 @@
     {
      "class": "IfcEnergyConversionDevice",
      "element_id": "1jQu9wkdr0iwNuem13Fl5i",
+     "open": true,
      "part_id": "0Rt1BXEtP6E8c0r6LHZfiy",
      "position_m": [
       3.733,
@@ -7493,6 +7505,7 @@
     {
      "class": "IfcEnergyConversionDevice",
      "element_id": "1jQu9wkdr0iwNuem13Fl5i",
+     "open": true,
      "part_id": "0WKnW3$Uz7jwk4ZUy10L6u",
      "position_m": [
       3.751,
@@ -7503,6 +7516,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "2h405XijT83A$BX7w5kiAr",
+     "open": true,
      "part_id": "0uq3rG9sb5iPszypOTBXZb",
      "position_m": [
       4.048,
@@ -7513,6 +7527,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "3vbdROJTj6exgKEqnbQlxl",
+     "open": false,
      "part_id": "0uq3rG9sb5iPszypOTBXZb",
      "position_m": [
       4.048,
@@ -7553,6 +7568,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "open": true,
      "part_id": "0xQ3f2TrrAbQJH707SXp06",
      "position_m": [
       2.453,
@@ -7563,6 +7579,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "open": true,
      "part_id": "1D20BVAET2g9SqdmnMPjeD",
      "position_m": [
       2.331,
@@ -7573,6 +7590,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "open": true,
      "part_id": "1jQu9wkdr0iwNuem13FlB1",
      "position_m": [
       2.208,
@@ -7583,6 +7601,7 @@
     {
      "class": "IfcFlowSegment",
      "element_id": "1ezehqTWzEAOCZ6I_hanYW",
+     "open": true,
      "part_id": "3I67m5tBb4_eTkiIIv3WpS",
      "position_m": [
       2.203,
