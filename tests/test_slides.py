@@ -216,6 +216,13 @@ class DrainSlideTests(unittest.TestCase):
         self.assertEqual({item["verdict"] for item in result["falls"]}, {"ok"})
         self.assertEqual(result["slides"], [])
 
+    def test_level_drains_get_enough_fall_to_go_aside(self) -> None:
+        """A pipe that gets longer loses fall.  With nothing but the least fall it could not go aside any more."""
+        result = self.repair(self.short_run(0.0), x=0.4, y=(-1.0, 0.1))
+        self.assertEqual(result["summary"]["clashes_after"], 0)
+        self.assertEqual(len(result["slides"]), 1)
+        self.assertEqual({item["verdict"] for item in result["falls"]}, {"ok"})
+
     def test_flat_pipe_does_not_get_flatter(self) -> None:
         slides = DrainSlides(self.short_run(0.005).report, RunPolicy(), ())
         for way, accepted in ((1.0, False), (-1.0, False), (0.0, True)):  # one way the first pipe gets longer, the other way the second

@@ -62,9 +62,14 @@ class MoveDrainsTests(unittest.TestCase):
     def test_level_run_without_a_clash_gets_its_fall(self) -> None:
         drains = Drains().stack()
         moves = solve(drains)
-        self.assertAlmostEqual(falls(drains, moves)["level"], 0.01, places=4)
+        self.assertAlmostEqual(falls(drains, moves)["level"], 0.011, places=4)  # 1 % and a tenth of it in reserve
         self.assertLess(max(abs(end) for ends in moves.heights.values() for end in ends), 0.08)
         self.assert_fits(drains, moves)
+
+    def test_reserve_does_not_pass_the_steepest_fall(self) -> None:
+        drains = Drains().stack(length=2)
+        moves = solve(drains, steepest=0.0105)
+        self.assertAlmostEqual(falls(drains, moves)["level"], 0.0105, places=5)
 
     def test_branch_with_enough_fall_and_no_clash_stays(self) -> None:
         self.assertEqual(solve(Drains().stack(0.012)).heights, {})
@@ -90,7 +95,7 @@ class MoveDrainsTests(unittest.TestCase):
         drains.link("joint 30", "outlet")
         moves = solve(drains)
         self.assertTrue(all(fall >= 0.01 - 1e-6 for fall in falls(drains, moves).values()))
-        self.assertAlmostEqual(moves.heights.get("joint 0", (0, 0))[0] - moves.heights["joint 30"][0], 30 * 0.28 * 0.01, places=4)
+        self.assertAlmostEqual(moves.heights.get("joint 0", (0, 0))[0] - moves.heights["joint 30"][0], 30 * 0.28 * 0.011, places=4)
 
     def test_fixture_holds_its_end_and_the_pipe_gets_steeper(self) -> None:
         drains = Drains().stack()
@@ -131,7 +136,7 @@ class MoveDrainsTests(unittest.TestCase):
             moves = solve(drains, ("level", "beam"), held={"elbow 1"})
             with self.subTest(turned):
                 self.assertEqual((moves.left, moves.heights.get("elbow 1", (0, 0))), ({}, (0, 0)))
-                self.assertAlmostEqual(moves.drops["level"].fall, 0.01, places=6)
+                self.assertAlmostEqual(moves.drops["level"].fall, 0.011, places=6)
                 self.assertEqual(len(moves.meshes["level"]), 3)
                 self.assertLess(moves.heights["elbow 2"][0], -0.35)
                 self.assert_fits(drains, moves)

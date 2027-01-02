@@ -53,6 +53,7 @@ and is still treated as an obstacle.
 - **Least fall:** a setting, `least_fall` with its source in `least_fall_source`, 1 % if nothing is set. The clinic uses
   table 704.1 of the International Plumbing Code. The results list the fall of every piece before and after.
   A pipe that is less than 0.05 percentage points too flat still counts as enough, for example 0.98 % instead of 1 %.
+  A drain that is laid anew gets a tenth more than that where there is room, so that it keeps enough when it goes aside and gets longer.
 - **Vent low points:** places where water can stay in a vent are listed, before and after the repair. A vent that the pipe repair
   leads below a beam can get one; it then needs a drain or another route.
 - **Engineering checks:** the setting `engineering` names a file in `config/engineering/` with the values of a country (`us` or

@@ -38,7 +38,8 @@ SHARP_PRICE = 0.1  # for every step to sharper bends
 BENDS = (np.pi / 4, np.radians(67.5), np.radians(87.5))  # usual bends of drains
 DROP_END_M = 0.05  # that much of the pipe stays before and behind a drop
 DEAR = 0.9 * NEW_CLASH  # what an old clash costs in the first search
-DROP_PLACES = (0.0, 1.0)
+DROP_PLACES = (0.0, 1.0)  # next to the start or the end; places between did not solve more
+RESERVE = 0.1  # a pipe gets this much more than its least fall where there is room, so that it keeps enough when it goes aside and gets longer
 
 Heights = dict[str, tuple[float, float]]  # how far the start and the end of a pipe move up; twice the same for a fitting
 
@@ -61,8 +62,8 @@ class Drop:
     start_m: float
     length_m: float
     angle: float
-    rise_m: float  # next to its start or its end; places between did not solve more
-    slope: float  # of both pieces, next to its start or its end; places between did not solve more
+    rise_m: float
+    slope: float  # of both pieces
 
     @property
     def fall(self) -> float:
@@ -344,11 +345,11 @@ class _Search:
             return 0.0
         return max(0.0, (self._needed(pipe) - fall_of(self.report.straights[pipe.name], pipe.flow)) * pipe.length)
 
-    def _needed(self, pipe: _Pipe) -> float:
-        """The least fall, or the drawn one where that is enough: it was chosen for a reason."""
+    def _needed(self, pipe: _Pipe, reserve: float = RESERVE) -> float:
+        """The least fall with its reserve, or the drawn one where that is enough: it was chosen for a reason."""
         line = self.report.straights[pipe.name]
         needed, drawn = least_fall(self.report.settings, line.width_m), fall_of(line, pipe.flow is not False)
-        return drawn if drawn >= needed - LEVEL else needed
+        return drawn if drawn >= needed - LEVEL else max(needed, min((1 + reserve) * needed, self.policy.steepest))
 
     def _set_values(self) -> None:
         """Every node can take the steps from its line of least fall, and the same steps from where it was drawn."""
@@ -439,7 +440,9 @@ class _Search:
         else:
             keep, fall = down * self._needed(pipe), down * slope
             price = FLAT_PRICE * pipe.length / self.lengths[self.run_of[pipe.start]]
-            cost = np.where(fall >= abs(keep) - 1e-9, 0.1 * price * np.clip(fall - abs(keep), 0, None) / self.policy.steepest, np.where(fall >= down * drawn - 1e-9, price, IMPOSSIBLE))
+            cost = np.where(fall >= down * drawn - 1e-9, price, IMPOSSIBLE)
+            cost = np.where(fall >= self._needed(pipe, 0.0) - 1e-9, 0.1 * price, cost)  # enough, without the reserve
+            cost = np.where(fall >= abs(keep) - 1e-9, 0.1 * price * np.clip(fall - abs(keep), 0, None) / self.policy.steepest, cost)
             cost = np.where(fall > steepest, IMPOSSIBLE, cost)
         rise = end - start - (keep - drawn) * pipe.length
         cost = np.where(too_far, IMPOSSIBLE, cost)

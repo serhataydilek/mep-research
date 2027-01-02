@@ -107,7 +107,7 @@ class DrainExportTests(unittest.TestCase):
         self.assertEqual([item.is_a() for item in level.Representation.Representations[0].Items], ["IfcExtrudedAreaSolid"])
         self.assertEqual(values_of(level, "Mechanical"), {"System Name": "Sanitary 1"})
         own = values_of(level, "MEP_Repair")
-        self.assertAlmostEqual(own["Fall"], 0.01, places=4)
+        self.assertAlmostEqual(own["Fall"], 0.011, places=4)
         self.assertLess(own["End Moved Up"], own["Start Moved Up"])
 
     def test_ports_stay_on_the_ends(self) -> None:
