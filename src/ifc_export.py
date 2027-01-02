@@ -776,6 +776,30 @@ def export_building(folder: Path, results: Mapping[str, Any], output: Path, repo
     return findings
 
 
+def write_and_check(folder: Path, results: Mapping[str, Any], output: Path, report: Report, *, web_ifc: Path | None = None, jobs: int = 4) -> dict[str, Any] | None:
+    """Write the repaired building, read it again and compare.  The answer is stored beside the folder; without one the files cannot be read."""
+    findings = export_building(folder, results, output, report)
+    for item in findings:
+        print(f"{item.level.upper():8}{item.text}")
+
+    written = read_written(output, report.settings, jobs=jobs)
+    if written.stopped:
+        print("The written files cannot be read:", *(item.text for item in written.findings if item.level == "stop"))
+        return None
+    check = read_back(report, results, written, folder, output)
+    second = second_program(output, web_ifc, written, new_parts(report, results, written)) if web_ifc else None
+    ok = check.ok and not (second and second["differences"])
+    answer = {"dataset": results["dataset"], "ok": ok, **asdict(check), "second_program": second, "warnings": [item.text for item in findings],
+              "files": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.iterdir())}}
+    target = output.parent / f"{output.name}_readback.json"
+    target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
+          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed or added, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected; "
+          f"{check.moved_drains} drains changed or added, {check.drain_clashes} drain clashes read back, {check.expected_drain_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
+    print(output if ok else f"The check failed, see {target}")
+    return answer
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path, help="the original IFC files, or a single file")
@@ -791,30 +815,11 @@ def main() -> int:
         files_to_write(args.folder, results, output)
         if args.web_ifc and (problem := second_program_problem(args.web_ifc)):
             raise ExportError(problem)
-        report = load_building(args.folder, args.settings, jobs=args.jobs)
-        findings = export_building(args.folder, results, output, report)
+        answer = write_and_check(args.folder, results, output, load_building(args.folder, args.settings, jobs=args.jobs), web_ifc=args.web_ifc, jobs=args.jobs)
     except (ExportError, FileNotFoundError) as problem:
         print(problem)
         return 2
-    for item in findings:
-        print(f"{item.level.upper():8}{item.text}")
-
-    written = read_written(output, report.settings, jobs=args.jobs)
-    if written.stopped:
-        print("The written files cannot be read:", *(item.text for item in written.findings if item.level == "stop"))
-        return 1
-    check = read_back(report, results, written, args.folder, output)
-    second = second_program(output, args.web_ifc, written, new_parts(report, results, written)) if args.web_ifc else None
-    ok = check.ok and not (second and second["differences"])
-    answer = {"dataset": results["dataset"], "ok": ok, **asdict(check), "second_program": second, "warnings": [item.text for item in findings],
-              "files": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.iterdir())}}
-    target = output.parent / f"{output.name}_readback.json"
-    target.write_text(json.dumps(answer, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"{check.clashes} clashes read back, {check.expected_clashes} expected; {check.new_parts} new parts, {len(check.wrong)} of them wrong; {len(check.broken)} broken connections, "
-          f"{len(check.open_ends)} open ends, {len(check.changed)} other parts changed; {check.moved_ducts} ducts changed or added, {check.duct_clashes} duct clashes read back, {check.expected_duct_clashes} expected; "
-          f"{check.moved_drains} drains changed or added, {check.drain_clashes} drain clashes read back, {check.expected_drain_clashes} expected" + (f"; {len(second['files'])} files opened in {second['program']}, {len(second['differences'])} differences" if second else ""))
-    print(output if ok else f"The check failed, see {target}")
-    return 0 if ok else 1
+    return 0 if answer and answer["ok"] else 1
 
 
 if __name__ == "__main__":

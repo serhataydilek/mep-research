@@ -576,6 +576,17 @@ class ReviewTests(BuildingTestCase):
         summary = repair_building(self.inspect(), jobs=1)["summary"]
         self.assertEqual([summary[key] for key in ("places_repaired", "new_pipe_clashes", "clashes_after", "equipment_connections")], [1, 0, 0, 1])
 
+    def test_results_mark_the_clashes_that_stay_open(self) -> None:
+        pipes, structure = Model(), Model()
+        pipes.pipe("Pipe Types:Cold Water:1", (0, 0, 0), 4.0)
+        pipes.pipe("Pipe Types:Cold Water:2", (0, 5, 0), 4.0)
+        structure.beam(2)
+        structure.bar("IfcFooting", "Footing", (3.5, 5, 0), (1.0, 0.0, 0.0), 1.0, width=3)  # the pipe ends in it
+        self.files(pipes=pipes, structure=structure)
+        results = repair_building(self.inspect(), jobs=1)
+        self.assertEqual({place["status"]: [clash["open"] for clash in place["original_clashes"]] for place in results["places"]}, {"CLEARED": [False], "NOT_CLEARED": [True]})
+        self.assertEqual(results["summary"]["clashes_after"], 1)
+
     def test_rest_of_a_pipe_has_no_clash_that_the_pipe_did_not_have(self) -> None:
         """The tube that stands for the rest is a little wider than the drawn pipe, and can touch what the pipe only passes."""
         pipes, structure = Model(), Model()

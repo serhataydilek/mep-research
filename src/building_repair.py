@@ -1130,6 +1130,9 @@ def repair_building(report: Report, *, jobs: int = 4) -> dict[str, Any]:
         for kind, clashes_gone in solved.items():
             if gone := [clash for clash in place["original_clashes"] if frozenset((clash["part_id"], clash["element_id"])) in clashes_gone]:
                 place["explanation"] = f"{place['explanation']} {len(gone)} of these clashes went away because {kind} was moved.".strip()
+        for clash in place["original_clashes"]:
+            ones, others = (replaced.get(name, [name]) for name in (clash["part_id"], clash["element_id"]))
+            clash["open"] = any(frozenset((one, other)) in after for one in ones for other in others)
     from .engineering_report import check_engineering
 
     engineering = check_engineering(report, {"places": places, "ducts": ducts, "drains": drains})
