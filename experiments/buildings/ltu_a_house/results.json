@@ -113,17 +113,17 @@
    "largest_move_m": 0.79548,
    "largest_slide_m": 0.175,
    "length_m": 1661.19,
-   "length_with_fall_after_m": 1559.69,
+   "length_with_fall_after_m": 1552.36,
    "length_with_fall_before_m": 1210.24,
    "low_points_after": 0,
    "low_points_before": 0,
    "parts_in_slides": 50,
-   "parts_moved": 1949,
+   "parts_moved": 1911,
    "pieces_by_fall_after": {
-    "against the flow": 6,
+    "against the flow": 7,
     "level": 1,
-    "ok": 1581,
-    "too flat": 50
+    "ok": 1577,
+    "too flat": 53
    },
    "pieces_by_fall_before": {
     "against the flow": 26,
@@ -137,19 +137,23 @@
  },
  "ducts": {
   "summary": {
-   "bends_added": 146,
-   "clashes_after": 123,
-   "clashes_before": 231,
-   "clashes_solved_by_slides": 49,
+   "bends_added": 242,
+   "clashes_after": 104,
+   "clashes_before": 235,
+   "clashes_solved_by_slides": 71,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.35,
    "largest_slide_m": 0.525,
-   "offsets": 73,
-   "parts_in_slides": 294,
-   "parts_moved": 126,
-   "runs": 1226,
-   "slides": 41,
-   "uprights_adjusted": 18
+   "largest_tray_move_m": 0.0,
+   "offsets": 121,
+   "parts_in_slides": 511,
+   "parts_moved": 173,
+   "runs": 992,
+   "slides": 67,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
+   "uprights_adjusted": 25
   }
  },
  "engineering": {
@@ -157,20 +161,20 @@
    "by_repair": {
     "BLOCKED_ABOVE": 34,
     "NOTHING_ABOVE": 14,
-    "NO_ROOM_FOR_INSULATION": 130
+    "NO_ROOM_FOR_INSULATION": 131
    },
    "drain_units": {
     "checked": 0,
     "of": 1900
    },
    "hangers": {
-    "in_ground_m": 1155.2,
+    "in_ground_m": 1157.4,
     "in_walls": 148,
-    "length_m": 20059.4,
-    "missing_after_m": 3921.1,
+    "length_m": 20045.5,
+    "missing_after_m": 3926.8,
     "missing_before_m": 3897.6,
     "on_floor_m": 3660.7,
-    "planned": 12990
+    "planned": 12988
    },
    "insulation": {
     "checked_m": 9304.8,
@@ -179,7 +183,7 @@
    },
    "issues": {
     "BLOCKED_ABOVE": 566,
-    "NOTHING_ABOVE": 979,
+    "NOTHING_ABOVE": 980,
     "NO_ROOM_FOR_INSULATION": 10690,
     "SMALLER_DOWNSTREAM": 4
    },
@@ -290,20 +294,17 @@
    "There is no free height within 0.6 m beside a floor slab. A smaller drain or another route is needed.": 2
   },
   "ducts": {
-   "The duct is joined to a duct and a filter and a fixture or air grille and has no straight piece between, where it could change its height.": 11,
-   "The duct is joined to a duct and a filter and has no straight piece between, where it could change its height.": 3,
-   "The duct is joined to a duct and has no straight piece between, where it could change its height.": 6,
-   "The duct is joined to a filter and a fixture or air grille and has no straight piece between, where it could change its height.": 12,
-   "The duct is joined to a filter and has no straight piece between, where it could change its height.": 5,
-   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 12,
+   "The duct is joined to a duct and a fixture or air grille and has no straight piece between, where it could change its height.": 13,
+   "The duct is joined to a duct and has no straight piece between, where it could change its height.": 5,
+   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 17,
    "The duct runs upright here, so it would have to move sideways.": 6,
    "The duct would only be clear below the ceiling, so it needs a lower ceiling or a smaller duct.": 3,
    "There is a free height, but the ducts around it leave no room to get there.": 2,
-   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 3,
-   "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 6,
-   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.": 33,
-   "There is no free height within 0.6 m beside a beam and the insulation of another part. A smaller duct or another route is needed.": 4,
-   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 6,
+   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 4,
+   "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 8,
+   "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.": 27,
+   "There is no free height within 0.6 m beside a beam and the insulation of another part. A smaller duct or another route is needed.": 3,
+   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 5,
    "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 1,
    "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 1,
    "There is no free height within 0.6 m beside the insulation of another part. A smaller duct or another route is needed.": 9
@@ -318,7 +319,7 @@
    "The pipe ends at a part that stays, and there is no room to leave it beside a duct.": 9,
    "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab.": 1,
    "The pipe ends at a part that stays, and there is no room to leave it beside a floor slab. 1 of these clashes went away because another pipe was moved.": 1,
-   "The pipe ends at a part that stays, and there is no room to leave it beside a valve or damper.": 2,
+   "The pipe ends at a part that stays, and there is no room to leave it beside a valve, damper or silencer.": 2,
    "The pipe ends at a part that stays, and there is no room to leave it beside another pipe and the insulation of another part.": 1,
    "The pipe ends at a part that stays, and there is no room to leave it beside another pipe. 1 of these clashes went away because the drain was moved.": 1,
    "The pipe ends at a part that stays, and there is no room to leave it beside another pipe. 2 of these clashes went away because another pipe was moved.": 1,
@@ -326,7 +327,8 @@
    "The pipe ends at a part that stays, and there is no room to leave it beside the insulation of another part. 1 of these clashes went away because another pipe was moved.": 1,
    "The pipe is fixed inside a beam, so no route can clear it. The design has to change.": 2,
    "The pipe is fixed inside a fixture or air grille, so no route can clear it. The design has to change.": 17,
-   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 3,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change.": 2,
+   "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change. 1 of these clashes went away because the duct was moved.": 1,
    "The pipe is fixed inside another pipe or duct, so no route can clear it. The design has to change. 3 of these clashes went away because the duct was moved.": 1
   }
  },
@@ -335,7 +337,7 @@
   "bends": 1544,
   "bends_added": 760,
   "bends_removed": 784,
-  "clashes_after": 92,
+  "clashes_after": 91,
   "clashes_before": 811,
   "clashes_of_unknown_service": 31,
   "clashes_out_of_scope": 31,
@@ -345,7 +347,7 @@
    "unknown": 7
   },
   "clashes_solved_by_drains": 1,
-  "clashes_solved_by_ducts": 3,
+  "clashes_solved_by_ducts": 4,
   "equipment_connections": 323,
   "fittings": 1811,
   "fittings_with_derived_size": 59,

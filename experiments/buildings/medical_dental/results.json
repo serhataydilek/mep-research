@@ -343,76 +343,64 @@
     "reason": ""
    },
    {
-    "class": "IfcFlowSegment",
-    "element_id": "0uBb5eWpXENhgCHv_vTMMc",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
-    "part_id": "0Rj85J29L55uI7dAt1JRac",
-    "position_m": [
-     -4.5,
-     16.075,
-     4.126
-    ],
-    "reason": "NO_ROOM_FOR_FALL"
-   },
-   {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQO",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
+    "explanation": "",
     "part_id": "0Rj85J29L55uI7dAt1JRac",
     "position_m": [
      -1.82,
      16.074,
      4.128
     ],
-    "reason": "NO_ROOM_FOR_FALL"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQP",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
+    "explanation": "",
     "part_id": "0Rj85J29L55uI7dAt1JRac",
     "position_m": [
      -2.73,
      16.074,
      4.128
     ],
-    "reason": "NO_ROOM_FOR_FALL"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQQ",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
+    "explanation": "",
     "part_id": "0Rj85J29L55uI7dAt1JRac",
     "position_m": [
      -3.64,
      16.074,
      4.128
     ],
-    "reason": "NO_ROOM_FOR_FALL"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQR",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
+    "explanation": "",
     "part_id": "0Rj85J29L55uI7dAt1JRac",
     "position_m": [
      -4.55,
      16.074,
      4.128
     ],
-    "reason": "NO_ROOM_FOR_FALL"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQV",
-    "explanation": "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.",
+    "explanation": "",
     "part_id": "0Rj85J29L55uI7dAt1JRac",
     "position_m": [
      -0.91,
      16.074,
      4.128
     ],
-    "reason": "NO_ROOM_FOR_FALL"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -572,18 +560,6 @@
    },
    {
     "class": "IfcFlowSegment",
-    "element_id": "106Rkf8yT8nhDn8quV40o5",
-    "explanation": "",
-    "part_id": "0doLLnmFL9iAV3sY8YCeKR",
-    "position_m": [
-     -5.699,
-     47.36,
-     4.26
-    ],
-    "reason": ""
-   },
-   {
-    "class": "IfcFlowSegment",
     "element_id": "1o9xg7659EAwIy114fX_ow",
     "explanation": "",
     "part_id": "0doLLnmFL9iAV3sY8YCeP8",
@@ -631,18 +607,6 @@
     "reason": "INLET"
    },
    {
-    "class": "IfcFlowSegment",
-    "element_id": "33M4KP4XT5PA3MgKq$trGk",
-    "explanation": "",
-    "part_id": "12YtnfBhn16eH6_7erGtnN",
-    "position_m": [
-     -43.787,
-     42.75,
-     4.168
-    ],
-    "reason": ""
-   },
-   {
     "class": "IfcFooting",
     "element_id": "3saVcraO9CJRqkF0xoeFoa",
     "explanation": "",
@@ -651,18 +615,6 @@
      -15.272,
      35.463,
      -0.485
-    ],
-    "reason": ""
-   },
-   {
-    "class": "IfcFlowSegment",
-    "element_id": "1dCXlR8ejAR8SMGy_A9nSt",
-    "explanation": "",
-    "part_id": "1FasL7kk57relJ8xXbRaEw",
-    "position_m": [
-     -43.301,
-     37.444,
-     3.669
     ],
     "reason": ""
    },
@@ -701,18 +653,6 @@
      4.29
     ],
     "reason": "UPRIGHT"
-   },
-   {
-    "class": "IfcFlowSegment",
-    "element_id": "1dCXlR8ejAR8SMGy_A9nSt",
-    "explanation": "",
-    "part_id": "1_pVeGayj6jQoMAGN3zSll",
-    "position_m": [
-     -46.349,
-     37.502,
-     3.669
-    ],
-    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -1087,30 +1027,6 @@
     "reason": ""
    },
    {
-    "class": "IfcFlowSegment",
-    "element_id": "32K4MmAXfD$9t1_ByHsQDh",
-    "explanation": "",
-    "part_id": "29UVPRoAjFiOgRgCTXrCE6",
-    "position_m": [
-     -23.324,
-     39.095,
-     4.269
-    ],
-    "reason": ""
-   },
-   {
-    "class": "IfcFlowSegment",
-    "element_id": "32K4MmAXfD$9t1_ByHsQ7B",
-    "explanation": "",
-    "part_id": "29UVPRoAjFiOgRgCTXrCFw",
-    "position_m": [
-     -23.32,
-     40.995,
-     4.269
-    ],
-    "reason": ""
-   },
-   {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_4z",
     "explanation": "The drain runs upright here, and there is no room to go around.",
@@ -1143,18 +1059,6 @@
      -26.733,
      35.112,
      -0.305
-    ],
-    "reason": "UPRIGHT"
-   },
-   {
-    "class": "IfcFlowSegment",
-    "element_id": "32K4MmAXfD$9t1_ByHsQ6H",
-    "explanation": "The drain runs upright here, and there is no room to go around.",
-    "part_id": "29UVPRoAjFiOgRgCTXrCqd",
-    "position_m": [
-     -26.737,
-     41.092,
-     4.269
     ],
     "reason": "UPRIGHT"
    },
@@ -1385,30 +1289,6 @@
      4.168
     ],
     "reason": "UPRIGHT"
-   },
-   {
-    "class": "IfcFlowFitting",
-    "element_id": "1dCXlR8ejAR8SMGy_A9nXX",
-    "explanation": "",
-    "part_id": "2Tc5sChHL3pvxfUeKYmrtw",
-    "position_m": [
-     -39.272,
-     44.571,
-     3.659
-    ],
-    "reason": ""
-   },
-   {
-    "class": "IfcFlowFitting",
-    "element_id": "1dCXlR8ejAR8SMGy_A9nY$",
-    "explanation": "",
-    "part_id": "2Tc5sChHL3pvxfUeKYmrtw",
-    "position_m": [
-     -39.283,
-     44.601,
-     3.66
-    ],
-    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
@@ -2269,6 +2149,14 @@
     "start_m": 0.05
    },
    {
+    "angle_deg": 39.8967,
+    "length_m": 0.146616,
+    "part_id": "0Rj85J29L55uI7dAt1JRac",
+    "rise_m": 0.053218,
+    "slope": 0.01144,
+    "start_m": 0.05
+   },
+   {
     "angle_deg": 45.0,
     "length_m": 0.179932,
     "part_id": "0T65s9RFLFHQSm50dnA7wa",
@@ -2797,7 +2685,7 @@
     "verdict": "ok"
    },
    {
-    "after": 0.02288,
+    "after": 0.03171,
     "before": -0.0,
     "needed": 0.0208,
     "part_id": "0Rj85J29L55uI7dAt1JRXW",
@@ -2806,6 +2694,7 @@
    {
     "after": 0.02616,
     "before": -0.0,
+    "least_in_bends": 0.0185,
     "needed": 0.0208,
     "part_id": "0Rj85J29L55uI7dAt1JRXi",
     "verdict": "ok"
@@ -2818,11 +2707,11 @@
     "verdict": "level"
    },
    {
-    "after": 0.0,
+    "after": 0.01144,
     "before": 0.0,
     "needed": 0.0104,
     "part_id": "0Rj85J29L55uI7dAt1JRac",
-    "verdict": "level"
+    "verdict": "ok"
    },
    {
     "after": 0.01183,
@@ -7595,57 +7484,92 @@
    {
     "end_m": 0.0,
     "part_id": "0Rj85J29L55uI7dAt1JRW$",
-    "start_m": 0.025
+    "start_m": 0.125
    },
    {
-    "end_m": 0.025,
+    "end_m": 0.125,
     "part_id": "0Rj85J29L55uI7dAt1JRWM",
-    "start_m": 0.025
+    "start_m": 0.125
    },
    {
-    "end_m": 0.025,
+    "end_m": 0.125,
     "part_id": "0Rj85J29L55uI7dAt1JRWN",
-    "start_m": 0.025
+    "start_m": 0.125
    },
    {
-    "end_m": 0.04179,
+    "end_m": 0.14179,
     "part_id": "0Rj85J29L55uI7dAt1JRWQ",
-    "start_m": 0.04179
+    "start_m": 0.14179
    },
    {
-    "end_m": 0.025,
+    "end_m": 0.125,
     "part_id": "0Rj85J29L55uI7dAt1JRWR",
-    "start_m": 0.025
+    "start_m": 0.125
    },
    {
-    "end_m": 0.025,
+    "end_m": 0.125,
     "part_id": "0Rj85J29L55uI7dAt1JRX8",
-    "start_m": 0.025
+    "start_m": 0.125
+   },
+   {
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRXE",
+    "start_m": 0.1
+   },
+   {
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRXI",
+    "start_m": 0.1
+   },
+   {
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRXJ",
+    "start_m": 0.1
+   },
+   {
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRXU",
+    "start_m": 0.125
+   },
+   {
+    "end_m": 0.14179,
+    "part_id": "0Rj85J29L55uI7dAt1JRXW",
+    "start_m": 0.15
+   },
+   {
+    "end_m": 0.125,
+    "part_id": "0Rj85J29L55uI7dAt1JRXi",
+    "start_m": 0.14179
+   },
+   {
+    "end_m": 0.15,
+    "part_id": "0Rj85J29L55uI7dAt1JRXj",
+    "start_m": 0.15
+   },
+   {
+    "end_m": 0.15,
+    "part_id": "0Rj85J29L55uI7dAt1JRXk",
+    "start_m": 0.15
+   },
+   {
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRYf",
+    "start_m": 0.1
    },
    {
     "end_m": 0.0,
-    "part_id": "0Rj85J29L55uI7dAt1JRXU",
-    "start_m": 0.025
+    "part_id": "0Rj85J29L55uI7dAt1JRYo",
+    "start_m": 0.1
    },
    {
-    "end_m": 0.04179,
-    "part_id": "0Rj85J29L55uI7dAt1JRXW",
-    "start_m": 0.05
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRac",
+    "start_m": 0.0
    },
    {
-    "end_m": 0.025,
-    "part_id": "0Rj85J29L55uI7dAt1JRXi",
-    "start_m": 0.04179
-   },
-   {
-    "end_m": 0.05,
-    "part_id": "0Rj85J29L55uI7dAt1JRXj",
-    "start_m": 0.05
-   },
-   {
-    "end_m": 0.05,
-    "part_id": "0Rj85J29L55uI7dAt1JRXk",
-    "start_m": 0.05
+    "end_m": 0.1,
+    "part_id": "0Rj85J29L55uI7dAt1JRxM",
+    "start_m": 0.1
    },
    {
     "end_m": -0.325,
@@ -9326,16 +9250,6 @@
     "end_m": 0.02773,
     "part_id": "29UVPRoAjFiOgRgCTXrC3u",
     "start_m": 0.03063
-   },
-   {
-    "end_m": 0.0,
-    "part_id": "29UVPRoAjFiOgRgCTXrCE6",
-    "start_m": 0.0
-   },
-   {
-    "end_m": 0.0,
-    "part_id": "29UVPRoAjFiOgRgCTXrCFw",
-    "start_m": 0.0
    },
    {
     "end_m": 0.0,
@@ -13999,18 +13913,6 @@
   },
   "sidesteps": [
    {
-    "angle_deg": 44.04573,
-    "aside": [
-     0.70711,
-     0.70711
-    ],
-    "first_m": 0.4886,
-    "length_m": 0.12361,
-    "part_id": "0doLLnmFL9iAV3sY8YCeKR",
-    "second_m": 1.05111,
-    "shift_m": 0.05
-   },
-   {
     "angle_deg": 45.0,
     "aside": [
      0.38268,
@@ -14021,78 +13923,6 @@
     "part_id": "0doLLnmFL9iAV3sY8YCeP8",
     "second_m": 1.22211,
     "shift_m": 0.15
-   },
-   {
-    "angle_deg": 45.0,
-    "aside": [
-     -0.38268,
-     -0.92388
-    ],
-    "first_m": 0.58658,
-    "length_m": 0.13493,
-    "part_id": "12YtnfBhn16eH6_7erGtnN",
-    "second_m": 1.16367,
-    "shift_m": 0.1
-   },
-   {
-    "angle_deg": 45.0,
-    "aside": [
-     -0.38268,
-     -0.92388
-    ],
-    "first_m": 0.34258,
-    "length_m": 0.06768,
-    "part_id": "1FasL7kk57relJ8xXbRaEw",
-    "second_m": 0.78159,
-    "shift_m": 0.05
-   },
-   {
-    "angle_deg": 45.0,
-    "aside": [
-     -0.0,
-     -1.0
-    ],
-    "first_m": 0.11695,
-    "length_m": 0.24469,
-    "part_id": "1_pVeGayj6jQoMAGN3zSll",
-    "second_m": 0.82594,
-    "shift_m": 0.15
-   },
-   {
-    "angle_deg": 38.62232,
-    "aside": [
-     -0.92388,
-     0.38268
-    ],
-    "first_m": 0.62912,
-    "length_m": 0.14269,
-    "part_id": "29UVPRoAjFiOgRgCTXrCE6",
-    "second_m": 1.08611,
-    "shift_m": 0.05
-   },
-   {
-    "angle_deg": 45.0,
-    "aside": [
-     -0.92388,
-     0.38268
-    ],
-    "first_m": 0.60212,
-    "length_m": 0.16969,
-    "part_id": "29UVPRoAjFiOgRgCTXrCFw",
-    "second_m": 1.08611,
-    "shift_m": 0.075
-   },
-   {
-    "angle_deg": 45.0,
-    "aside": [
-     0.0,
-     1.0
-    ],
-    "first_m": 0.14212,
-    "length_m": 0.19469,
-    "part_id": "2Tc5sChHL3pvxfUeKYmrtw",
-    "second_m": 0.80111,
-    "shift_m": 0.1
    }
   ],
   "slides": [
@@ -14123,6 +13953,34 @@
     ],
     "shift_m": 0.05,
     "whole": []
+   },
+   {
+    "direction": [
+     0.0,
+     -1.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0Rj85J29L55uI7dAt1JRXW"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.1,
+      "length_m": 0.13998,
+      "part_id": "0Rj85J29L55uI7dAt1JRXi",
+      "start_m": 0.25964,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.1,
+    "whole": [
+     "0Rj85J29L55uI7dAt1JRWQ"
+    ]
    },
    {
     "direction": [
@@ -14468,28 +14326,28 @@
    }
   ],
   "summary": {
-   "bends_added": 100,
+   "bends_added": 76,
    "branches": 122,
    "branches_with_unknown_outlet": 10,
-   "clashes_after": 63,
-   "clashes_before": 178,
-   "clashes_solved_by_slides": 16,
-   "clashes_with_ducts": 23,
-   "drops": 20,
-   "duct_clashes_solved": 14,
+   "clashes_after": 56,
+   "clashes_before": 168,
+   "clashes_solved_by_slides": 17,
+   "clashes_with_ducts": 13,
+   "drops": 21,
+   "duct_clashes_solved": 6,
    "largest_move_m": 0.96719,
    "largest_slide_m": 0.45,
    "length_m": 668.47,
-   "length_with_fall_after_m": 550.33,
+   "length_with_fall_after_m": 554.42,
    "length_with_fall_before_m": 1.95,
    "low_points_after": 3,
    "low_points_before": 1,
-   "parts_in_slides": 82,
-   "parts_moved": 1430,
+   "parts_in_slides": 85,
+   "parts_moved": 1435,
    "pieces_by_fall_after": {
     "flow unknown": 11,
-    "level": 111,
-    "ok": 431,
+    "level": 110,
+    "ok": 432,
     "too flat": 13
    },
    "pieces_by_fall_before": {
@@ -14498,8 +14356,8 @@
     "ok": 1,
     "too flat": 1
    },
-   "sidesteps": 8,
-   "slides": 10
+   "sidesteps": 1,
+   "slides": 11
   }
  },
  "ducts": {
@@ -18163,14 +18021,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1Y",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0XMA$gDbrFHg1ouiPyqQ7K",
     "position_m": [
      -38.883,
      23.456,
      4.29
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -18391,50 +18249,50 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1X",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "0rcx3NRlHCjxDJbhLB_pml",
     "position_m": [
      -36.216,
      23.081,
      4.29
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1k",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "0rcx3NRlHCjxDJbhLB_poL",
     "position_m": [
      -35.328,
      23.068,
      4.273
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1k",
-    "explanation": "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "0rcx3NRlHCjxDJbhLB_pq0",
     "position_m": [
      -35.328,
      21.924,
      4.286
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1k",
-    "explanation": "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "0rcx3NRlHCjxDJbhLB_pr_",
     "position_m": [
      -35.328,
      22.396,
      4.273
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -18487,26 +18345,26 @@
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FPJ",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMLI",
     "position_m": [
      -4.697,
      18.61,
      4.05
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FPJ",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMLM",
     "position_m": [
      -5.277,
      18.61,
      4.05
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -18535,38 +18393,38 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "0Rj85J29L55uI7dAt1JRac",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMMc",
     "position_m": [
      -4.5,
      16.075,
      4.126
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FPJ",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMMc",
     "position_m": [
      -4.5,
      18.61,
      4.05
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQR",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMMc",
     "position_m": [
      -4.55,
      16.994,
      4.131
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
@@ -18583,14 +18441,14 @@
    {
     "class": "IfcBeam",
     "element_id": "2LX158HAHA$f07Y9Ra1FQR",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "0uBb5eWpXENhgCHv_vTMMv",
     "position_m": [
      -4.55,
      15.781,
      4.131
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -19255,14 +19113,14 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "0doLLnmFL9iAV3sY8YCeKR",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "106Rkf8yT8nhDn8quV40o5",
     "position_m": [
      -5.699,
      47.36,
      4.26
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -19963,14 +19821,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_AG",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "1LjmpuUJ9En9lEdvTLiR1h",
     "position_m": [
      -39.771,
      10.684,
      4.156
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -20587,50 +20445,50 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "1FasL7kk57relJ8xXbRaEw",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "1dCXlR8ejAR8SMGy_A9nSt",
     "position_m": [
      -43.301,
      37.444,
      3.669
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
     "element_id": "1_pVeGayj6jQoMAGN3zSll",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "1dCXlR8ejAR8SMGy_A9nSt",
     "position_m": [
      -46.349,
      37.502,
      3.669
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
     "element_id": "2Tc5sChHL3pvxfUeKYmrtw",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "1dCXlR8ejAR8SMGy_A9nXX",
     "position_m": [
      -39.272,
      44.571,
      3.659
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
     "element_id": "2Tc5sChHL3pvxfUeKYmrtw",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "1dCXlR8ejAR8SMGy_A9nY$",
     "position_m": [
      -39.283,
      44.601,
      3.66
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -21223,14 +21081,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_Bh",
-    "explanation": "There is no free height within 0.6 m beside a beam and a floor slab. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "1o9xg7659EAwIy114fX_ow",
     "position_m": [
      -34.439,
      47.211,
      4.273
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -21247,14 +21105,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_Bj",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "1o9xg7659EAwIy114fX_ow",
     "position_m": [
      -36.216,
      47.211,
      4.273
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -21775,14 +21633,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_AH",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "28X4$1gVDBGfu7a2bfE8m_",
     "position_m": [
      -38.883,
      13.103,
      4.218
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -22327,26 +22185,26 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1Y",
-    "explanation": "There is a free height, but the ducts around it leave no room to get there.",
+    "explanation": "",
     "part_id": "2K9v5OXDb8k8DU0QJkagXH",
     "position_m": [
      -38.883,
      23.081,
      4.29
     ],
-    "reason": "OTHER_DUCTS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1W",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "2K9v5OXDb8k8DU0QJkagbC",
     "position_m": [
      -37.105,
      23.081,
      4.29
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -22375,14 +22233,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_AH",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "2K9v5OXDb8k8DU0QJkagbM",
     "position_m": [
      -38.883,
      16.495,
      4.29
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -22399,14 +22257,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_AH",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "2K9v5OXDb8k8DU0QJkagbd",
     "position_m": [
      -38.883,
      16.465,
      4.29
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcColumn",
@@ -23083,26 +22941,26 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1b",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "2WzPspHRfEKPwJyB55$Ncd",
     "position_m": [
      -39.771,
      25.229,
      4.181
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1b",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "2WzPspHRfEKPwJyB55$Ndy",
     "position_m": [
      -39.771,
      26.066,
      4.181
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -23419,26 +23277,26 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_Bu",
-    "explanation": "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "2eGk8b7S9EYgiKcuDXjUnj",
     "position_m": [
      -37.105,
      44.168,
      4.169
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_B6",
-    "explanation": "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "2eGk8b7S9EYgiKcuDXjUz3",
     "position_m": [
      -35.328,
      44.612,
      4.401
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
@@ -23563,14 +23421,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_1l",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "327Nxi0Ef7nOVNqV7vBRZG",
     "position_m": [
      -34.439,
      23.081,
      4.286
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -23755,26 +23613,26 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "29UVPRoAjFiOgRgCTXrCqd",
-    "explanation": "There is no free height within 0.6 m beside a floor slab and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "32K4MmAXfD$9t1_ByHsQ6H",
     "position_m": [
      -26.737,
      41.092,
      4.269
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
     "element_id": "29UVPRoAjFiOgRgCTXrCFw",
-    "explanation": "There is no free height within 0.6 m beside a floor slab and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "32K4MmAXfD$9t1_ByHsQ7B",
     "position_m": [
      -23.32,
      40.995,
      4.269
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -23959,14 +23817,14 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "29UVPRoAjFiOgRgCTXrCE6",
-    "explanation": "There is no free height within 0.6 m beside a floor slab and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "32K4MmAXfD$9t1_ByHsQDh",
     "position_m": [
      -23.324,
      39.095,
      4.269
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -24031,14 +23889,14 @@
    {
     "class": "IfcBeam",
     "element_id": "2t9idiDlv0ZBWxqSNhKYun",
-    "explanation": "There is no free height within 0.6 m beside a beam and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "33M4KP4XT5PA3MgKq$trG6",
     "position_m": [
      -40.131,
      44.78,
      4.168
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -24139,14 +23997,14 @@
    {
     "class": "IfcFlowSegment",
     "element_id": "12YtnfBhn16eH6_7erGtnN",
-    "explanation": "There is no free height within 0.6 m beside a floor slab and another pipe. A smaller duct or another route is needed.",
+    "explanation": "",
     "part_id": "33M4KP4XT5PA3MgKq$trGk",
     "position_m": [
      -43.787,
      42.75,
      4.168
     ],
-    "reason": "NO_FREE_HEIGHT"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -25651,14 +25509,14 @@
    {
     "class": "IfcBeam",
     "element_id": "0NwXg6Ayr9z88KpqSjw_C8",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "3jHr1vyBX8GP4OQyNAvgU_",
     "position_m": [
      -41.566,
      10.683,
      4.131
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcBeam",
@@ -25747,14 +25605,14 @@
    {
     "class": "IfcBeam",
     "element_id": "2t9idiDlv0ZBWxqSNhKYhf",
-    "explanation": "There is a free height, but the straight ducts beside it are too short for the bends that lead there.",
+    "explanation": "",
     "part_id": "3jHr1vyBX8GP4OQyNAvgU_",
     "position_m": [
      -40.66,
      10.535,
      4.082
     ],
-    "reason": "NO_ROOM_FOR_BENDS"
+    "reason": ""
    },
    {
     "class": "IfcFlowSegment",
@@ -43907,6 +43765,183 @@
    },
    {
     "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "0rcx3NRlHCjxDJbhLB_pvX"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.30000000000000004,
+      "length_m": 0.46569,
+      "part_id": "0XMA$gDbrFHg1ouiPyqQ7U",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.67279,
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM",
+      "start_m": 5.58785,
+      "to_m": 0.30000000000000004
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.30000000000000004,
+      "length_m": 0.63137,
+      "part_id": "327Nxi0Ef7nOVNqV7vBRZG, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.3,
+    "whole": [
+     "0XMA$gDbrFHg1ouiPyqQ7K",
+     "0rcx3NRlHCjxDJbhLB_pml",
+     "0rcx3NRlHCjxDJbhLB_poL",
+     "0rcx3NRlHCjxDJbhLB_ppR",
+     "0rcx3NRlHCjxDJbhLB_pq0",
+     "0rcx3NRlHCjxDJbhLB_pr_",
+     "2K9v5OXDb8k8DU0QJkagXH",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 1",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 0",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 1",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 3"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0XMA$gDbrFHg1ouiPyqRvq"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.1,
+      "length_m": 0.26458,
+      "part_id": "0XMA$gDbrFHg1ouiPyqQ7U, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.0,
+      "length_m": 0.26458,
+      "part_id": "0XMA$gDbrFHg1ouiPyqRxi",
+      "start_m": 3.60857,
+      "to_m": 0.1
+     },
+     {
+      "angle_deg": 31.00272,
+      "from_m": 0.0,
+      "length_m": 0.36056,
+      "part_id": "0rcx3NRlHCjxDJbhLB_pr_",
+      "start_m": 0.15827,
+      "to_m": 0.1
+     },
+     {
+      "angle_deg": 27.26604,
+      "from_m": 0.0,
+      "length_m": 0.41231,
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0",
+      "start_m": 4.31511,
+      "to_m": 0.1
+     },
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.1,
+      "length_m": 0.3873,
+      "part_id": "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.1,
+    "whole": [
+     "0XMA$gDbrFHg1ouiPyqQ7K",
+     "0XMA$gDbrFHg1ouiPyqQ7U, offset 0",
+     "0XMA$gDbrFHg1ouiPyqQ7U, piece 0",
+     "0XMA$gDbrFHg1ouiPyqRuh",
+     "0XMA$gDbrFHg1ouiPyqRvL",
+     "0XMA$gDbrFHg1ouiPyqRvR",
+     "0XMA$gDbrFHg1ouiPyqRvw",
+     "0rcx3NRlHCjxDJbhLB_pml",
+     "0rcx3NRlHCjxDJbhLB_poL",
+     "0rcx3NRlHCjxDJbhLB_ppR",
+     "2K9v5OXDb8k8DU0QJkagXH",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 1",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 0",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 1",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 3",
+     "2K9v5OXDb8k8DU0QJkagbM, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbM, piece 1",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, offset 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 0"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2K9v5OXDb8k8DU0QJkagbC, piece 3"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 27.95289,
+      "from_m": 0.17500000000000002,
+      "length_m": 0.70312,
+      "part_id": "0rcx3NRlHCjxDJbhLB_pvX",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.175,
+    "whole": [
+     "0rcx3NRlHCjxDJbhLB_pml",
+     "0rcx3NRlHCjxDJbhLB_poL",
+     "0rcx3NRlHCjxDJbhLB_ppR",
+     "0rcx3NRlHCjxDJbhLB_pq0",
+     "0rcx3NRlHCjxDJbhLB_pr_, offset 0",
+     "0rcx3NRlHCjxDJbhLB_pr_, piece 0",
+     "0rcx3NRlHCjxDJbhLB_pr_, piece 1"
+    ]
+   },
+   {
+    "direction": [
      1.0,
      0.0,
      0.0
@@ -43938,6 +43973,42 @@
    {
     "direction": [
      -0.0,
+     1.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.49853,
+      "part_id": "0uBb5eWpXENhgCHv_vTMLM",
+      "start_m": 0.50531,
+      "to_m": 0.25
+     }
+    ],
+    "shift_m": 0.25,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMLI",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
      -0.0,
      -1.0
     ],
@@ -43951,16 +44022,316 @@
     "offsets": [
      {
       "angle_deg": 44.90053,
+      "from_m": 0.0,
+      "length_m": 0.42353,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0",
+      "start_m": 1.7671,
+      "to_m": 0.17500000000000002
+     },
+     {
+      "angle_deg": 44.90053,
       "from_m": 0.17500000000000002,
       "length_m": 0.42353,
-      "part_id": "0uBb5eWpXENhgCHv_vTMLM",
-      "start_m": 0.05,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 1",
+      "start_m": 0.62894,
       "to_m": 0.0
      }
     ],
     "shift_m": 0.175,
     "whole": [
-     "0uBb5eWpXENhgCHv_vTMLj"
+     "0uBb5eWpXENhgCHv_vTMLI",
+     "0uBb5eWpXENhgCHv_vTMLM, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 1",
+     "0uBb5eWpXENhgCHv_vTMLj",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 0"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.05,
+      "length_m": 0.23979,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0",
+      "start_m": 0.18731,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.0,
+      "length_m": 0.23979,
+      "part_id": "1GkzlmPcH0QOU$zSigxFLA, piece 0",
+      "start_m": 2.40082,
+      "to_m": 0.05
+     }
+    ],
+    "shift_m": 0.05,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMMv",
+     "1GkzlmPcH0QOU$zSigxFLA, offset 0",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMLc"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.0,
+      "length_m": 0.17139,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1",
+      "start_m": 0.7632,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.025,
+      "length_m": 0.17139,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMLa",
+     "0uBb5eWpXENhgCHv_vTMLd",
+     "0uBb5eWpXENhgCHv_vTMLe, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.15000000000000002,
+      "length_m": 0.39686,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.15,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMv",
+     "1GkzlmPcH0QOU$zSigxFLA, offset 0",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 0, offset 0",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 1",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMLc"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.0,
+      "length_m": 0.17139,
+      "part_id": "0uBb5eWpXENhgCHv_vTMLM, piece 0",
+      "start_m": 0.28392,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.0,
+      "length_m": 0.17139,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 1",
+      "start_m": 0.09495,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.025,
+      "length_m": 0.17139,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMLI",
+     "0uBb5eWpXENhgCHv_vTMLM, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 1",
+     "0uBb5eWpXENhgCHv_vTMLa",
+     "0uBb5eWpXENhgCHv_vTMLd",
+     "0uBb5eWpXENhgCHv_vTMLe, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMLc"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0uBb5eWpXENhgCHv_vTMLi"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.0,
+      "length_m": 0.23979,
+      "part_id": "0uBb5eWpXENhgCHv_vTML2",
+      "start_m": 0.94655,
+      "to_m": 0.05
+     },
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.05,
+      "length_m": 0.23979,
+      "part_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 1",
+      "start_m": 0.53559,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.0,
+      "length_m": 0.23979,
+      "part_id": "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 0",
+      "start_m": 2.26103,
+      "to_m": 0.05
+     }
+    ],
+    "shift_m": 0.05,
+    "whole": [
+     "0uBb5eWpXENhgCHv_vTMLI",
+     "0uBb5eWpXENhgCHv_vTMLM, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 0, piece 1",
+     "0uBb5eWpXENhgCHv_vTMLM, piece 1",
+     "0uBb5eWpXENhgCHv_vTMLO",
+     "0uBb5eWpXENhgCHv_vTMLa",
+     "0uBb5eWpXENhgCHv_vTMLd",
+     "0uBb5eWpXENhgCHv_vTMLe, offset 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 0",
+     "0uBb5eWpXENhgCHv_vTMLe, piece 1",
+     "0uBb5eWpXENhgCHv_vTMLj",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, offset 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 1, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 1, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 1, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 0, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 1, piece 1",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 2, offset 0",
+     "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 0",
+     "0uBb5eWpXENhgCHv_vTMMv",
+     "1GkzlmPcH0QOU$zSigxFLA, offset 0",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 0, offset 0",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 1",
+     "1GkzlmPcH0QOU$zSigxFLA, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     0.0,
+     -1.0,
+     -0.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.0,
+      "length_m": 0.17139,
+      "part_id": "106Rkf8yT8nhDn8quV40o5, piece 1",
+      "start_m": 9.42654,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.025,
+      "length_m": 0.17139,
+      "part_id": "106Rkf8yT8nhDn8quV40o5, piece 2",
+      "start_m": 0.33867,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "106Rkf8yT8nhDn8quV40o5, offset 1"
     ]
    },
    {
@@ -43990,6 +44361,276 @@
    },
    {
     "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1LjmpuUJ9En9lEdvTLiR67"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 31.00272,
+      "from_m": 0.1,
+      "length_m": 0.36056,
+      "part_id": "1LjmpuUJ9En9lEdvTLiR5s, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.22426,
+      "part_id": "1SoE5vbMX9Ffr5DDUaTja7",
+      "start_m": 0.92574,
+      "to_m": 0.1
+     },
+     {
+      "angle_deg": 33.55731,
+      "from_m": 0.0,
+      "length_m": 0.33166,
+      "part_id": "1YDl3OXPT4SQGwqnRBMSzw, piece 1",
+      "start_m": 5.46459,
+      "to_m": 0.1
+     },
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.1,
+      "length_m": 0.3873,
+      "part_id": "28X4$1gVDBGfu7a2bfE8nL",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.1,
+      "length_m": 0.3873,
+      "part_id": "28X4$1gVDBGfu7a2bfE8wu",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 33.55731,
+      "from_m": 0.0,
+      "length_m": 0.33166,
+      "part_id": "3jHr1vyBX8GP4OQyNAvgU_, piece 4",
+      "start_m": 1.10784,
+      "to_m": 0.1
+     }
+    ],
+    "shift_m": 0.1,
+    "whole": [
+     "1LjmpuUJ9En9lEdvTLiQys",
+     "1LjmpuUJ9En9lEdvTLiR1F",
+     "1LjmpuUJ9En9lEdvTLiR1c",
+     "1LjmpuUJ9En9lEdvTLiR1h",
+     "1LjmpuUJ9En9lEdvTLiR5s, offset 0",
+     "1LjmpuUJ9En9lEdvTLiR5s, piece 0",
+     "1SoE5vbMX9Ffr5DDUaTjbO",
+     "1SoE5vbMX9Ffr5DDUaTjbQ",
+     "1SoE5vbMX9Ffr5DDUaTjbS",
+     "1SoE5vbMX9Ffr5DDUaTjba",
+     "1SoE5vbMX9Ffr5DDUaTjbb",
+     "1SoE5vbMX9Ffr5DDUaTjbc",
+     "1SoE5vbMX9Ffr5DDUaTjby",
+     "28X4$1gVDBGfu7a2bfE8$q",
+     "28X4$1gVDBGfu7a2bfE8$t",
+     "28X4$1gVDBGfu7a2bfE8$v",
+     "28X4$1gVDBGfu7a2bfE8_O",
+     "28X4$1gVDBGfu7a2bfE8_R",
+     "28X4$1gVDBGfu7a2bfE8m5",
+     "28X4$1gVDBGfu7a2bfE8m_",
+     "28X4$1gVDBGfu7a2bfE8mv",
+     "28X4$1gVDBGfu7a2bfE8n5",
+     "28X4$1gVDBGfu7a2bfE8nF, offset 0",
+     "28X4$1gVDBGfu7a2bfE8nF, offset 1",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 0",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 1",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 2",
+     "28X4$1gVDBGfu7a2bfE8nu"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "1dCXlR8ejAR8SMGy_A9nS_"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1vfMIQPwD89hk55UVXsnn4"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2tiCOef6X4xBs8_cxK$fCw"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2tiCOef6X4xBs8_cxK$fDH"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.025,
+    "whole": [
+     "1dCXlR8ejAR8SMGy_A9nSn",
+     "1dCXlR8ejAR8SMGy_A9nSt, offset 0",
+     "1dCXlR8ejAR8SMGy_A9nSt, piece 0",
+     "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
+     "1vfMIQPwD89hk55UVXsnnq",
+     "2tiCOef6X4xBs8_cxK$fCp",
+     "2tiCOef6X4xBs8_cxK$fD6"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "1dCXlR8ejAR8SMGy_A9nS_"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1vfMIQPwD89hk55UVXsnn4"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2tiCOef6X4xBs8_cxK$fCw"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2tiCOef6X4xBs8_cxK$fDH"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.125,
+    "whole": [
+     "1dCXlR8ejAR8SMGy_A9nSn",
+     "1dCXlR8ejAR8SMGy_A9nSt, offset 0",
+     "1dCXlR8ejAR8SMGy_A9nSt, piece 0",
+     "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
+     "1vfMIQPwD89hk55UVXsnnq",
+     "2tiCOef6X4xBs8_cxK$fCp",
+     "2tiCOef6X4xBs8_cxK$fD6"
+    ]
+   },
+   {
+    "direction": [
+     0.0,
+     -1.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1dCXlR8ejAR8SMGy_A9nXQ, piece 2"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "1dCXlR8ejAR8SMGy_A9ndF, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 18.19487,
+      "from_m": 0.05,
+      "length_m": 0.31225,
+      "part_id": "2eGk8b7S9EYgiKcuDXjUnj",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.05,
+    "whole": [
+     "1dCXlR8ejAR8SMGy_A9nTU",
+     "1dCXlR8ejAR8SMGy_A9nWY, offset 0",
+     "1dCXlR8ejAR8SMGy_A9nWY, piece 0",
+     "1dCXlR8ejAR8SMGy_A9nWY, piece 1",
+     "1dCXlR8ejAR8SMGy_A9nXX",
+     "1dCXlR8ejAR8SMGy_A9nY$",
+     "2eGk8b7S9EYgiKcuDXjUnZ"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 44.41531,
+      "from_m": 0.0,
+      "length_m": 0.4899,
+      "part_id": "1o9xg7659EAwIy114fX_ow, piece 1",
+      "start_m": 0.72857,
+      "to_m": 0.2
+     },
+     {
+      "angle_deg": 44.41531,
+      "from_m": 0.2,
+      "length_m": 0.4899,
+      "part_id": "1o9xg7659EAwIy114fX_ow, piece 3",
+      "start_m": 0.28615,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.2,
+    "whole": [
+     "1o9xg7659EAwIy114fX_ow, offset 1",
+     "1o9xg7659EAwIy114fX_ow, offset 2",
+     "1o9xg7659EAwIy114fX_ow, piece 2"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1o9xg7659EAwIy114fX_ow, piece 1, piece 0"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "1o9xg7659EAwIy114fX_ow, piece 1, piece 1"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.175,
+    "whole": [
+     "1o9xg7659EAwIy114fX_ow, piece 1, offset 0"
+    ]
+   },
+   {
+    "direction": [
      -1.0,
      -0.0,
      -0.0
@@ -44008,14 +44649,69 @@
       "angle_deg": 28.95502,
       "from_m": 0.125,
       "length_m": 0.48412,
-      "part_id": "28X4$1gVDBGfu7a2bfE8nL",
+      "part_id": "28X4$1gVDBGfu7a2bfE8nL, piece 1",
       "start_m": 0.05,
       "to_m": 0.0
      }
     ],
     "shift_m": 0.125,
     "whole": [
-     "28X4$1gVDBGfu7a2bfE8m5"
+     "28X4$1gVDBGfu7a2bfE8m5",
+     "28X4$1gVDBGfu7a2bfE8nL, offset 0",
+     "28X4$1gVDBGfu7a2bfE8nL, piece 0"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1YDl3OXPT4SQGwqnRBMSzw, piece 1, piece 1"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "28X4$1gVDBGfu7a2bfE8wu, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.125,
+      "length_m": 0.48412,
+      "part_id": "28X4$1gVDBGfu7a2bfE8nL, piece 1, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.125,
+    "whole": [
+     "28X4$1gVDBGfu7a2bfE8$q",
+     "28X4$1gVDBGfu7a2bfE8$t",
+     "28X4$1gVDBGfu7a2bfE8$v",
+     "28X4$1gVDBGfu7a2bfE8_O",
+     "28X4$1gVDBGfu7a2bfE8_R",
+     "28X4$1gVDBGfu7a2bfE8m5",
+     "28X4$1gVDBGfu7a2bfE8m_, offset 0",
+     "28X4$1gVDBGfu7a2bfE8m_, piece 0",
+     "28X4$1gVDBGfu7a2bfE8m_, piece 1",
+     "28X4$1gVDBGfu7a2bfE8mv",
+     "28X4$1gVDBGfu7a2bfE8n5",
+     "28X4$1gVDBGfu7a2bfE8nF, offset 0",
+     "28X4$1gVDBGfu7a2bfE8nF, offset 1",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 0",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 1",
+     "28X4$1gVDBGfu7a2bfE8nF, piece 2",
+     "28X4$1gVDBGfu7a2bfE8nL, offset 0",
+     "28X4$1gVDBGfu7a2bfE8nL, piece 0",
+     "28X4$1gVDBGfu7a2bfE8nL, piece 1, offset 0",
+     "28X4$1gVDBGfu7a2bfE8nL, piece 1, piece 0",
+     "28X4$1gVDBGfu7a2bfE8nu"
     ]
    },
    {
@@ -44052,13 +44748,207 @@
      -0.0,
      -1.0
     ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "0rcx3NRlHCjxDJbhLB_pvX, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.2,
+      "length_m": 0.36569,
+      "part_id": "0XMA$gDbrFHg1ouiPyqQ7U, piece 1, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.32426,
+      "part_id": "0XMA$gDbrFHg1ouiPyqRvB",
+      "start_m": 0.19437,
+      "to_m": 0.2
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.36569,
+      "part_id": "0XMA$gDbrFHg1ouiPyqRxi, piece 0",
+      "start_m": 3.19288,
+      "to_m": 0.2
+     },
+     {
+      "angle_deg": 38.94244,
+      "from_m": 0.0,
+      "length_m": 0.56569,
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0",
+      "start_m": 3.69942,
+      "to_m": 0.2
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.2,
+      "length_m": 0.44853,
+      "part_id": "327Nxi0Ef7nOVNqV7vBRtX, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.36569,
+      "part_id": "3CSAfi4Zn09exUD_brFZRB, piece 0",
+      "start_m": 2.16613,
+      "to_m": 0.2
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.36569,
+      "part_id": "3CSAfi4Zn09exUD_brFZSf, piece 1",
+      "start_m": 0.11037,
+      "to_m": 0.2
+     }
+    ],
+    "shift_m": 0.2,
+    "whole": [
+     "0XMA$gDbrFHg1ouiPyqQ7K",
+     "0XMA$gDbrFHg1ouiPyqQ7U, offset 0",
+     "0XMA$gDbrFHg1ouiPyqQ7U, piece 0",
+     "0XMA$gDbrFHg1ouiPyqQ7U, piece 1, offset 0",
+     "0XMA$gDbrFHg1ouiPyqQ7U, piece 1, piece 0",
+     "0XMA$gDbrFHg1ouiPyqRuh",
+     "0XMA$gDbrFHg1ouiPyqRvL",
+     "0XMA$gDbrFHg1ouiPyqRvR",
+     "0XMA$gDbrFHg1ouiPyqRvq",
+     "0XMA$gDbrFHg1ouiPyqRvw",
+     "0XMA$gDbrFHg1ouiPyqRvx",
+     "0XMA$gDbrFHg1ouiPyqRxi, offset 0",
+     "0XMA$gDbrFHg1ouiPyqRxi, piece 1",
+     "0rcx3NRlHCjxDJbhLB_pml",
+     "0rcx3NRlHCjxDJbhLB_poL",
+     "0rcx3NRlHCjxDJbhLB_ppQ",
+     "0rcx3NRlHCjxDJbhLB_ppR",
+     "0rcx3NRlHCjxDJbhLB_pq0",
+     "0rcx3NRlHCjxDJbhLB_pr_, offset 0",
+     "0rcx3NRlHCjxDJbhLB_pr_, piece 0",
+     "0rcx3NRlHCjxDJbhLB_pr_, piece 1",
+     "2K9v5OXDb8k8DU0QJkagXH",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 1",
+     "2K9v5OXDb8k8DU0QJkagbC, offset 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 0",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 1",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 2",
+     "2K9v5OXDb8k8DU0QJkagbC, piece 3",
+     "2K9v5OXDb8k8DU0QJkagbM, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbM, piece 0, offset 0",
+     "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 1",
+     "2K9v5OXDb8k8DU0QJkagbM, piece 1",
+     "327Nxi0Ef7nOVNqV7vBRW0",
+     "327Nxi0Ef7nOVNqV7vBRW2",
+     "327Nxi0Ef7nOVNqV7vBRWA",
+     "327Nxi0Ef7nOVNqV7vBRWN",
+     "327Nxi0Ef7nOVNqV7vBRWh",
+     "327Nxi0Ef7nOVNqV7vBRWj",
+     "327Nxi0Ef7nOVNqV7vBRZG, offset 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, offset 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 1, offset 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 1, piece 0",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 0, piece 1, piece 1",
+     "327Nxi0Ef7nOVNqV7vBRZG, piece 1",
+     "3CSAfi4Zn09exUD_brFZRB, offset 0",
+     "3CSAfi4Zn09exUD_brFZRB, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "2K9v5OXDb8k8DU0QJkagab"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2K9v5OXDb8k8DU0QJkagay"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.0,
+      "length_m": 0.48412,
+      "part_id": "28X4$1gVDBGfu7a2bfE8nL, piece 1, piece 1, piece 1",
+      "start_m": 0.9665,
+      "to_m": 0.125
+     },
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.125,
+      "length_m": 0.48412,
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0",
+      "start_m": 2.19013,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.125,
+    "whole": [
+     "2K9v5OXDb8k8DU0QJkagZO",
+     "2K9v5OXDb8k8DU0QJkagZP",
+     "2K9v5OXDb8k8DU0QJkagZU",
+     "2K9v5OXDb8k8DU0QJkagaf",
+     "2K9v5OXDb8k8DU0QJkagag",
+     "2K9v5OXDb8k8DU0QJkagal",
+     "2K9v5OXDb8k8DU0QJkagbd"
+    ]
+   },
+   {
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, piece 0"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, piece 1"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.025,
+    "whole": [
+     "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, offset 0"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
     "ends": [],
     "offsets": [
      {
       "angle_deg": 45.0,
       "from_m": 0.0,
       "length_m": 0.82279,
-      "part_id": "2K9v5OXDb8k8DU0QJkagbM",
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, piece 0",
       "start_m": 1.14084,
       "to_m": 0.45
      },
@@ -44066,13 +44956,15 @@
       "angle_deg": 45.0,
       "from_m": 0.45,
       "length_m": 0.82279,
-      "part_id": "2K9v5OXDb8k8DU0QJkagbM",
-      "start_m": 2.26663,
+      "part_id": "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, piece 1",
+      "start_m": 0.05,
       "to_m": 0.0
      }
     ],
     "shift_m": 0.45,
-    "whole": []
+    "whole": [
+     "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, offset 0"
+    ]
    },
    {
     "direction": [
@@ -44136,6 +45028,149 @@
    },
    {
     "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2W0XEqd_PDsPFiSACxmB8Y"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 44.90053,
+      "from_m": 0.17500000000000002,
+      "length_m": 0.42353,
+      "part_id": "2W0XEqd_PDsPFiSACxmB8g, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.175,
+    "whole": [
+     "2W0XEqd_PDsPFiSACxmB8Z",
+     "2W0XEqd_PDsPFiSACxmB8g, offset 0",
+     "2W0XEqd_PDsPFiSACxmB8g, piece 0"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 16.59784,
+      "from_m": 0.025,
+      "length_m": 0.17139,
+      "part_id": "055y9VW_9CCQ1HSDb$ztwA, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.0,
+      "length_m": 0.2222,
+      "part_id": "0XMA$gDbrFHg1ouiPyqRnM, piece 1",
+      "start_m": 0.18434,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.0,
+      "length_m": 0.2222,
+      "part_id": "3Q25eoa7vEGxpQsSHVVMGR, piece 2",
+      "start_m": 1.35425,
+      "to_m": 0.025
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "2WzPspHRfEKPwJyB55$Ncd",
+     "2WzPspHRfEKPwJyB55$Ndy"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "0rcx3NRlHCjxDJbhLB_py1, piece 0"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.35000000000000003,
+      "length_m": 0.63995,
+      "part_id": "2eGk8b7S9EYgiKcuDXjUZ6, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.35,
+    "whole": [
+     "2eGk8b7S9EYgiKcuDXjUZ6, offset 0",
+     "2eGk8b7S9EYgiKcuDXjUZ6, piece 0",
+     "2eGk8b7S9EYgiKcuDXjVB_"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.07500000000000001,
+      "length_m": 0.29047,
+      "part_id": "22RbTV7nbE9eGIvmLVVz8s",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 26.7655,
+      "from_m": 0.0,
+      "length_m": 0.31524,
+      "part_id": "2eGk8b7S9EYgiKcuDXjUZ6, piece 1, piece 1",
+      "start_m": 4.30629,
+      "to_m": 0.07500000000000001
+     },
+     {
+      "angle_deg": 28.95502,
+      "from_m": 0.0,
+      "length_m": 0.29047,
+      "part_id": "2eGk8b7S9EYgiKcuDXjUna",
+      "start_m": 0.68602,
+      "to_m": 0.07500000000000001
+     }
+    ],
+    "shift_m": 0.075,
+    "whole": [
+     "2eGk8b7S9EYgiKcuDXjUm5",
+     "2eGk8b7S9EYgiKcuDXjUm7",
+     "2eGk8b7S9EYgiKcuDXjUmG",
+     "2eGk8b7S9EYgiKcuDXjUmV",
+     "2eGk8b7S9EYgiKcuDXjUmd",
+     "2eGk8b7S9EYgiKcuDXjUnJ",
+     "2eGk8b7S9EYgiKcuDXjUz3"
+    ]
+   },
+   {
+    "direction": [
      0.0,
      -1.0,
      -0.0
@@ -44179,48 +45214,451 @@
      0.0,
      0.0
     ],
+    "ends": [
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "0JI0reCsL3Cu2Zx6jg01SR"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0JI0reCsL3Cu2Zx6jg01ZK"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "32K4MmAXfD$9t1_ByHsQ4d"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "32K4MmAXfD$9t1_ByHsQE6"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.075,
+    "whole": [
+     "0JI0reCsL3Cu2Zx6jg01SI",
+     "0JI0reCsL3Cu2Zx6jg01ZM",
+     "0JI0reCsL3Cu2Zx6jg01ZV",
+     "0JI0reCsL3Cu2Zx6jg01Zc",
+     "0JI0reCsL3Cu2Zx6jg01Zd",
+     "2eGk8b7S9EYgiKcuDXjVES",
+     "2eGk8b7S9EYgiKcuDXjVEb",
+     "32K4MmAXfD$9t1_ByHsQ4Z",
+     "32K4MmAXfD$9t1_ByHsQ4c",
+     "32K4MmAXfD$9t1_ByHsQ51",
+     "32K4MmAXfD$9t1_ByHsQ5p",
+     "32K4MmAXfD$9t1_ByHsQ7B",
+     "32K4MmAXfD$9t1_ByHsQ7J",
+     "32K4MmAXfD$9t1_ByHsQDY",
+     "32K4MmAXfD$9t1_ByHsQDh",
+     "32K4MmAXfD$9t1_ByHsQDw"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "0JI0reCsL3Cu2Zx6jg01Sn, piece 1"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "32K4MmAXfD$9t1_ByHsQAm, piece 2"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "32K4MmAXfD$9t1_ByHsQE6"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.125,
+    "whole": [
+     "0JI0reCsL3Cu2Zx6jg01S_, offset 0",
+     "0JI0reCsL3Cu2Zx6jg01S_, piece 0",
+     "0JI0reCsL3Cu2Zx6jg01S_, piece 1",
+     "0JI0reCsL3Cu2Zx6jg01TB",
+     "2eGk8b7S9EYgiKcuDXjVEN",
+     "32K4MmAXfD$9t1_ByHsQ5c",
+     "32K4MmAXfD$9t1_ByHsQ6H, offset 0",
+     "32K4MmAXfD$9t1_ByHsQ6H, piece 0",
+     "32K4MmAXfD$9t1_ByHsQ6H, piece 1",
+     "32K4MmAXfD$9t1_ByHsQAm, offset 2",
+     "32K4MmAXfD$9t1_ByHsQAm, piece 3",
+     "32K4MmAXfD$9t1_ByHsQEC"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
     "ends": [],
     "offsets": [
      {
       "angle_deg": 41.40962,
       "from_m": 0.0,
-      "length_m": 0.19843,
-      "part_id": "32K4MmAXfD$9t1_ByHsQ51",
-      "start_m": 0.88097,
-      "to_m": 0.07500000000000001
+      "length_m": 0.39686,
+      "part_id": "1dCXlR8ejAR8SMGy_A9nXQ, piece 2",
+      "start_m": 0.38929,
+      "to_m": 0.15000000000000002
      },
      {
       "angle_deg": 41.40962,
-      "from_m": 0.07500000000000001,
-      "length_m": 0.19843,
-      "part_id": "32K4MmAXfD$9t1_ByHsQDh",
+      "from_m": 0.15000000000000002,
+      "length_m": 0.39686,
+      "part_id": "1dCXlR8ejAR8SMGy_A9ndF, piece 0",
+      "start_m": 0.66922,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.0,
+      "length_m": 0.39686,
+      "part_id": "28YHm_uEPF$w9_7O_8K20O",
+      "start_m": 5.46119,
+      "to_m": 0.15000000000000002
+     },
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.15000000000000002,
+      "length_m": 0.39686,
+      "part_id": "28YHm_uEPF$w9_7O_8K20O",
+      "start_m": 6.50805,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.15000000000000002,
+      "length_m": 0.39686,
+      "part_id": "2eGk8b7S9EYgiKcuDXjUna, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 38.21321,
+      "from_m": 0.15000000000000002,
+      "length_m": 0.43301,
+      "part_id": "33M4KP4XT5PA3MgKq$trG6, piece 0",
+      "start_m": 0.5989,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 38.21321,
+      "from_m": 0.0,
+      "length_m": 0.43301,
+      "part_id": "33M4KP4XT5PA3MgKq$trGk, piece 3",
+      "start_m": 0.15965,
+      "to_m": 0.15000000000000002
+     },
+     {
+      "angle_deg": 41.40962,
+      "from_m": 0.0,
+      "length_m": 0.39686,
+      "part_id": "33M4KP4XT5PA3MgKq$trLx",
+      "start_m": 0.11834,
+      "to_m": 0.15000000000000002
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.15000000000000002,
+      "length_m": 0.27426,
+      "part_id": "3tJRsGuG91eRwvcfnhxes2",
       "start_m": 0.05,
       "to_m": 0.0
      }
     ],
-    "shift_m": 0.075,
+    "shift_m": 0.15,
     "whole": [
-     "2eGk8b7S9EYgiKcuDXjVES",
-     "32K4MmAXfD$9t1_ByHsQ4c",
-     "32K4MmAXfD$9t1_ByHsQ5p"
+     "1dCXlR8ejAR8SMGy_A9nTU",
+     "1dCXlR8ejAR8SMGy_A9nWY, offset 0",
+     "1dCXlR8ejAR8SMGy_A9nWY, piece 0",
+     "1dCXlR8ejAR8SMGy_A9nWY, piece 1",
+     "1dCXlR8ejAR8SMGy_A9nXX",
+     "1dCXlR8ejAR8SMGy_A9nY$",
+     "1dCXlR8ejAR8SMGy_A9nde",
+     "2eGk8b7S9EYgiKcuDXjUnL",
+     "2eGk8b7S9EYgiKcuDXjUnZ",
+     "2eGk8b7S9EYgiKcuDXjUnj, offset 0",
+     "2eGk8b7S9EYgiKcuDXjUnj, piece 0",
+     "2eGk8b7S9EYgiKcuDXjUnj, piece 1",
+     "33M4KP4XT5PA3MgKq$trG0, offset 0",
+     "33M4KP4XT5PA3MgKq$trG0, piece 0",
+     "33M4KP4XT5PA3MgKq$trG0, piece 1",
+     "33M4KP4XT5PA3MgKq$trGW",
+     "33M4KP4XT5PA3MgKq$trJ0",
+     "33M4KP4XT5PA3MgKq$trK4"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 18.19487,
+      "from_m": 0.0,
+      "length_m": 0.46837,
+      "part_id": "33M4KP4XT5PA3MgKq$trGk, piece 2",
+      "start_m": 1.93364,
+      "to_m": 0.07500000000000001
+     },
+     {
+      "angle_deg": 18.19487,
+      "from_m": 0.07500000000000001,
+      "length_m": 0.46837,
+      "part_id": "33M4KP4XT5PA3MgKq$trGk, piece 2",
+      "start_m": 2.59418,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.075,
+    "whole": []
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.0,
+      "length_m": 0.2222,
+      "part_id": "3Q25eoa7vEGxpQsSHVVMGR, piece 1",
+      "start_m": 1.02866,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.025,
+      "length_m": 0.2222,
+      "part_id": "3Q25eoa7vEGxpQsSHVVMGR, piece 2, piece 0",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "3Q25eoa7vEGxpQsSHVVMGR, offset 1"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [],
+    "offsets": [
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.0,
+      "length_m": 0.2222,
+      "part_id": "3Q25eoa7vEGxpQsSHVVMGR, piece 1, piece 0",
+      "start_m": 0.75646,
+      "to_m": 0.025
+     },
+     {
+      "angle_deg": 12.83857,
+      "from_m": 0.025,
+      "length_m": 0.2222,
+      "part_id": "3Q25eoa7vEGxpQsSHVVMGR, piece 2, piece 0, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     }
+    ],
+    "shift_m": 0.025,
+    "whole": [
+     "3Q25eoa7vEGxpQsSHVVMGR, offset 1",
+     "3Q25eoa7vEGxpQsSHVVMGR, piece 1, offset 0",
+     "3Q25eoa7vEGxpQsSHVVMGR, piece 1, piece 1",
+     "3Q25eoa7vEGxpQsSHVVMGR, piece 2, piece 0, offset 0",
+     "3Q25eoa7vEGxpQsSHVVMGR, piece 2, piece 0, piece 0"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "1LjmpuUJ9En9lEdvTLiR67"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 21.78679,
+      "from_m": 0.05,
+      "length_m": 0.25981,
+      "part_id": "1LjmpuUJ9En9lEdvTLiR5s, piece 1, piece 1",
+      "start_m": 0.05,
+      "to_m": 0.0
+     },
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.0,
+      "length_m": 0.23979,
+      "part_id": "3KfLR2xmTAA97Sm$xS1ZQz",
+      "start_m": 0.86293,
+      "to_m": 0.05
+     },
+     {
+      "angle_deg": 23.55646,
+      "from_m": 0.0,
+      "length_m": 0.23979,
+      "part_id": "3jHr1vyBX8GP4OQyNAvgU_, piece 3",
+      "start_m": 1.16463,
+      "to_m": 0.05
+     }
+    ],
+    "shift_m": 0.05,
+    "whole": [
+     "1LjmpuUJ9En9lEdvTLiQys",
+     "1LjmpuUJ9En9lEdvTLiR1F",
+     "1LjmpuUJ9En9lEdvTLiR1c",
+     "1LjmpuUJ9En9lEdvTLiR1h",
+     "1LjmpuUJ9En9lEdvTLiR5s, offset 0",
+     "1LjmpuUJ9En9lEdvTLiR5s, piece 0",
+     "1LjmpuUJ9En9lEdvTLiR5s, piece 1, offset 0",
+     "1LjmpuUJ9En9lEdvTLiR5s, piece 1, piece 0",
+     "3KfLR2xmTAA97Sm$xS1ZT7",
+     "3jHr1vyBX8GP4OQyNAvgU_, offset 3",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 4, offset 0",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 4, piece 0",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 4, piece 1"
+    ]
+   },
+   {
+    "direction": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "2z5qu57LTEJxG43DMN4asZ"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "2z5qu57LTEJxG43DMN4atv, piece 0"
+     },
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "3jHr1vyBX8GP4OQyNAvgU_, piece 2"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "3jHr1vyBX8GP4OQyNAvgU_, piece 4, piece 1"
+     }
+    ],
+    "offsets": [
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.49069,
+      "part_id": "2z5qu57LTEJxG43DMN4atO",
+      "start_m": 0.6085,
+      "to_m": 0.325
+     },
+     {
+      "angle_deg": 45.0,
+      "from_m": 0.0,
+      "length_m": 0.57353,
+      "part_id": "3KfLR2xmTAA97Sm$xS1ZQz, piece 0",
+      "start_m": 0.2394,
+      "to_m": 0.325
+     }
+    ],
+    "shift_m": 0.325,
+    "whole": [
+     "1NAlaKy5fFXeFbPxNNJe2K",
+     "2z5qu57LTEJxG43DMN4asS",
+     "2z5qu57LTEJxG43DMN4at1",
+     "2z5qu57LTEJxG43DMN4atG",
+     "3KfLR2xmTAA97Sm$xS1ZQz, offset 0",
+     "3KfLR2xmTAA97Sm$xS1ZQz, piece 1",
+     "3KfLR2xmTAA97Sm$xS1ZT7",
+     "3jHr1vyBX8GP4OQyNAvgU_, offset 2",
+     "3jHr1vyBX8GP4OQyNAvgU_, offset 3",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 3, offset 0",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 3, piece 0",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 3, piece 1",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 4, offset 0",
+     "3jHr1vyBX8GP4OQyNAvgU_, piece 4, piece 0"
+    ]
+   },
+   {
+    "direction": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "ends": [
+     {
+      "end": 1,
+      "kind": "straight",
+      "part_id": "3KfLR2xmTAA97Sm$xS1ZQz, piece 0, piece 0"
+     },
+     {
+      "end": 0,
+      "kind": "straight",
+      "part_id": "3KfLR2xmTAA97Sm$xS1ZQz, piece 1"
+     }
+    ],
+    "offsets": [],
+    "shift_m": 0.05,
+    "whole": [
+     "3KfLR2xmTAA97Sm$xS1ZQz, offset 0",
+     "3KfLR2xmTAA97Sm$xS1ZQz, piece 0, offset 0",
+     "3KfLR2xmTAA97Sm$xS1ZQz, piece 0, piece 1"
     ]
    }
   ],
   "summary": {
-   "bends_added": 272,
-   "clashes_after": 74,
+   "bends_added": 410,
+   "clashes_after": 38,
    "clashes_before": 768,
-   "clashes_solved_by_slides": 16,
+   "clashes_solved_by_slides": 52,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 144,
    "largest_move_m": 0.575,
    "largest_slide_m": 0.45,
-   "offsets": 136,
-   "parts_in_slides": 48,
+   "largest_tray_move_m": 0.0,
+   "offsets": 205,
+   "parts_in_slides": 518,
    "parts_moved": 1638,
    "runs": 331,
-   "slides": 12,
+   "slides": 44,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
    "uprights_adjusted": 219
-  }
+  },
+  "trays": []
  },
  "engineering": {
   "country": "United States",
@@ -44346,9 +45784,9 @@
     0.568
    ],
    [
-    "055y9VW_9CCQ1HSDb$ztwA, piece 0",
+    "055y9VW_9CCQ1HSDb$ztwA, piece 0, piece 1",
     -39.867,
-    27.485,
+    27.486,
     3.875,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.443
@@ -44978,12 +46416,12 @@
     0.6
    ],
    [
-    "33M4KP4XT5PA3MgKq$trG6, piece 0",
+    "33M4KP4XT5PA3MgKq$trG6, piece 0, piece 0",
     -40.131,
-    44.586,
-    3.893,
+    44.582,
+    3.743,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.4
+    0.55
    ],
    [
     "0IGipjjlvDxvBIBwCEG5SG, piece 0",
@@ -45059,7 +46497,7 @@
    ],
    [
     "0JI0reCsL3Cu2Zx6jg01Sn, piece 1",
-    -29.354,
+    -29.367,
     42.892,
     3.979,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -45067,7 +46505,7 @@
    ],
    [
     "0JI0reCsL3Cu2Zx6jg01Sn, piece 1",
-    -26.957,
+    -27.081,
     42.892,
     3.979,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -45083,7 +46521,7 @@
    ],
    [
     "0JI0reCsL3Cu2Zx6jg01ZV",
-    -23.257,
+    -23.182,
     43.2,
     3.879,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -45429,41 +46867,41 @@
     "0Rj85J29L55uI7dAt1JRXU",
     -0.32,
     15.353,
-    4.172,
+    4.272,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.239
+    0.139
    ],
    [
     "0Rj85J29L55uI7dAt1JRac",
     -0.961,
     16.074,
-    4.159,
+    4.253,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.252
+    0.158
    ],
    [
     "0Rj85J29L55uI7dAt1JRac",
     -2.158,
     16.074,
-    4.159,
+    4.224,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.252
+    0.187
    ],
    [
     "0Rj85J29L55uI7dAt1JRac",
     -3.355,
     16.074,
-    4.159,
+    4.194,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.252
+    0.216
    ],
    [
     "0Rj85J29L55uI7dAt1JRac",
     -4.551,
     16.074,
-    4.159,
+    4.165,
     "2LX158HAHA$f07Y9Ra1FQR",
-    0.205
+    0.199
    ],
    [
     "2C42OP30r1iBgkkQRa8myu",
@@ -45490,12 +46928,12 @@
     0.484
    ],
    [
-    "0Rj85J29L55uI7dAt1JRXi",
-    -0.465,
+    "0Rj85J29L55uI7dAt1JRXi, piece 1",
+    -0.593,
     14.857,
-    4.185,
+    4.289,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.258
+    0.155
    ],
    [
     "0T65s9RFLFHQSm50dnA7oc",
@@ -45682,12 +47120,12 @@
     1.342
    ],
    [
-    "0XMA$gDbrFHg1ouiPyqQ7U",
+    "0XMA$gDbrFHg1ouiPyqQ7U, piece 1, piece 1, piece 1",
     -39.067,
-    25.171,
+    25.011,
     4.16,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.209
+    "0ztdC3L1HAzhbhMHypqcD5",
+    0.0
    ],
    [
     "0XMA$gDbrFHg1ouiPyqRnM, piece 0",
@@ -45730,20 +47168,20 @@
     0.0
    ],
    [
-    "0XMA$gDbrFHg1ouiPyqRxi",
-    -41.832,
+    "0XMA$gDbrFHg1ouiPyqRxi, piece 0, piece 0",
+    -41.844,
     21.808,
     3.46,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.909
    ],
    [
-    "0XMA$gDbrFHg1ouiPyqRxi",
-    -40.323,
+    "0XMA$gDbrFHg1ouiPyqRxi, piece 1",
+    -39.392,
     21.808,
-    3.46,
+    3.16,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.909
+    1.209
    ],
    [
     "0Y1xTXHQHEUP8N$pZpAi9S",
@@ -46044,7 +47482,7 @@
    [
     "3fb0kioR114wnWie4Y64JD",
     -4.406,
-    15.756,
+    15.558,
     3.14,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.309
@@ -46274,25 +47712,25 @@
     0.0
    ],
    [
-    "0uBb5eWpXENhgCHv_vTMMc, piece 0",
+    "0uBb5eWpXENhgCHv_vTMMc, piece 0, piece 0, piece 1, piece 0, piece 1, piece 1",
     -4.5,
-    17.363,
-    3.975,
+    17.184,
+    3.9,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.343
+    0.418
    ],
    [
-    "0uBb5eWpXENhgCHv_vTMMc, piece 2",
+    "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 1, piece 0",
     -4.5,
-    20.237,
-    3.925,
+    20.113,
+    3.875,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.393
+    0.443
    ],
    [
-    "0uBb5eWpXENhgCHv_vTMMc, piece 2",
+    "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 1, piece 1",
     -4.5,
-    23.233,
+    23.126,
     3.925,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.393
@@ -46346,20 +47784,28 @@
     0.489
    ],
    [
-    "327Nxi0Ef7nOVNqV7vBRtX, piece 0",
-    -28.194,
+    "327Nxi0Ef7nOVNqV7vBRtX, piece 0, piece 1",
+    -28.193,
     23.081,
     3.904,
     "0NwXg6Ayr9z88KpqSjw_Ak",
     0.058
    ],
    [
-    "327Nxi0Ef7nOVNqV7vBRtX, piece 0",
-    -31.179,
+    "327Nxi0Ef7nOVNqV7vBRtX, piece 0, piece 1",
+    -30.78,
     23.081,
     3.904,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.414
+   ],
+   [
+    "327Nxi0Ef7nOVNqV7vBRZG, piece 1",
+    -32.683,
+    23.081,
+    3.684,
+    "0NwXg6Ayr9z88KpqSjw_Ab",
+    0.228
    ],
    [
     "0xRvsonrf2sAjqECooHOOV",
@@ -46570,40 +48016,40 @@
     0.484
    ],
    [
-    "106Rkf8yT8nhDn8quV40o5, piece 2",
-    -3.25,
+    "106Rkf8yT8nhDn8quV40o5, piece 2, piece 1",
+    -3.247,
     47.211,
     3.784,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.534
    ],
    [
-    "106Rkf8yT8nhDn8quV40o5, piece 1",
-    -6.209,
+    "106Rkf8yT8nhDn8quV40o5, piece 1, piece 1",
+    -6.183,
+    47.186,
+    3.835,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    0.484
+   ],
+   [
+    "106Rkf8yT8nhDn8quV40o5, piece 1, piece 0",
+    -9.138,
     47.211,
     3.835,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.484
    ],
    [
-    "106Rkf8yT8nhDn8quV40o5, piece 1",
-    -9.224,
+    "106Rkf8yT8nhDn8quV40o5, piece 1, piece 0",
+    -12.146,
     47.211,
     3.835,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.484
    ],
    [
-    "106Rkf8yT8nhDn8quV40o5, piece 1",
-    -12.138,
-    47.211,
-    3.835,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.484
-   ],
-   [
-    "106Rkf8yT8nhDn8quV40o5, piece 1",
-    -15.153,
+    "106Rkf8yT8nhDn8quV40o5, piece 1, piece 0",
+    -15.155,
     47.211,
     3.835,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -46659,15 +48105,15 @@
    ],
    [
     "1o9xg7659EAwIy114fX_ow, piece 2",
-    -35.444,
+    -35.328,
     47.211,
-    3.86,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.434
+    3.66,
+    "0NwXg6Ayr9z88KpqSjw_Bg",
+    0.582
    ],
    [
-    "1o9xg7659EAwIy114fX_ow, piece 1",
-    -37.262,
+    "1o9xg7659EAwIy114fX_ow, piece 1, piece 0",
+    -37.264,
     47.211,
     4.11,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -46792,6 +48238,14 @@
     2.978,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.433
+   ],
+   [
+    "29UVPRoAjFiOgRgCTXrCrT",
+    -26.733,
+    40.984,
+    2.985,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.426
    ],
    [
     "12YtnfBhn16eH6_7erGtZP",
@@ -47098,12 +48552,12 @@
     0.809
    ],
    [
-    "1dCXlR8ejAR8SMGy_A9nXQ, piece 2",
+    "1dCXlR8ejAR8SMGy_A9nXQ, piece 2, piece 1",
     -39.518,
-    43.734,
-    3.534,
+    43.708,
+    3.384,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.784
+    0.934
    ],
    [
     "1Bt2bbQ3vCRRncVtkgKp5V",
@@ -47362,20 +48816,44 @@
     0.493
    ],
    [
-    "1GkzlmPcH0QOU$zSigxFLA, piece 0",
-    -6.643,
+    "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 0, piece 0",
+    -6.565,
     15.569,
     3.825,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.493
+    "3Egy$LBd99weR14rW4bpQ7",
+    0.0
    ],
    [
-    "1GkzlmPcH0QOU$zSigxFLA, piece 1",
-    -4.976,
+    "1GkzlmPcH0QOU$zSigxFLA, piece 0, piece 1",
+    -5.273,
     15.569,
-    3.975,
+    3.725,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.343
+    0.593
+   ],
+   [
+    "1Jz6S4aILAn86LYgYLmMoQ",
+    -28.964,
+    39.565,
+    2.991,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.433
+   ],
+   [
+    "1Jz6S4aILAn86LYgYLmMqp",
+    -27.861,
+    39.49,
+    2.982,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.442
+   ],
+   [
+    "1Jz6S4aILAn86LYgYLmMqp",
+    -27.032,
+    39.49,
+    2.972,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.451
    ],
    [
     "1Jz6S4aILAn86LYgYLmMqj",
@@ -47392,22 +48870,6 @@
     2.988,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.436
-   ],
-   [
-    "1Jz6S4aILAn86LYgYLmMqp",
-    -27.757,
-    39.49,
-    2.981,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.443
-   ],
-   [
-    "1Jz6S4aILAn86LYgYLmMqp",
-    -27.032,
-    39.49,
-    2.972,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.451
    ],
    [
     "1LjmpuUJ9En9lEdvTLiQ$c, piece 0",
@@ -47434,20 +48896,20 @@
     0.518
    ],
    [
-    "3Q25eoa7vEGxpQsSHVVMGR, piece 1",
+    "3Q25eoa7vEGxpQsSHVVMGR, piece 1, piece 1",
     -39.867,
-    22.855,
+    22.88,
+    3.8,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    0.418
+   ],
+   [
+    "3Q25eoa7vEGxpQsSHVVMGR, piece 2, piece 1",
+    -39.867,
+    24.729,
     3.85,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.368
-   ],
-   [
-    "3Q25eoa7vEGxpQsSHVVMGR, piece 2",
-    -39.867,
-    24.703,
-    3.875,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.343
    ],
    [
     "1LjmpuUJ9En9lEdvTLiQ$i",
@@ -47506,12 +48968,12 @@
     0.493
    ],
    [
-    "1LjmpuUJ9En9lEdvTLiR5s, piece 1",
-    -38.036,
+    "1LjmpuUJ9En9lEdvTLiR5s, piece 1, piece 1, piece 1",
+    -38.03,
     10.535,
     3.9,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.393
+    "0NwXg6Ayr9z88KpqSjw_AU",
+    0.387
    ],
    [
     "1LjmpuUJ9En9lEdvTLiR5s, piece 2",
@@ -47669,7 +49131,7 @@
     "1SoE5vbMX9Ffr5DDUaTjby",
     -40.158,
     10.19,
-    3.609,
+    3.509,
     "3Egy$LBd99weR14rW4brn5",
     0.0
    ],
@@ -47956,7 +49418,7 @@
    [
     "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
     -48.021,
-    37.612,
+    37.762,
     3.569,
     "2oJ$jhEMn3nhAqn0NbtYKu",
     0.749
@@ -47964,7 +49426,7 @@
    [
     "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
     -45.027,
-    37.612,
+    37.762,
     3.569,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.749
@@ -47972,23 +49434,23 @@
    [
     "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
     -42.033,
-    37.612,
+    37.762,
     3.569,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.749
    ],
    [
-    "1dCXlR8ejAR8SMGy_A9ndF, piece 1",
+    "1dCXlR8ejAR8SMGy_A9ndF, piece 0, piece 1",
     -39.518,
-    46.323,
-    3.434,
+    45.886,
+    3.534,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.884
+    0.784
    ],
    [
     "1dCXlR8ejAR8SMGy_A9ndF, piece 1",
     -39.518,
-    49.346,
+    48.842,
     3.434,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.884
@@ -47996,7 +49458,7 @@
    [
     "1dCXlR8ejAR8SMGy_A9nhF",
     -39.518,
-    52.324,
+    51.833,
     3.385,
     "2oJ$jhEMn3nhAqn0NbtYKu",
     1.008
@@ -48868,7 +50330,7 @@
    [
     "1vfMIQPwD89hk55UVXsnn4",
     -50.018,
-    31.057,
+    31.067,
     3.519,
     "2oJ$jhEMn3nhAqn0NbtYKu",
     0.799
@@ -48876,7 +50338,7 @@
    [
     "1vfMIQPwD89hk55UVXsnn4",
     -50.018,
-    34.047,
+    34.077,
     3.519,
     "2oJ$jhEMn3nhAqn0NbtYKu",
     0.799
@@ -48884,7 +50346,7 @@
    [
     "1vfMIQPwD89hk55UVXsnn4",
     -50.018,
-    35.542,
+    35.481,
     3.519,
     "2oJ$jhEMn3nhAqn0NbtYKu",
     0.799
@@ -49162,8 +50624,8 @@
     0.658
    ],
    [
-    "22RbTV7nbE9eGIvmLVVz8s",
-    -31.568,
+    "22RbTV7nbE9eGIvmLVVz8s, piece 1",
+    -31.604,
     44.3,
     3.66,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -49442,16 +50904,16 @@
     1.392
    ],
    [
-    "1YDl3OXPT4SQGwqnRBMSzw, piece 1",
-    -41.023,
+    "1YDl3OXPT4SQGwqnRBMSzw, piece 1, piece 0",
+    -41.087,
     11.861,
     3.66,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.658
    ],
    [
-    "1YDl3OXPT4SQGwqnRBMSzw, piece 1",
-    -44.042,
+    "1YDl3OXPT4SQGwqnRBMSzw, piece 1, piece 0",
+    -44.068,
     11.861,
     3.66,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -49459,11 +50921,11 @@
    ],
    [
     "1YDl3OXPT4SQGwqnRBMSzw, piece 0",
-    -46.98,
+    -47.078,
     11.861,
     3.56,
-    "2t9idiDlv0ZBWxqSNhKYIH",
-    0.303
+    "3yX498NoH6cAogvPd4Mk$Y",
+    0.758
    ],
    [
     "2zJ_TZ$gvEh9X4OTV4V5aC",
@@ -49474,24 +50936,24 @@
     0.783
    ],
    [
-    "28X4$1gVDBGfu7a2bfE8nL, piece 1",
-    -39.067,
-    14.902,
+    "28X4$1gVDBGfu7a2bfE8nL, piece 1, piece 1, piece 0",
+    -39.192,
+    14.425,
     4.16,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.109
    ],
    [
-    "2K9v5OXDb8k8DU0QJkagbM, piece 0",
-    -39.067,
-    17.584,
+    "2K9v5OXDb8k8DU0QJkagbM, piece 0, piece 0, piece 0, piece 0, piece 0",
+    -39.192,
+    17.376,
     4.16,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.084
    ],
    [
-    "28X4$1gVDBGfu7a2bfE8wu",
-    -37.372,
+    "28X4$1gVDBGfu7a2bfE8wu, piece 1",
+    -37.457,
     10.531,
     3.359,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -49538,25 +51000,25 @@
     0.909
    ],
    [
-    "28YHm_uEPF$w9_7O_8K20O",
+    "28YHm_uEPF$w9_7O_8K20O, piece 0",
     -38.986,
-    39.519,
+    39.506,
     3.2,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.118
    ],
    [
-    "28YHm_uEPF$w9_7O_8K20O",
+    "28YHm_uEPF$w9_7O_8K20O, piece 0",
     -38.986,
-    42.523,
+    42.485,
     3.2,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.118
    ],
    [
-    "28YHm_uEPF$w9_7O_8K20O",
+    "28YHm_uEPF$w9_7O_8K20O, piece 2",
     -38.986,
-    45.528,
+    45.425,
     3.2,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.118
@@ -50371,15 +51833,15 @@
    ],
    [
     "2K9v5OXDb8k8DU0QJkagab",
-    -40.735,
+    -40.852,
     17.179,
     3.51,
-    "2t9idiDlv0ZBWxqSNhKYhf",
-    0.428
+    "3yX498NoH6cAogvPd4Mk$Y",
+    0.883
    ],
    [
     "2K9v5OXDb8k8DU0QJkagab",
-    -43.621,
+    -43.622,
     17.179,
     3.51,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -50387,27 +51849,11 @@
    ],
    [
     "2K9v5OXDb8k8DU0QJkagay",
-    -40.141,
+    -40.156,
     16.692,
     3.51,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.883
-   ],
-   [
-    "2K9v5OXDb8k8DU0QJkagbM, piece 2",
-    -39.067,
-    21.044,
-    4.16,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.084
-   ],
-   [
-    "2K9v5OXDb8k8DU0QJkagbM, piece 2",
-    -39.067,
-    22.755,
-    4.16,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.084
    ],
    [
     "2Mv1q$G1j4CB2g4fDYk$j$",
@@ -50500,7 +51946,7 @@
    [
     "3IqqRA519Er9ABFs_xO4Xt",
     -4.639,
-    15.446,
+    16.631,
     3.07,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.373
@@ -50508,7 +51954,7 @@
    [
     "3IqqRA519Er9ABFs_xO4k2",
     -4.639,
-    13.435,
+    13.848,
     3.07,
     "3yX498NoH6cAogvPd4Mk$Y",
     1.373
@@ -50922,25 +52368,17 @@
     0.961
    ],
    [
-    "2eGk8b7S9EYgiKcuDXjUZ6, piece 1",
+    "2eGk8b7S9EYgiKcuDXjUZ6, piece 1, piece 1, piece 0",
     -34.991,
-    39.54,
+    40.83,
     4.26,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.034
    ],
    [
-    "2eGk8b7S9EYgiKcuDXjUZ6, piece 1",
+    "2eGk8b7S9EYgiKcuDXjUZ6, piece 1, piece 1, piece 0",
     -34.991,
-    42.546,
-    4.26,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.034
-   ],
-   [
-    "2eGk8b7S9EYgiKcuDXjUZ6, piece 1",
-    -34.991,
-    44.049,
+    43.634,
     4.26,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.034
@@ -50949,17 +52387,17 @@
     "2eGk8b7S9EYgiKcuDXjUmd",
     -34.018,
     44.3,
-    4.192,
+    4.117,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.126
+    0.201
    ],
    [
-    "2eGk8b7S9EYgiKcuDXjUnj",
-    -36.754,
+    "2eGk8b7S9EYgiKcuDXjUnj, piece 1",
+    -36.757,
     44.3,
-    4.192,
+    4.041,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.126
+    0.277
    ],
    [
     "2eGk8b7S9EYgiKcuDXjV6c",
@@ -51048,22 +52486,6 @@
     3.494,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.899
-   ],
-   [
-    "2lyoaUHxb8ZxWAk_Wy9RXf",
-    -45.479,
-    37.932,
-    2.897,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.514
-   ],
-   [
-    "2lyoaUHxb8ZxWAk_Wy9RXf",
-    -44.692,
-    37.932,
-    2.883,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.528
    ],
    [
     "pipe of place 92, piece 11",
@@ -51251,11 +52673,11 @@
    ],
    [
     "2z5qu57LTEJxG43DMN4asS",
-    -43.058,
+    -43.383,
     11.288,
     3.619,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.749
+    "0NwXg6Ayr9z88KpqSjw_CA",
+    0.393
    ],
    [
     "2z5qu57LTEJxG43DMN4atv, piece 1",
@@ -51266,9 +52688,9 @@
     0.799
    ],
    [
-    "2z5qu57LTEJxG43DMN4atO",
-    -42.815,
-    10.722,
+    "2z5qu57LTEJxG43DMN4atO, piece 1",
+    -43.14,
+    10.357,
     3.619,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.749
@@ -51314,6 +52736,14 @@
     0.868
    ],
    [
+    "32K4MmAXfD$9t1_ByHsQ5p",
+    -23.182,
+    38.016,
+    3.879,
+    "3LbNSBzHHBSuzhUUvuwCJ1",
+    0.0
+   ],
+   [
     "32K4MmAXfD$9t1_ByHsQ85",
     -31.304,
     36.512,
@@ -51347,7 +52777,7 @@
    ],
    [
     "32K4MmAXfD$9t1_ByHsQAm, piece 2",
-    -32.285,
+    -32.289,
     40.173,
     3.97,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -51355,7 +52785,7 @@
    ],
    [
     "32K4MmAXfD$9t1_ByHsQAm, piece 2",
-    -29.268,
+    -29.285,
     40.173,
     3.97,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -51363,15 +52793,15 @@
    ],
    [
     "32K4MmAXfD$9t1_ByHsQAm, piece 3",
-    -26.268,
+    -26.393,
     40.173,
     3.87,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.499
+    "2t9idiDlv0ZBWxqSNhKb6R",
+    0.044
    ],
    [
     "32K4MmAXfD$9t1_ByHsQE6",
-    -23.456,
+    -23.381,
     40.173,
     3.87,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -51402,15 +52832,15 @@
     1.539
    ],
    [
-    "33M4KP4XT5PA3MgKq$trGk, piece 2",
-    -44.853,
+    "33M4KP4XT5PA3MgKq$trGk, piece 2, piece 0",
+    -44.81,
     43.083,
     3.893,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.4
    ],
    [
-    "33M4KP4XT5PA3MgKq$trGk, piece 2",
+    "33M4KP4XT5PA3MgKq$trGk, piece 2, piece 2",
     -42.284,
     43.083,
     3.893,
@@ -51418,12 +52848,12 @@
     0.4
    ],
    [
-    "33M4KP4XT5PA3MgKq$trGk, piece 3",
+    "33M4KP4XT5PA3MgKq$trGk, piece 3, piece 1",
     -40.58,
     43.083,
-    3.743,
+    3.593,
     "3yX498NoH6cAogvPd4Mk$Y",
-    0.55
+    0.7
    ],
    [
     "33M4KP4XT5PA3MgKq$trLp, piece 0",
@@ -51554,9 +52984,9 @@
     1.108
    ],
    [
-    "3CSAfi4Zn09exUD_brFZRB, piece 0",
+    "3CSAfi4Zn09exUD_brFZRB, piece 0, piece 0",
     -31.905,
-    20.758,
+    20.746,
     3.609,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.759
@@ -53107,11 +54537,11 @@
    ],
    [
     "3fb0kioR114wnWie4Y64LX",
-    -4.803,
+    -4.7,
     18.53,
     3.14,
-    "3Egy$LBd99weR14rW4bpOG",
-    0.0
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.322
    ],
    [
     "3fb0kioR114wnWie4Y64MB",
@@ -53547,19 +54977,19 @@
    ],
    [
     "3jHr1vyBX8GP4OQyNAvgU_, piece 2",
-    -44.09,
+    -44.418,
     10.535,
     3.75,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.568
    ],
    [
-    "3jHr1vyBX8GP4OQyNAvgU_, piece 4",
-    -41.228,
+    "3jHr1vyBX8GP4OQyNAvgU_, piece 4, piece 0",
+    -41.544,
     10.535,
-    4.0,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.318
+    3.95,
+    "0NwXg6Ayr9z88KpqSjw_C8",
+    0.362
    ],
    [
     "3kD1gFmCrBdPaUKrQLRM51",
@@ -53810,28 +55240,28 @@
     1.287
    ],
    [
-    "3tJRsGuG91eRwvcfnhxes2",
-    -41.211,
+    "3tJRsGuG91eRwvcfnhxes2, piece 1",
+    -41.247,
     45.31,
     3.485,
     "3yX498NoH6cAogvPd4Mk$Y",
     0.908
    ],
    [
-    "3tJRsGuG91eRwvcfnhxes2",
-    -44.197,
+    "3tJRsGuG91eRwvcfnhxes2, piece 1",
+    -44.262,
     45.31,
     3.485,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    0.908
+    "0NwXg6Ayr9z88KpqSjw_Cj",
+    0.902
    ],
    [
-    "3tJRsGuG91eRwvcfnhxes2",
-    -47.183,
+    "3tJRsGuG91eRwvcfnhxes2, piece 1",
+    -47.276,
     45.31,
     3.485,
-    "3pms57Ad5AVAb74jf4yKrd",
-    0.0
+    "2oJ$jhEMn3nhAqn0NbtYKu",
+    0.908
    ],
    [
     "pipe of place 0, piece 1",
@@ -54003,7 +55433,7 @@
    ],
    [
     "pipe of place 102, piece 5",
-    -40.816,
+    -40.916,
     37.728,
     3.17,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -54395,15 +55825,7 @@
    ],
    [
     "pipe of place 63, piece 4",
-    -38.869,
-    13.538,
-    2.9,
-    "0NwXg6Ayr9z88KpqSjw_AH",
-    1.155
-   ],
-   [
-    "pipe of place 63, piece 4",
-    -39.567,
+    -38.968,
     13.538,
     2.9,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -54411,7 +55833,15 @@
    ],
    [
     "pipe of place 63, piece 4",
-    -40.765,
+    -40.166,
+    13.538,
+    2.9,
+    "3yX498NoH6cAogvPd4Mk$Y",
+    1.511
+   ],
+   [
+    "pipe of place 63, piece 4",
+    -40.865,
     13.538,
     2.9,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -54739,7 +56169,7 @@
    ],
    [
     "pipe of place 90, piece 2",
-    -39.326,
+    -38.924,
     18.215,
     3.22,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -54747,11 +56177,11 @@
    ],
    [
     "pipe of place 90, piece 2",
-    -37.519,
+    -37.117,
     18.215,
     3.22,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.238
+    "0NwXg6Ayr9z88KpqSjw_AV",
+    1.232
    ],
    [
     "pipe of place 90, piece 2",
@@ -54995,15 +56425,7 @@
    ],
    [
     "pipe of place 99, piece 5",
-    -41.855,
-    37.909,
-    3.22,
-    "3yX498NoH6cAogvPd4Mk$Y",
-    1.238
-   ],
-   [
-    "pipe of place 99, piece 5",
-    -43.154,
+    -40.755,
     37.909,
     3.22,
     "3yX498NoH6cAogvPd4Mk$Y",
@@ -57401,7 +58823,7 @@
      -0.3
     ],
     "source": 5,
-    "text": "Only 30 mm are free beside a valve or damper. Insulation and free space need 35 mm.",
+    "text": "Only 30 mm are free beside a valve, damper or silencer. Insulation and free space need 35 mm.",
     "value": 0.0301
    },
    {
@@ -63423,38 +64845,106 @@
     "value": 0.0489
    },
    {
-    "by_repair": false,
+    "by_repair": true,
     "check": "hangers",
     "code": "BLOCKED_ABOVE",
-    "length_m": 8.005,
-    "limit": 3.048,
-    "other_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2",
-    "part_id": "2Pl0lGr7r3mO$QrRQOJLed",
+    "length_m": 2.449,
+    "limit": 0.9144,
+    "other_id": "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
+    "part_id": "pipe of place 99, piece 5",
     "position_m": [
-     -4.639,
-     19.512,
-     3.07
+     -42.055,
+     37.909,
+     3.22
     ],
     "source": 7,
-    "text": "A duct is in the way above. There is no hanger for 8.0 m, and at most 3.0 m are allowed.",
-    "value": 8.005
+    "text": "A duct is in the way above. The first 2.4 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
+    "value": 2.449
+   },
+   {
+    "by_repair": true,
+    "check": "hangers",
+    "code": "BLOCKED_ABOVE",
+    "length_m": 1.756,
+    "limit": 1.524,
+    "other_id": "3EbG4L3aT93Arw1MPkOaHz",
+    "part_id": "1vfMIQPwD89hk55UVXsnn4",
+    "position_m": [
+     -50.018,
+     36.384,
+     3.519
+    ],
+    "source": 8,
+    "text": "Another pipe is in the way above. The first 1.8 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
+    "value": 1.756
+   },
+   {
+    "by_repair": true,
+    "check": "hangers",
+    "code": "BLOCKED_ABOVE",
+    "length_m": 1.377,
+    "limit": 1.2192,
+    "other_id": "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
+    "part_id": "2lyoaUHxb8ZxWAk_Wy9RXf",
+    "position_m": [
+     -45.282,
+     37.932,
+     2.893
+    ],
+    "source": 9,
+    "text": "A duct is in the way above. There is no hanger for 1.4 m, and at most 1.2 m are allowed.",
+    "value": 1.377
+   },
+   {
+    "by_repair": true,
+    "check": "hangers",
+    "code": "BLOCKED_ABOVE",
+    "length_m": 1.054,
+    "limit": 0.9144,
+    "other_id": "1LjmpuUJ9En9lEdvTLiQ$c, piece 1",
+    "part_id": "pipe of place 90, piece 2",
+    "position_m": [
+     -39.426,
+     18.215,
+     3.22
+    ],
+    "source": 7,
+    "text": "A duct is in the way above. The first 1.1 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
+    "value": 1.054
    },
    {
     "by_repair": false,
     "check": "hangers",
     "code": "BLOCKED_ABOVE",
-    "length_m": 7.692,
+    "length_m": 7.89,
     "limit": 1.8288,
-    "other_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2",
+    "other_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 1, piece 1",
     "part_id": "0p$kzMfPn4OOKfrOm7KAOK",
     "position_m": [
      -4.406,
-     19.616,
+     19.515,
      3.14
     ],
-    "source": 7,
-    "text": "A duct is in the way above. There is no hanger for 7.7 m, and at most 1.8 m are allowed.",
-    "value": 7.692
+    "source": 10,
+    "text": "A duct is in the way above. There is no hanger for 7.9 m, and at most 1.8 m are allowed.",
+    "value": 7.89
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "BLOCKED_ABOVE",
+    "length_m": 6.82,
+    "limit": 3.048,
+    "other_id": "0uBb5eWpXENhgCHv_vTMMc, piece 2, piece 1, piece 1",
+    "part_id": "2Pl0lGr7r3mO$QrRQOJLed",
+    "position_m": [
+     -4.639,
+     20.118,
+     3.07
+    ],
+    "source": 10,
+    "text": "A duct is in the way above. There is no hanger for 6.8 m, and at most 3.0 m are allowed.",
+    "value": 6.82
    },
    {
     "by_repair": false,
@@ -63462,14 +64952,14 @@
     "code": "BLOCKED_ABOVE",
     "length_m": 6.701,
     "limit": 1.2192,
-    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2",
+    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2, piece 0",
     "part_id": "1_pVeGayj6jQoMAGN3zS_g, piece 1",
     "position_m": [
      -43.658,
      43.201,
      2.918
     ],
-    "source": 8,
+    "source": 9,
     "text": "A duct is in the way above. There is no hanger for 6.7 m, and at most 1.2 m are allowed.",
     "value": 6.701
    },
@@ -63486,7 +64976,7 @@
      45.752,
      7.813
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 5.7 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 5.73
    },
@@ -63503,7 +64993,7 @@
      36.876,
      7.591
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 5.5 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 5.514
    },
@@ -63520,7 +65010,7 @@
      20.096,
      8.189
     ],
-    "source": 10,
+    "source": 11,
     "text": "A duct is in the way above. There is no hanger for 5.3 m, and at most 3.0 m are allowed.",
     "value": 5.254
    },
@@ -63537,7 +65027,7 @@
      -2.225,
      0.287
     ],
-    "source": 11,
+    "source": 12,
     "text": "Another pipe is in the way above. The first 3.8 m from the end of the run have no hanger, and at most 1.8 m are allowed there.",
     "value": 3.767
    },
@@ -63554,7 +65044,7 @@
      -2.251,
      0.571
     ],
-    "source": 11,
+    "source": 12,
     "text": "Heating or cooling equipment is in the way above. The first 3.8 m from the end of the run have no hanger, and at most 1.8 m are allowed there.",
     "value": 3.758
    },
@@ -63571,7 +65061,7 @@
      37.555,
      3.07
     ],
-    "source": 7,
+    "source": 10,
     "text": "A duct is in the way above. There is no hanger for 3.1 m, and at most 3.0 m are allowed.",
     "value": 3.146
    },
@@ -63581,14 +65071,14 @@
     "code": "BLOCKED_ABOVE",
     "length_m": 3.116,
     "limit": 0.9144,
-    "other_id": "2eGk8b7S9EYgiKcuDXjUZ6, piece 1",
+    "other_id": "2eGk8b7S9EYgiKcuDXjUZ6, piece 1, piece 1, piece 0",
     "part_id": "pipe of place 37, piece 8",
     "position_m": [
      -35.08,
      43.089,
      3.07
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 3.1 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 3.116
    },
@@ -63598,14 +65088,14 @@
     "code": "BLOCKED_ABOVE",
     "length_m": 2.656,
     "limit": 1.8288,
-    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2",
+    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2, piece 0",
     "part_id": "12YtnfBhn16eH6_7erGtmo",
     "position_m": [
      -45.823,
      43.353,
      3.07
     ],
-    "source": 7,
+    "source": 10,
     "text": "A duct is in the way above. There is no hanger for 2.7 m, and at most 1.8 m are allowed.",
     "value": 2.656
    },
@@ -63622,7 +65112,7 @@
      23.31,
      7.855
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 2.6 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 2.62
    },
@@ -63639,7 +65129,7 @@
      20.097,
      7.855
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 2.4 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 2.403
    },
@@ -63656,7 +65146,7 @@
      -5.765,
      -0.301
     ],
-    "source": 8,
+    "source": 9,
     "text": "Heating or cooling equipment is in the way above. There is no hanger for 2.4 m, and at most 1.2 m are allowed.",
     "value": 2.351
    },
@@ -63673,7 +65163,7 @@
      43.855,
      2.978
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 2.2 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 2.159
    },
@@ -63690,7 +65180,7 @@
      36.628,
      3.17
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 2.1 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 2.125
    },
@@ -63707,7 +65197,7 @@
      18.245,
      3.369
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 2.1 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 2.122
    },
@@ -63715,33 +65205,16 @@
     "by_repair": false,
     "check": "hangers",
     "code": "BLOCKED_ABOVE",
-    "length_m": 1.953,
-    "limit": 1.524,
-    "other_id": "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
-    "part_id": "pipe of place 102, piece 5",
-    "position_m": [
-     -41.817,
-     37.728,
-     3.17
-    ],
-    "source": 12,
-    "text": "A duct is in the way above. The first 2.0 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
-    "value": 1.953
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "BLOCKED_ABOVE",
     "length_m": 1.925,
     "limit": 1.8288,
-    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2",
+    "other_id": "33M4KP4XT5PA3MgKq$trGk, piece 2, piece 0",
     "part_id": "pipe of place 61, piece 4",
     "position_m": [
      -45.56,
      43.321,
      3.17
     ],
-    "source": 7,
+    "source": 10,
     "text": "A duct is in the way above. There is no hanger for 1.9 m, and at most 1.8 m are allowed.",
     "value": 1.925
    },
@@ -63758,9 +65231,26 @@
      26.565,
      3.239
     ],
-    "source": 8,
+    "source": 9,
     "text": "Another pipe is in the way above. There is no hanger for 1.9 m, and at most 1.2 m are allowed.",
     "value": 1.875
+   },
+   {
+    "by_repair": false,
+    "check": "hangers",
+    "code": "BLOCKED_ABOVE",
+    "length_m": 1.852,
+    "limit": 1.524,
+    "other_id": "1dCXlR8ejAR8SMGy_A9nSt, piece 1",
+    "part_id": "pipe of place 102, piece 5",
+    "position_m": [
+     -41.917,
+     37.728,
+     3.17
+    ],
+    "source": 7,
+    "text": "A duct is in the way above. The first 1.9 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
+    "value": 1.852
    },
    {
     "by_repair": false,
@@ -63775,7 +65265,7 @@
      47.402,
      2.841
     ],
-    "source": 8,
+    "source": 9,
     "text": "A duct is in the way above. There is no hanger for 1.8 m, and at most 1.2 m are allowed.",
     "value": 1.813
    },
@@ -63792,7 +65282,7 @@
      47.402,
      2.861
     ],
-    "source": 8,
+    "source": 9,
     "text": "A duct is in the way above. There is no hanger for 1.8 m, and at most 1.2 m are allowed.",
     "value": 1.807
    },
@@ -63809,7 +65299,7 @@
      47.145,
      3.594
     ],
-    "source": 9,
+    "source": 8,
     "text": "A duct is in the way above. The first 1.7 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 1.697
    },
@@ -63826,7 +65316,7 @@
      37.08,
      2.9
     ],
-    "source": 8,
+    "source": 9,
     "text": "A duct is in the way above. There is no hanger for 1.7 m, and at most 1.2 m are allowed.",
     "value": 1.689
    },
@@ -63860,7 +65350,7 @@
      40.25,
      3.07
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 1.4 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.391
    },
@@ -63877,26 +65367,9 @@
      47.347,
      3.17
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 1.4 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.382
-   },
-   {
-    "by_repair": false,
-    "check": "hangers",
-    "code": "BLOCKED_ABOVE",
-    "length_m": 1.097,
-    "limit": 0.6096,
-    "other_id": "32K4MmAXfD$9t1_ByHsQ6H, offset 0",
-    "part_id": "29UVPRoAjFiOgRgCTXrCti",
-    "position_m": [
-     -26.733,
-     40.433,
-     2.984
-    ],
-    "source": 13,
-    "text": "A duct is in the way above. The first 1.1 m from the end of the run have no hanger, and at most 0.6 m are allowed there.",
-    "value": 1.097
    },
    {
     "by_repair": false,
@@ -63911,7 +65384,7 @@
      44.822,
      3.07
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 1.1 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.06
    },
@@ -63928,7 +65401,7 @@
      44.842,
      3.12
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 1.0 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.047
    },
@@ -63945,7 +65418,7 @@
      47.756,
      3.17
     ],
-    "source": 12,
+    "source": 7,
     "text": "A duct is in the way above. The first 1.0 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.046
    },
@@ -63972,7 +65445,7 @@
     "code": "BLOCKED_ABOVE",
     "length_m": 0.957,
     "limit": 0.6096,
-    "other_id": "2eGk8b7S9EYgiKcuDXjUna",
+    "other_id": "2eGk8b7S9EYgiKcuDXjUna, piece 0, offset 0",
     "part_id": "1Hu6LujXzFMwiInI4Zr291",
     "position_m": [
      -36.138,
@@ -64029,7 +65502,7 @@
      42.58,
      4.77
     ],
-    "source": 7,
+    "source": 10,
     "text": "No floor, roof or beam is close enough above. There is no hanger for 2.3 m, and at most 1.8 m are allowed.",
     "value": 2.29
    },
@@ -64077,7 +65550,7 @@
      27.572,
      0.3
     ],
-    "source": 12,
+    "source": 7,
     "text": "No floor, roof or beam is close enough above. The first 1.2 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.188
    },
@@ -64093,7 +65566,7 @@
      26.755,
      0.766
     ],
-    "source": 12,
+    "source": 7,
     "text": "No floor, roof or beam is close enough above. The first 1.1 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 1.069
    },
@@ -64109,7 +65582,7 @@
      22.345,
      0.3
     ],
-    "source": 12,
+    "source": 7,
     "text": "No floor, roof or beam is close enough above. The first 6.0 m from the end of the run have no hanger, and at most 0.9 m are allowed there.",
     "value": 6.01
    },
@@ -64125,7 +65598,7 @@
      38.171,
      4.77
     ],
-    "source": 7,
+    "source": 10,
     "text": "No floor, roof or beam is close enough above. There is no hanger for 5.0 m, and at most 3.0 m are allowed.",
     "value": 5.047
    },
@@ -64141,7 +65614,7 @@
      14.882,
      4.87
     ],
-    "source": 7,
+    "source": 10,
     "text": "No floor, roof or beam is close enough above. There is no hanger for 1.9 m, and at most 1.8 m are allowed.",
     "value": 1.911
    },
@@ -64157,7 +65630,7 @@
      18.111,
      -0.513
     ],
-    "source": 12,
+    "source": 7,
     "text": "No floor, roof or beam is close enough above. The first 1.5 m from the end of the run have no hanger, and at most 1.5 m are allowed there.",
     "value": 1.537
    },
@@ -64185,11 +65658,11 @@
    "1545 of 1732 water pipes: the files have no speed of the water, or one that does not fit the size.",
    "56 of 670 level drains: the rules have no load for this size for them.",
    "513 of 670 level drains: the files have no fixture units.",
-   "15 pipes without a known material: planned with the shortest distance between hangers.",
+   "17 pipes without a known material: planned with the shortest distance between hangers.",
    "1508 m of pipes and ducts lie below the lowest floor in the files: taken as laid in the ground, no hangers are planned.",
    "21 m of pipes and ducts lie in a floor or on it: no hangers are planned.",
-   "555 m of pipes and ducts are runs shorter than half the distance between hangers: what they are joined to has to hold them.",
-   "848 m of upright pipes and ducts: their fixings are not planned."
+   "554 m of pipes and ducts are runs shorter than half the distance between hangers: what they are joined to has to hold them.",
+   "847 m of upright pipes and ducts: their fixings are not planned."
   ],
   "rules": "us",
   "sources": [
@@ -64200,16 +65673,17 @@
    "general practice: a vent must drain back to the drain, so it has no low point",
    "International Energy Conservation Code, pipe insulation table, 105 to 140 \u00b0F: 1 inch, from pipe size 1 1/2 inch on 1.5 inch; free space of 10 mm: value chosen for this project, not from a standard",
    "International Energy Conservation Code, pipe insulation table, 141 to 200 \u00b0F: 1.5 inch, from pipe size 1 1/2 inch on 2 inch; free space of 10 mm: value chosen for this project, not from a standard",
-   "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet",
-   "International Plumbing Code 2024, table 308.5: PVC and ABS pipe 4 feet",
+   "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet; half of it at the end of a run: value chosen for this project, not from a standard",
    "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead; half of it at the end of a run: value chosen for this project, not from a standard",
+   "International Plumbing Code 2024, table 308.5: PVC and ABS pipe 4 feet",
+   "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet",
    "Chicago Building Code: ducts every 10 feet; the International Mechanical Code refers to SMACNA instead",
    "International Plumbing Code 2024, table 308.5: steel pipe 12 feet; half of it at the end of a run: value chosen for this project, not from a standard",
-   "International Plumbing Code 2024, table 308.5: copper tubing 6 feet, from 1 1/2 inch on 10 feet; half of it at the end of a run: value chosen for this project, not from a standard",
    "International Plumbing Code 2024, table 308.5: PVC and ABS pipe 4 feet; half of it at the end of a run: value chosen for this project, not from a standard"
   ],
   "summary": {
    "by_repair": {
+    "BLOCKED_ABOVE": 4,
     "LOW_POINT": 2,
     "NOTHING_ABOVE": 5,
     "NO_ROOM_FOR_INSULATION": 22,
@@ -64221,12 +65695,12 @@
    },
    "hangers": {
     "in_ground_m": 1508.0,
-    "in_walls": 101,
-    "length_m": 3050.6,
-    "missing_after_m": 117.2,
+    "in_walls": 102,
+    "length_m": 3026.3,
+    "missing_after_m": 121.6,
     "missing_before_m": 130.6,
     "on_floor_m": 20.6,
-    "planned": 1247
+    "planned": 1244
    },
    "insulation": {
     "checked_m": 1149.3,
@@ -64234,7 +65708,7 @@
     "short_before_m": 240.0
    },
    "issues": {
-    "BLOCKED_ABOVE": 35,
+    "BLOCKED_ABOVE": 38,
     "LOW_POINT": 3,
     "NOTHING_ABOVE": 10,
     "NO_ROOM_FOR_INSULATION": 357,

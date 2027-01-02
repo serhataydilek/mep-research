@@ -76,19 +76,23 @@
  },
  "ducts": {
   "summary": {
-   "bends_added": 74,
-   "clashes_after": 47,
+   "bends_added": 108,
+   "clashes_after": 10,
    "clashes_before": 80,
-   "clashes_solved_by_slides": 9,
+   "clashes_solved_by_slides": 15,
+   "clashes_solved_by_trays": 31,
    "hoses_adjusted": 0,
    "largest_move_m": 0.5,
-   "largest_slide_m": 0.2,
-   "offsets": 37,
-   "parts_in_slides": 30,
-   "parts_moved": 152,
-   "runs": 143,
-   "slides": 4,
-   "uprights_adjusted": 12
+   "largest_slide_m": 0.575,
+   "largest_tray_move_m": 0.6,
+   "offsets": 54,
+   "parts_in_slides": 169,
+   "parts_moved": 155,
+   "runs": 119,
+   "slides": 12,
+   "tray_lines_moved": 4,
+   "trays_moved": 47,
+   "uprights_adjusted": 13
   }
  },
  "engineering": {
@@ -101,8 +105,8 @@
    "hangers": {
     "in_ground_m": 0.0,
     "in_walls": 0,
-    "length_m": 1841.9,
-    "missing_after_m": 1422.0,
+    "length_m": 1833.2,
+    "missing_after_m": 1422.5,
     "missing_before_m": 1433.5,
     "on_floor_m": 0.0,
     "planned": 0
@@ -113,8 +117,8 @@
     "short_before_m": 0.0
    },
    "issues": {
-    "BLOCKED_ABOVE": 42,
-    "NOTHING_ABOVE": 326
+    "BLOCKED_ABOVE": 43,
+    "NOTHING_ABOVE": 324
    },
    "low_points": {
     "after": 0,
@@ -202,13 +206,10 @@
  "reasons": {
   "drains": {},
   "ducts": {
-   "The duct is joined to a duct and a filter and has no straight piece between, where it could change its height.": 2,
-   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 29,
+   "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 2,
    "The duct runs upright here, so it would have to move sideways.": 2,
-   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 1,
-   "There is no free height within 0.6 m beside a duct and another pipe. A smaller duct or another route is needed.": 6,
    "There is no free height within 0.6 m beside a fixture or air grille. A smaller duct or another route is needed.": 1,
-   "There is no free height within 0.6 m beside a valve or damper and another pipe. A smaller duct or another route is needed.": 6
+   "There is no free height within 0.6 m beside a valve, damper or silencer and another pipe. A smaller duct or another route is needed.": 5
   },
   "places": {
    "It is not certain what the pipe is joined to, so it was not moved.": 1,

@@ -1,22 +1,22 @@
 {
  "broken": [],
  "changed": [],
- "clashes": 92,
+ "clashes": 91,
  "dataset": "LTU A-House",
  "drain_clashes": 146,
- "duct_clashes": 119,
- "expected_clashes": 92,
+ "duct_clashes": 100,
+ "expected_clashes": 91,
  "expected_drain_clashes": 146,
- "expected_duct_clashes": 119,
+ "expected_duct_clashes": 100,
  "files": {
-  "LTU_A-House_Air.ifc": "da0c0dcf79e2ea4f258cf2247bfc3a075bf173a9583631636e08308906f00df9",
+  "LTU_A-House_Air.ifc": "128ebb1ff388af7a7fed6a274adc162f0504952082beb170d44d0fbb15dcdde7",
   "LTU_A-House_Cooling.ifc": "c1bdc63a8645806b6858172ae8bea743fd63d2142444336ad8d7cfc3795e37f6",
   "LTU_A-House_Heating.ifc": "8c25862d694cb4e18f6c9e5afcef70afc626de07cafffb005a296bf7ba7bac80",
   "LTU_A-House_K-modell.ifc": "cb6f4250571e7a55771f6f5e901c2d46d8d8145bc5f16c1ca6617814dac40326",
-  "LTU_A-House_Sanitation.ifc": "0f6c4a5a044981e599ce4be0003c477c26102163f217657333acd0788ceb0f02"
+  "LTU_A-House_Sanitation.ifc": "5b7f349963895fe1783db552e90ba33acb83a31e60b8760785e52745acfbe5b0"
  },
- "moved_drains": 2105,
- "moved_ducts": 584,
+ "moved_drains": 2067,
+ "moved_ducts": 816,
  "new_parts": 4739,
  "ok": true,
  "open_ends": [],
@@ -29,7 +29,7 @@
    "LTU_A-House_K-modell.ifc",
    "LTU_A-House_Sanitation.ifc"
   ],
-  "parts_compared": 6392,
+  "parts_compared": 6488,
   "program": "web-ifc 0.0.81"
  },
  "warnings": [

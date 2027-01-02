@@ -783,16 +783,21 @@
    "clashes_after": 0,
    "clashes_before": 0,
    "clashes_solved_by_slides": 0,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
    "largest_slide_m": 0.0,
+   "largest_tray_move_m": 0.0,
    "offsets": 0,
    "parts_in_slides": 0,
    "parts_moved": 0,
    "runs": 2,
    "slides": 0,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
    "uprights_adjusted": 0
-  }
+  },
+  "trays": []
  },
  "engineering": {
   "country": "United States",

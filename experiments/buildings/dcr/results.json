@@ -86,14 +86,18 @@
    "clashes_after": 29,
    "clashes_before": 38,
    "clashes_solved_by_slides": 4,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.225,
    "largest_slide_m": 0.025,
+   "largest_tray_move_m": 0.0,
    "offsets": 7,
    "parts_in_slides": 12,
    "parts_moved": 9,
    "runs": 164,
    "slides": 4,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
    "uprights_adjusted": 1
   }
  },

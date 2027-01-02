@@ -719,16 +719,21 @@
    "clashes_after": 1,
    "clashes_before": 1,
    "clashes_solved_by_slides": 0,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.0,
    "largest_slide_m": 0.0,
+   "largest_tray_move_m": 0.0,
    "offsets": 0,
    "parts_in_slides": 0,
    "parts_moved": 0,
-   "runs": 27,
+   "runs": 25,
    "slides": 0,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
    "uprights_adjusted": 0
-  }
+  },
+  "trays": []
  },
  "engineering": {
   "country": "Germany",
@@ -4821,7 +4826,7 @@
      -0.08
     ],
     "source": 0,
-    "text": "Only 7 mm are free beside a valve or damper. Insulation and free space need 40 mm.",
+    "text": "Only 7 mm are free beside a valve, damper or silencer. Insulation and free space need 40 mm.",
     "value": 0.0074
    },
    {

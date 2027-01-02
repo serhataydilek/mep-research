@@ -90,18 +90,22 @@
  },
  "ducts": {
   "summary": {
-   "bends_added": 66,
-   "clashes_after": 46,
+   "bends_added": 114,
+   "clashes_after": 31,
    "clashes_before": 122,
-   "clashes_solved_by_slides": 7,
+   "clashes_solved_by_slides": 22,
+   "clashes_solved_by_trays": 0,
    "hoses_adjusted": 0,
    "largest_move_m": 0.45,
    "largest_slide_m": 0.55,
-   "offsets": 33,
-   "parts_in_slides": 11,
+   "largest_tray_move_m": 0.0,
+   "offsets": 57,
+   "parts_in_slides": 172,
    "parts_moved": 39,
    "runs": 99,
-   "slides": 6,
+   "slides": 18,
+   "tray_lines_moved": 0,
+   "trays_moved": 0,
    "uprights_adjusted": 6
   }
  },
@@ -117,21 +121,21 @@
    "hangers": {
     "in_ground_m": 0.0,
     "in_walls": 65,
-    "length_m": 2219.2,
-    "missing_after_m": 337.5,
+    "length_m": 2210.9,
+    "missing_after_m": 333.9,
     "missing_before_m": 343.4,
     "on_floor_m": 4.4,
-    "planned": 1085
+    "planned": 1084
    },
    "insulation": {
     "checked_m": 858.2,
-    "short_after_m": 129.6,
+    "short_after_m": 129.1,
     "short_before_m": 134.4
    },
    "issues": {
-    "BLOCKED_ABOVE": 97,
+    "BLOCKED_ABOVE": 98,
     "NOTHING_ABOVE": 12,
-    "NO_ROOM_FOR_INSULATION": 289
+    "NO_ROOM_FOR_INSULATION": 288
    },
    "low_points": {
     "after": 0,
@@ -212,15 +216,11 @@
   },
   "ducts": {
    "The duct is joined to a fixture or air grille and has no straight piece between, where it could change its height.": 2,
-   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 4,
+   "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 2,
    "The duct is joined to a fixture or air grille and “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Right Return - Back Discharge” and has no straight piece between, where it could change its height.": 7,
    "The duct is joined to “M_WSHP - Horizontal - High Efficiency - 7-18 kW - Left Return - Right Discharge” and has no straight piece between, where it could change its height.": 15,
-   "The duct runs upright here, so it would have to move sideways.": 1,
-   "There is a free height, but the ducts around it leave no room to get there.": 6,
-   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 7,
-   "There is no free height within 0.6 m beside a beam and a column. A smaller duct or another route is needed.": 1,
-   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 2,
-   "There is no free height within 0.6 m beside a column and a floor slab. A smaller duct or another route is needed.": 1
+   "There is a free height, but the straight ducts beside it are too short for the bends that lead there.": 4,
+   "There is no free height within 0.6 m beside a beam. A smaller duct or another route is needed.": 1
   },
   "places": {
    "A repair close by already changed the same pipe and left no room for a second one. The two have to be solved together by hand.": 1,
