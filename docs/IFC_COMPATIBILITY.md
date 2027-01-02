@@ -42,8 +42,8 @@ and is still treated as an obstacle.
   no file says so. Ducts that touch each other move together. A run that ends in the side of an upright duct keeps its height at that end.
 - **Clashes of ducts and drains:** the duct is moved first. What is left is tried again with the drain.
 - **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
-  outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two 45° bends or past an
-  obstacle beside an upright pipe with a sidestep. Where that does not help, the pipes around the clash go aside at the same height, if they
+  outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two bends (45°, or 67.5° and 87.5° where a pipe is too short for 45°) or past an
+  obstacle beside an upright pipe with a sidestep. An upright pipe that ends in a floor slab may get longer through that slab. Where that does not help, the pipes around the clash go aside at the same height, if they
   keep enough fall over the longer way. A pipe can get steeper, up to 5 %, but never flatter than it was drawn. Only a pipe that gets longer because its neighbours go aside may lose some, and it keeps the least fall. Fixtures, floor drains
   and roof drains stay where they are. Where there is no room for the least fall, the pipe stays as it was drawn and is listed.
 - **Floor plates with ribs:** precast plates with a thin floor and ribs below are often stored as beams. Pipes may pass the floor
@@ -98,6 +98,7 @@ and is still treated as an obstacle.
 - **Drains** keep their size. The two bends of a pipe that goes aside have a little less fall than the pipe; the fall is checked over the whole way. Sizing, vents that are missing, cleanouts, trap
   heights, slope of fixture drains inside walls and the level of the sewer have to be checked by hand. A drain that ends at the
   edge of the model may leave the building lower than before; the results list these ends.
+  A drain may end up under a footing. The program does not check the load on it there; an engineer has to.
 - **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
   have no fittings at all.
 - **Drain clashes come almost only from two buildings**, the clinic (114 of 178 solved) and LTU A-House (48 of 210). The drains of the
