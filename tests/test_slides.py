@@ -11,7 +11,7 @@ from src.duct_moves import new_clashes
 from src.duct_runs import RunPolicy
 from src.duct_repair import changed_ducts, repair_ducts
 from src.repaired_building import repaired_building
-from src.slides import Slide
+from src.slides import Slide, Slides, _Group
 from tests.test_drain_network import Drains
 from tests.test_duct_runs import Ducts
 
@@ -63,6 +63,52 @@ class SlideTests(unittest.TestCase):
         self.assertAlmostEqual(after.straights["first"].end[1], -0.15 + slide["shift_m"])
         self.assertAlmostEqual(after.straights["second"].start[1], 0.15 + slide["shift_m"])
         self.assertEqual(changed.keys(), {"first", "elbow 1", "short", "elbow 2", "second"})
+
+    def lines_fit(self, result):
+        """Every piece has a line in the middle of its shape, and hangs together with the next ones."""
+        after, _, _ = repaired_building(self.ducts.report, {"places": [], "ducts": result, "drains": None})
+        pieces = [name for name in after.elements if name.startswith("level, ")]
+        for name in pieces:
+            if line := after.straights.get(name):
+                mesh = after.elements[name][2]
+                np.testing.assert_allclose((mesh.min(axis=(0, 1)) + mesh.max(axis=(0, 1))) / 2, np.add(line.start, line.end) / 2, atol=1e-4)
+        joined, todo = {"elbow 1"}, True
+        while todo:
+            todo = {name for link in after.links if {link.first, link.second} & joined for name in (link.first, link.second)} - joined - {"up", "down"}
+            joined |= todo
+        self.assertEqual(joined, {"elbow 1", "elbow 2", *pieces})
+        return after
+
+    def test_duct_goes_around_two_columns_on_two_sides(self) -> None:
+        """The piece behind the first offset moves as a duct of its own."""
+        result = self.repair(self.two_columns())
+        self.assertEqual([result["summary"][key] for key in ("clashes_before", "clashes_after", "slides")], [2, 0, 2])
+        first, second = result["slides"]
+        self.assertEqual({offset["part_id"] for offset in first["offsets"]}, {"level"})
+        self.assertTrue(all(offset["part_id"].startswith("level, piece ") for offset in second["offsets"]))
+        self.assertEqual(first["direction"][1], -second["direction"][1])
+        self.lines_fit(result)
+
+    def two_columns(self):
+        ducts = self.column(Ducts().between_risers(), 1.5)
+        ducts.part("column 2", "IfcColumn", (4.3, 0.1, 0), (4.5, 0.3, 9))
+        return ducts
+
+    def test_duct_that_changed_its_height_goes_aside_too(self) -> None:
+        ducts = self.column(Ducts().between_risers(), 4.5)
+        ducts.part("beam", "IfcBeam", (1.2, -2, 3.1), (1.4, 2, 9))
+        ducts.fitting("grille", (5.6, 0, 2.8), kind="IfcFlowTerminal")  # the duct stays at its height here
+        ducts.link("level", "grille")
+        result = self.repair(ducts)
+        self.assertEqual([result["summary"][key] for key in ("clashes_before", "clashes_after", "slides")], [2, 0, 1])
+        self.assertTrue(result["offsets"])
+        self.assertTrue(result["slides"][0]["offsets"][0]["part_id"].startswith("level, piece "))
+
+    def test_no_part_gets_farther_than_allowed_in_several_slides(self) -> None:
+        slides = Slides(self.two_columns().report, RunPolicy(), {"level"}, ())
+        slides.way["level"] = np.array([0, 0.5, 0.3])
+        group = _Group({"level"}, {}, {})
+        self.assertEqual([slides.near_enough(group, np.array(way)) for way in ((0, 0.1, 0), (0, 0.2, 0), (0, -0.6, 0), (0, 0, 0.3), (0, 0, 0.4))], [True, False, True, True, False])
 
     def test_grille_holds_its_duct(self) -> None:
         ducts = self.column(Ducts())

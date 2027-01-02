@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,6 +22,7 @@ import numpy as np
 
 from .building_repair import Report
 from .duct_joints import joint_on
+from .pieces import whole_part
 
 UP = np.array([0.0, 0.0, 1.0])
 MOST_TURNED = 0.95  # cosine; a part that turns more than this gets a new surface
@@ -63,15 +64,21 @@ class PartWriter:
 
     def __init__(self, writer: Any, report: Report, meshes: Mapping[str, Sequence[np.ndarray]], seed: Any) -> None:
         self.writer, self.model, self.report, self.meshes = writer, writer.model, report, meshes
-        copies = {name: writer.model.by_guid(part) for name, part in report.copies.get(writer.file, {}).items() if name in meshes}
-        writer.index |= copies  # the same part drawn in a second file moves there too
-        self.names = [name for name in sorted(meshes) if name in copies or report.file_of.get(name, writer.file) == writer.file]
+        parts = {whole_part(name) for name in meshes}
+        copies = {name: writer.model.by_guid(part) for name, part in report.copies.get(writer.file, {}).items() if name in parts}
+        writer.index = {**copies, **writer.index}  # the same part drawn in a second file moves there too
+        self.copied = copies.keys()
+        self.names = self.here(meshes)
         self.added: dict[Any, list[Any]] = defaultdict(list)
         self.notes: dict[tuple[Note, ...], list[Any]] = defaultdict(list)
         self.types: dict[str, Any] = {}
         self.followed: set[int] = set()  # insulation that moved with its part
         writer.seed = hashlib.sha256(json.dumps([writer.building, f"{self.word}s", *seed, *([writer.file] if copies else [])], sort_keys=True).encode()).hexdigest()
         writer.ids = 0
+
+    def here(self, names: Iterable[str]) -> list[str]:
+        """Those parts, and pieces of parts, that are in this file."""
+        return [name for name in sorted(names) if name in self.writer.index and (whole_part(name) in self.copied or self.report.file_of.get(name, self.writer.file) == self.writer.file)]
 
     def finish(self) -> None:
         """What is done once for all changed parts."""
@@ -217,6 +224,10 @@ class PartWriter:
         self.shape(name, part, old, self.meshes[name][longest], cut.pieces[longest].axis)
         self.untrue(part, None)
         self.note(part, *cut.pieces[longest].notes)
+        made = {**{f"{name}, piece {n}": piece for n, piece in enumerate(pieces)}, **{f"{name}, offset {n}": bend for n, bend in enumerate(bends)}}
+        writer.index |= made  # each can move again
+        if hasattr(self, "owner_of"):
+            self.owner_of |= {item.id(): piece for piece, item in made.items()}
 
     def type_of(self, name: str) -> Any:
         if name not in self.types:

@@ -31,7 +31,7 @@ from .building_repair import Finding, Report, default_output, ifc_files, ifc_id,
 from .drain_export import DrainSlideWriter, DrainWriter
 from .drain_repair import at_new_falls
 from .duct_export import DuctWriter, SlideWriter
-from .duct_repair import at_new_heights
+from .duct_repair import in_pieces
 from .insulation import RoomForInsulation, thickness_on
 from .ifc_readback import new_parts, read_back, read_written, second_program, second_program_problem
 from .mesh_routing import Point, surface_distance
@@ -691,7 +691,7 @@ def _change(model: Any, places: Sequence[Mapping[str, Any]], report: Report, bui
     if ducts:
         DuctWriter(writer, ducts, report).write()
         if ducts.get("slides") or ducts.get("trays"):
-            SlideWriter(writer, ducts, at_new_heights(report, ducts)[0]).write()
+            SlideWriter(writer, ducts, in_pieces(report, ducts)[0]).write()
     if drains:
         DrainWriter(writer, drains, report).write()
         if drains.get("slides"):

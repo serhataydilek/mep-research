@@ -12,7 +12,8 @@ from .building_repair import Report
 from .duct_joints import END_M, heights_on
 from .duct_moves import follow, followers, hose_lift, moves_from, offset_line
 from .duct_runs import Moves, hose_ends, read_runs
-from .slides import end_of_hose, section, slide_meshes, slides_from, way_in_words
+from .duct_repair import with_slides
+from .slides import end_of_hose, section, slides_from, way_in_words
 from .ifc_network import Straight
 from .part_export import UP, Cut, CutPiece, PartWriter
 
@@ -84,31 +85,46 @@ def offset_name(line: Straight, offset: Any, what: str = "high") -> str:
 
 
 class SlideWriter(PartWriter):
-    """Parts that slide, after all are at their new heights."""
+    """Parts that slide one after the other, after all are at their new heights.  A piece of a cut duct slides as a part of its own."""
 
     sizes, notes_name = DuctWriter.sizes, "MEP_Repair_Slide"
 
     def __init__(self, writer: Any, results: Mapping[str, Any], building: Report) -> None:
         """``building`` has the parts at their new heights."""
         self.slides, self.results = slides_from(results), results
-        super().__init__(writer, building, {name: meshes for slide in self.slides for name, meshes in slide_meshes(building, slide).items()}, (results["slides"], results.get("trays", ())))
+        self.told: dict[int, tuple[Any, dict[str, tuple[str, Any]]]] = {}
+        super().__init__(writer, building, {name: () for slide in self.slides for name in slide.parts}, (results["slides"], results.get("trays", ())))
 
     def write(self) -> None:
-        for slide in self.slides:
-            way = np.array(slide.direction)
+        touched: set[str] = set()
+        for slide, self.report, self.meshes, *_ in with_slides(self.report, set(), self.slides):
+            way, here = np.array(slide.direction), set(self.here(self.meshes))
             text = ("Moved", "text", way_in_words(slide))
-            here = lambda names: [name for name in names if name in self.meshes and name in self.names]
-            for name in here(slide.whole):
+            touched |= here
+            for name in (name for name in slide.whole if name in here):
                 self.own_history(name)
                 self.move(name, slide.shift_m * way, text)
-            for name in here(dict.fromkeys(offset.part for offset in slide.offsets)):
+            for name in (name for name in dict.fromkeys(offset.part for offset in slide.offsets) if name in here):
                 self.own_history(name)
                 self.cut(name, self.cut_of(name, slide, way, text))
             for name, kind, end in slide.ends:
-                if here([name]):
+                if name in here:
                     self.own_history(name)
                     self.change_end(name, kind, end, slide.shift_m * way, slide)
+        for part, notes in self.told.values():
+            super().note(part, *((name, kind, value) for name, (kind, value) in notes.items()))
+        self.names = sorted(touched)
         self.finish()
+
+    def note(self, part: Any, *values: tuple[str, str, Any]) -> None:
+        """A part can slide several times, and gets one set of properties."""
+        told = self.told.setdefault(part.id(), (part, {}))[1]
+        for name, kind, value in values:
+            if name in told and name == "Moved":
+                value = f"{told[name][1]}, then {value}"
+            elif name in told and kind == "length":
+                value += told[name][1]
+            told[name] = kind, value
 
     def own_history(self, name: str) -> None:
         self.writer.owner = self.writer.index[name].OwnerHistory

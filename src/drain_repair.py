@@ -176,7 +176,7 @@ def repair_drains(report: Report, places: Sequence[Mapping[str, Any]], ducts: Ma
     moves.left.update({pair: ("INLET", ()) for pair, (reason, _) in moves.left.items() if reason == "HELD" and pair[0] in openings})
     frozen = {*held, *moves.drops, *moves.sidesteps}
     lowered = after_drains(building, moves)
-    slides, _, gone = run_slides(DrainSlides(lowered, RunPolicy(clearance_m=policy.clearance_m, least_clearance_m=policy.least_clearance_m), frozen), moves.left.keys()) if moves.left else ([], {}, set())
+    slides, gone = run_slides(DrainSlides(lowered, RunPolicy(clearance_m=policy.clearance_m, least_clearance_m=policy.least_clearance_m), frozen), moves.left.keys()) if moves.left else ([], set())
     left = {pair: why for pair, why in moves.left.items() if pair not in gone}
     of_ducts = {(item["element_id"], item["part_id"]) for item in ducts["clashes"] if item["reason"]} if ducts else {pair for pair, (service, _) in ((pair[::-1], item) for pair, item in pairs.items()) if service == "air"}
     after, joints = slid(lowered, slides), Joints(building)

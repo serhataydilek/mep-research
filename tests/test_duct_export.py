@@ -289,6 +289,25 @@ class DuctExportTests(unittest.TestCase):
                 self.assertEqual({item["kind"] for item in self.results["ducts"]["slides"][0]["ends"]}, {"straight"})
                 self.assertEqual(errors(self.after) - errors(self.before), set())
 
+    def test_pieces_of_a_duct_move_again(self) -> None:
+        """Around two columns on two sides, and around one after a change of height."""
+        for schema in ("IFC2X3", "IFC4"):
+            for beam in (False, True):
+                with self.subTest(schema=schema, beam=beam):
+                    model = building(schema, grille=beam, beam=(3.2, 2.99) if beam else (4.0, 8.0))
+                    model.add("IfcColumn", "Column", (6, -0.2, 0), (6, -0.2, 9), 0.1)
+                    if not beam:
+                        model.add("IfcColumn", "Column", (2, 0.2, 0), (2, 0.2, 9), 0.1)
+                    model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+                    answer = self.round_trip(model)
+                    self.assertTrue(answer.ok, answer)
+                    ducts = self.results["ducts"]
+                    self.assertEqual((ducts["summary"]["clashes_before"], ducts["summary"]["clashes_after"], answer.duct_clashes), (2, 0, 0))
+                    self.assertTrue(any("piece" in offset["part_id"] for slide in ducts["slides"] for offset in slide["offsets"]), ducts["slides"])
+                    self.assertEqual(errors(self.after) - errors(self.before), set())
+                    sets = [[item.Name for relation in part.IsDefinedBy if relation.is_a("IfcRelDefinesByProperties") for item in [relation.RelatingPropertyDefinition]] for part in self.after.by_type("IfcElement")]
+                    self.assertTrue(all(names.count("MEP_Repair_Slide") < 2 for names in sets))
+
     def beside_a_column(self, model):
         model.add("IfcColumn", "Column", (4, -0.2, 0), (4, -0.2, 9), 0.1)
         model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts

@@ -107,6 +107,6 @@ def move_trays(report: Report, clashes: Collection[Pair], policy: RunPolicy) -> 
         if slide := _best_place(slides, line, own):
             meshes = slide_meshes(slides.report, slide)
             solved |= {pair if pair in clashes else pair[::-1] for pair in _gone(slides, meshes, own)}
-            slides.put(meshes)
+            slides.put(slide, meshes)
             found.append(slide)
     return found, solved

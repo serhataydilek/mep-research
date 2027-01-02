@@ -18,10 +18,12 @@ from .duct_joints import END_M, between, joint_on
 from .duct_moves import hose_lift, new_clashes, offset_mesh
 from .duct_runs import NEVER_STOPS, NOT_BEYOND, RIGID, STUB_M, Offset, RunPolicy, blocked_shifts, hose_ends, offset_size
 from .ifc_network import Straight
+from .pieces import after_slide, cut_pairs, names_of, whole_part
 
 UP = np.array([0.0, 0.0, 1.0])
 WALLS = ("IfcWall", "IfcCurtainWall")
 MOST_PARTS = 60  # that move together
+ROUNDS = 4  # a slide can make room for another one
 TRIES = 4  # distances that are drawn exactly before a way is given up
 ALONG, ACROSS = 0.9998, 0.0175  # cosines: one degree
 SLOPED = 0.1
@@ -85,7 +87,7 @@ def frame_of(direction: np.ndarray) -> np.ndarray:
 
 
 class Slides:
-    """The building with all slides so far."""
+    """The building with all slides so far.  A part that was cut goes on as its pieces."""
 
     drains = False  # drains only move aside, because of their fall; their open ends stay, and a part without a line is not flexible
 
@@ -93,35 +95,67 @@ class Slides:
         self.report, self.policy, self.parts, self.frozen = report, policy, set(parts), set(frozen)
         for link in (*report.links, *report.uncertain):  # what has no shape stays, and holds the parts that are joined to it
             self.frozen |= {one for one, two in ((link.first, link.second), (link.second, link.first)) if two not in report.elements}
-        there = lambda pairs: _neighbours(pair for pair in pairs if pair[0] in report.elements and pair[1] in report.elements)
-        self.joined = there((link.first, link.second) for link in report.links)
-        self.unsure = there([*((link.first, link.second) for link in report.uncertain), *unsure])  # parts that may be joined
+        self.loose = list(unsure)
+        self._join()
         self.places: dict[Pair, tuple[float, float]] = {}
         self.covers: dict[str, set[str]] = defaultdict(set)
         for part, cover in covers:
             self.covers[part].add(cover)
         skip = tuple(kind for kind in NEVER_STOPS if kind not in WALLS)
         self.bodies = {name: item[2] for name, item in report.elements.items() if not item[0].startswith(skip)}
-        self.names = np.array(sorted(self.bodies))
+        self.names = np.array(sorted(self.bodies), dtype=object)
         self.low = np.array([self.bodies[name].min(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
         self.high = np.array([self.bodies[name].max(axis=(0, 1)) for name in self.names]).reshape(-1, 3)
-        self.moved: set[str] = set()
+        self.moved: set[str] = set()  # drains that moved stay where they are then
+        self.way: dict[str, np.ndarray] = {}  # how far each part went in all its slides
         self.around: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+    def _join(self) -> None:
+        """Who is joined to whom."""
+        there = lambda pairs: _neighbours(pair for pair in pairs if pair[0] in self.report.elements and pair[1] in self.report.elements)
+        self.joined = there((link.first, link.second) for link in self.report.links)
+        self.unsure = there([*((link.first, link.second) for link in self.report.uncertain), *self.loose])  # parts that may be joined
         self.stored: dict[str, list[Any]] = defaultdict(list)  # every link of a part
-        for link in (*report.links, *report.uncertain):
+        for link in (*self.report.links, *self.report.uncertain):
             self.stored[link.first].append(link)
             self.stored[link.second].append(link)
 
-    def put(self, meshes: Mapping[str, Sequence[np.ndarray]]) -> None:
-        """Parts at their new places.  They do not move again."""
-        for name, pieces in meshes.items():
-            self.bodies[name] = mesh = np.concatenate(pieces)
-            index = int(np.searchsorted(self.names, name))
-            self.low[index], self.high[index] = mesh.min(axis=(0, 1)), mesh.max(axis=(0, 1))
-        self.report = replace(self.report, elements=self.report.elements | {name: (*self.report.elements[name][:2], self.bodies[name]) for name in meshes})
-        self.moved |= meshes.keys()
+    def put(self, slide: Slide, meshes: Mapping[str, Sequence[np.ndarray]]) -> set[str]:
+        """Carry out a slide.  Gives the names of all parts and pieces that changed."""
+        before = self.report
+        self.report, cuts = after_slide(before, slide, meshes)
+        shift, changed = slide.shift_m * np.array(slide.direction), {name for name in meshes if name not in cuts}
+        for name in slide.whole:
+            self.way[name] = self.way.get(name, 0.0) + shift
+        for part, pieces in cuts.items():
+            names, offsets = names_of(part, pieces)
+            changed |= {*names, *offsets}
+            far = [next(offset for offset in slide.offsets if offset.part == part).from_m, *(offset.to_m for offset in slide.offsets if offset.part == part)]
+            for name, moved in [*zip(names, far), *((name, slide.shift_m) for name in offsets)]:
+                self.way[name] = self.way.get(part, 0.0) + moved * np.array(slide.direction)
+                self.covers[name] = self.covers.get(part, set())
+            self.parts |= {*names, *offsets}
+            self.parts.discard(part)
+            del self.bodies[part]
+        if cuts:
+            self.loose = cut_pairs(before, cuts, self.loose)
+            self._join()
+        keep = ~np.isin(self.names, [*meshes])
+        new = sorted(changed)
+        self.bodies |= {name: self.report.elements[name][2] for name in new}
+        self.names = np.concatenate([self.names[keep], np.array(new, dtype=object)])
+        self.low = np.concatenate([self.low[keep], [self.bodies[name].min(axis=(0, 1)) for name in new]])
+        self.high = np.concatenate([self.high[keep], [self.bodies[name].max(axis=(0, 1)) for name in new]])
+        if self.drains:
+            self.moved |= changed
         self.around.clear()
-        self.places = {pair: place for pair, place in self.places.items() if not set(pair) & self.moved}
+        self.places = {pair: place for pair, place in self.places.items() if not set(pair) & (changed | meshes.keys())}
+        return changed
+
+    def near_enough(self, group: _Group, shift: np.ndarray) -> bool:
+        """Whether no part gets farther from its place than allowed, over all slides."""
+        ways = [self.way[name] + shift for name in (*group.whole, *group.partly) if name in self.way]
+        return all(max(float(np.hypot(*way[:2])), abs(float(way[2]))) <= self.policy.farthest_m + 1e-6 for way in ways)
 
     def near(self, low: np.ndarray, high: np.ndarray) -> list[str]:
         return list(map(str, self.names[((self.low < high) & (self.high > low)).all(axis=1)]))
@@ -310,7 +344,7 @@ def find_slide(slides: Slides, pair: Pair) -> tuple[Slide, dict[str, list[np.nda
                     continue
                 for offsets in (False, True):
                     group = slides.group(part, clash, direction, float(shift), offsets)
-                    if group is None or offsets and not group.partly:
+                    if group is None or offsets and not group.partly or not slides.near_enough(group, float(shift) * direction):
                         continue
                     price = float(shift) + OFFSET_PRICE * sum(low + high for _, _, low, high in group.partly.values()) + PART_PRICE * (len(group.whole) + len(group.partly))
                     ways.append((price, len(ways), group, direction, float(shift), part, other))
@@ -371,21 +405,37 @@ def fits(slides: Slides, meshes: Mapping[str, list[np.ndarray]], pair: Pair) -> 
     return not new_clashes(replace(slides.report, elements=elements, links=links, uncertain=[], insulation=covers), dict(meshes), jobs=1)
 
 
-def run_slides(slides: Slides, left: Collection[Pair]) -> tuple[list[Slide], dict[str, list[np.ndarray]], set[Pair]]:
-    """Take one clash after the other.  Gives the slides, the new shapes, and the clashes that are gone."""
-    found, new, gone = [], {}, set()
-    for pair in sorted(left):
-        if pair in gone or (answer := find_slide(slides, pair)) is None:
-            continue
-        slide, meshes = answer
-        found.append(slide)
-        new |= meshes
-        slides.put(meshes)
-        for other in [other for other in left if other not in gone and set(other) & meshes.keys()]:
-            one, two = ({f"{name} {n}": piece for n, piece in enumerate(meshes.get(name, [slides.bodies[name]]))} for name in other)
-            if not surface_clashes(one, two):
-                gone.add(other)
-    return found, new, gone
+def run_slides(slides: Slides, left: Collection[Pair]) -> tuple[list[Slide], set[Pair]]:
+    """Take one clash after the other.  Gives the slides in their order, and the clashes that are gone.
+
+    Every slide takes a clash away and brings no new one, so this ends.
+    """
+    pieces: dict[str, set[str]] = defaultdict(set)
+    for name in slides.bodies:
+        pieces[whole_part(name)].add(name)
+
+    def cutting(pair: Pair) -> list[Pair]:
+        """The pieces of two parts that cut each other."""
+        one, two = ({name: slides.bodies[name] for name in sorted(pieces.get(part, {part})) if name in slides.bodies} for part in pair)
+        return sorted(surface_clashes(one, two))
+
+    found, still = [], {pair: cutting(pair) for pair in sorted(left)}
+    for _ in range(ROUNDS):
+        before = len(found)
+        for pair in list(still):
+            while answer := next((answer for cut in still.get(pair, ()) if (answer := find_slide(slides, cut))), None):
+                slide, meshes = answer
+                found.append(slide)
+                changed, parts = slides.put(slide, meshes), {whole_part(name) for name in meshes}
+                for part in parts:
+                    pieces[part] = {name for name in pieces[part] if name in slides.bodies} | {name for name in changed if whole_part(name) == part}
+                for other in [other for other in still if parts & set(other)]:
+                    still[other] = cutting(other)
+                    if not still[other]:
+                        del still[other]
+        if len(found) == before:
+            break
+    return found, set(left) - still.keys()
 
 
 def stored_offset(offset: Offset) -> dict[str, Any]:
@@ -410,4 +460,4 @@ def way_in_words(slide: Slide) -> str:
 
 def changed_ids(results: Mapping[str, Any]) -> set[str]:
     """Every part that the results for ducts or drains change."""
-    return {item["part_id"] for item in (*results["moved"], *results.get("adjusted", ()))} | {name for slide in slides_from(results) for name in slide.parts}
+    return {item["part_id"] for item in (*results["moved"], *results.get("adjusted", ()))} | {whole_part(name) for slide in slides_from(results) for name in slide.parts}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -12,7 +12,8 @@ from .building_repair import Pair, Report, outside_pairs
 from .duct_joints import insulation, loose_contacts
 from .duct_moves import DuctMoves, Meshes, explain, follow, followers, move_ducts, moves_from, with_new_pipes
 from .duct_runs import Run, RunPolicy, read_runs
-from .slides import Slide, Slides, run_slides, slide_meshes, slides_from, stored_offset, stored_slides, way_in_words
+from .pieces import after_slide, names_of, pieces_of, whole_part, with_pieces
+from .slides import UP, Slide, Slides, run_slides, slide_meshes, slides_from, stored_offset, stored_slides, way_in_words
 from .trays import move_trays
 
 
@@ -40,30 +41,61 @@ def at_new_heights(report: Report, ducts: Mapping[str, Any] | DuctMoves, runs: S
     return replace(report, elements=elements, straights=straights), meshes, cut
 
 
+def in_pieces(report: Report, ducts: Mapping[str, Any] | DuctMoves, runs: Sequence[Run] = ()) -> tuple[Report, set[str]]:
+    """The building with its ducts at their new heights, where each piece of a cut duct is a part of its own, and the names of all that changed."""
+    moves = ducts.moves if isinstance(ducts, DuctMoves) else moves_from(ducts)
+    building, meshes, cut = at_new_heights(report, ducts, runs)
+    cuts = {}
+    for part in sorted(cut):
+        stretches, offsets = moves.stretches[part], sorted((offset for offset in moves.offsets if offset.part == part), key=lambda offset: offset.start_m)
+        cuts[part] = pieces_of(report.straights[part], meshes[part], offsets, [stretches[0].start_m, *(item.end_m for item in stretches)], [item.height_m for item in stretches], UP)
+    return with_pieces(report, building, cuts), (meshes.keys() - cut) | {name for part, pieces in cuts.items() for names in names_of(part, pieces) for name in names}
+
+
+def with_slides(building: Report, changed: set[str], slides: Sequence[Slide]) -> Iterator[tuple[Slide, Report, Meshes, Report, set[str]]]:
+    """Every slide with the building before it, its new shapes, the building after it, and the names of all parts that changed so far."""
+    for slide in slides:
+        meshes = slide_meshes(building, slide)
+        after, cuts = after_slide(building, slide, meshes)
+        changed = (changed | meshes.keys()) - cuts.keys() | {name for part, pieces in cuts.items() for names in names_of(part, pieces) for name in names}
+        yield slide, building, meshes, after, changed
+        building = after
+
+
+def after_all(building: Report, changed: set[str], slides: Sequence[Slide]) -> tuple[Report, set[str]]:
+    for *_, building, changed in with_slides(building, changed, slides):
+        pass
+    return building, changed
+
+
+def shapes_of(building: Report, changed: Collection[str]) -> dict[str, list[np.ndarray]]:
+    """The shapes of all changed parts, with the pieces of a cut one together."""
+    shapes: dict[str, list[np.ndarray]] = {}
+    for name in sorted(changed):
+        shapes.setdefault(whole_part(name), []).append(building.elements[name][2])
+    return shapes
+
+
 def changed_ducts(report: Report, ducts: Mapping[str, Any]) -> dict[str, list[np.ndarray]]:
     """The new shape of every duct that the results change."""
-    building, meshes, _ = at_new_heights(report, ducts)
-    for slide in slides_from(ducts):
-        meshes |= slide_meshes(building, slide)
-    return meshes
+    return shapes_of(*after_all(*in_pieces(report, ducts), slides_from(ducts)))
 
 
 def add_slides(report: Report, result: DuctMoves, policy: RunPolicy) -> tuple[list[Slide], Meshes, dict[Pair, tuple[str, tuple[str, ...]]]]:
-    """Slide ducts aside where a clash is left.  Gives the slides, the new shapes, and what is still left."""
+    """Slide ducts aside where a clash is left.  Gives the slides, all new shapes, and what is still left."""
+    building, changed = in_pieces(report, result, result.runs)
     if not result.left:
-        return [], {}, {}
-    building, _, cut = at_new_heights(report, result, result.runs)
+        return [], shapes_of(building, changed), {}
     parts = {name for name, (_, service, _) in building.services.items() if service == "air" and name in building.elements}
-    found, new, gone = run_slides(Slides(building, policy, parts, loose_contacts(building), cut, insulation(report)), result.left.keys())
-    return found, new, {pair: why for pair, why in result.left.items() if pair not in gone}
+    found, gone = run_slides(Slides(building, policy, parts, loose_contacts(building), covers=insulation(building)), result.left.keys())
+    return found, shapes_of(*after_all(building, changed, found)), {pair: why for pair, why in result.left.items() if pair not in gone}
 
 
-def add_trays(report: Report, result: DuctMoves, new: Meshes, left: Mapping[Pair, Any], policy: RunPolicy) -> tuple[list[Slide], set[Pair]]:
+def add_trays(report: Report, new: Meshes, left: Collection[Pair], policy: RunPolicy) -> tuple[list[Slide], set[Pair]]:
     """Move cable trays out of the way of ducts that could not go anywhere.  Gives the moves, and the clashes that are gone."""
     if not report.settings.move_trays or not any(name in report.trays for pair in left for name in pair):
         return [], set()
-    building = at_new_heights(report, result, result.runs)[0]
-    return move_trays(replace(building, elements=building.elements | {name: (*building.elements[name][:2], np.concatenate(pieces)) for name, pieces in new.items()}), left.keys(), policy)
+    return move_trays(replace(report, elements=report.elements | {name: (*report.elements[name][:2], np.concatenate(pieces)) for name, pieces in new.items()}), left, policy)
 
 
 def repair_ducts(report: Report, places: Sequence[Mapping[str, Any]], clashes: Mapping[Pair, Sequence[float]] | None = None, *, jobs: int = 4) -> dict[str, Any]:
@@ -76,7 +108,7 @@ def repair_ducts(report: Report, places: Sequence[Mapping[str, Any]], clashes: M
     result = move_ducts(after, {pair for pair in clashes if set(pair) <= set(after.elements)}, policy, jobs=jobs)
     slides, new, left = add_slides(after, result, policy)
     by_slides = len(result.left) - len(left)
-    trays, cleared = add_trays(after, result, new, left, policy)
+    trays, cleared = add_trays(after, new, left.keys(), policy)
     left = {pair: why for pair, why in left.items() if pair not in cleared}
     adjusted = followers(after, result.runs, result.moves)
     heights = [abs(stretch.height_m) for stretches in result.moves.stretches.values() for stretch in stretches]
