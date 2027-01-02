@@ -10,10 +10,10 @@
  "expected_duct_clashes": 46,
  "files": {
   "Ifc4_Revit_ARC.ifc": "c4dd3612f126a0ca5a57f0e75d28f3e5da62751def85a452d849883c2892b518",
-  "Ifc4_Revit_MEP.ifc": "91fd7fcbe4238108e1ec19f926781933837c834afab65a5ba49144cc7d208999",
+  "Ifc4_Revit_MEP.ifc": "6d5c069d52faf03c24f40d1468ba1dd88c780e23fa48718d757cc49dc8b3e274",
   "Ifc4_Revit_STR.ifc": "8c16c7ecf76786568c5374e624575cbd3586ec646468dad6f9ea3c9a4e97239f"
  },
- "moved_drains": 50,
+ "moved_drains": 52,
  "moved_ducts": 122,
  "new_parts": 249,
  "ok": true,

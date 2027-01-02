@@ -34,8 +34,8 @@ still missing. All results are in the [compatibility table](IFC_COMPATIBILITY.md
 | Clash places repaired | clinic pipes: 104 of 110; LTU A-House: 344 of 401; the rest with a reason | every place repaired, or listed with a design fault |
 | Fittings and bends | real fitting sizes; clinic repairs add 243 bends, 36 % fewer than before | real fitting sizes; at most half the bends |
 | Output | IFC files, read back and checked again; opened in web-ifc | the same, and opened once in the engineer's own program |
-| Ducts | clinic: 708 of 768 clashes solved, 14 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
-| Waste and storm | clinic: 114 of 178 clashes solved, the rest with a reason; 506 of 668 m with enough fall | same rules as pipes, with fall for drains |
+| Ducts | clinic: 707 of 768 clashes solved, 13 of them by moving drains, the rest with a reason | every clash solved, or listed with a design fault |
+| Waste and storm | clinic: 114 of 178 clashes solved, the rest with a reason; 550 of 668 m with enough fall; LTU A-House: 64 of 210 solved, 1550 of 1661 m with enough fall | same rules as pipes, with fall for drains |
 | Engineering | insulation, hangers, sizes and vent low points checked with values of the US or Germany; every finding and everything not checked is listed | insulation, supports, sizes and vent low points checked |
 
 "Perfect" does not mean approved for construction. A responsible engineer still has to approve the result.
@@ -74,6 +74,8 @@ A stage counts as done only when it works on **every** test building, not on one
    have no known way out, and pieces whose flow is not known are listed as such. The least fall is a setting (1 % if nothing is given, the
    sizes of the IPC for the clinic). The clinic has 3 vent low points; 2 of them come from the pipe repair and need a change by hand.
    *Later:* drains go aside too where that leaves enough fall, and 114 of 178 clashes are solved in the clinic.
+   Uprights that end in a floor slab may get longer, steep and short pipes may drop, and the search first moves whole networks: 550 of 668 m have enough fall in
+   the clinic, with the same number of clashes, and in LTU A-House 64 of 210 clashes are solved instead of 48.
 7. **Engineering checks.** Insulation, support spacing, sizes and clearance per service, each from a settings
    file with its source.
    Detailed plan: [engineering checks](superpowers/plans/2026-12-29-engineering-checks.md).

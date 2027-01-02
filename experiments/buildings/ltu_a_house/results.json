@@ -101,29 +101,29 @@
  "dataset": "LTU A-House",
  "drains": {
   "summary": {
-   "bends_added": 84,
+   "bends_added": 108,
    "branches": 180,
    "branches_with_unknown_outlet": 0,
-   "clashes_after": 162,
+   "clashes_after": 146,
    "clashes_before": 210,
    "clashes_solved_by_slides": 14,
    "clashes_with_ducts": 11,
-   "drops": 12,
+   "drops": 24,
    "duct_clashes_solved": 4,
    "largest_move_m": 0.78548,
    "largest_slide_m": 0.175,
    "length_m": 1661.19,
-   "length_with_fall_after_m": 1401.16,
+   "length_with_fall_after_m": 1549.89,
    "length_with_fall_before_m": 1210.24,
    "low_points_after": 0,
    "low_points_before": 0,
    "parts_in_slides": 50,
-   "parts_moved": 1022,
+   "parts_moved": 2007,
    "pieces_by_fall_after": {
-    "against the flow": 16,
+    "against the flow": 6,
     "level": 1,
-    "ok": 1519,
-    "too flat": 102
+    "ok": 1580,
+    "too flat": 51
    },
    "pieces_by_fall_before": {
     "against the flow": 26,
@@ -161,20 +161,20 @@
    },
    "drain_units": {
     "checked": 0,
-    "of": 1901
+    "of": 1900
    },
    "hangers": {
-    "in_ground_m": 1151.6,
+    "in_ground_m": 1155.2,
     "in_walls": 149,
-    "length_m": 20059.4,
+    "length_m": 20059.2,
     "missing_after_m": 3921.1,
     "missing_before_m": 3897.6,
-    "on_floor_m": 3661.9,
+    "on_floor_m": 3660.7,
     "planned": 12989
    },
    "insulation": {
     "checked_m": 9304.8,
-    "short_after_m": 5586.3,
+    "short_after_m": 5586.2,
     "short_before_m": 5722.4
    },
    "issues": {
@@ -273,11 +273,11 @@
  },
  "reasons": {
   "drains": {
-   "The drain is joined to parts that stay, and has no pipe between that could get steeper.": 5,
+   "A pipe from above comes down onto this footing, so the drain cannot go below it, and above it there is not enough room. The footing has to be lower or the pipe has to come down beside it.": 90,
    "The drain runs upright here, and there is no room to go around.": 13,
    "The drain would only be clear below the ceiling, so it needs a lower ceiling or another route.": 2,
    "The opening of a drain sits in a floor or roof here and stays. It needs another place in the design.": 1,
-   "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.": 127,
+   "There is a free height, but the drain does not get there: water must not climb, and the pipes from above would run into other parts.": 26,
    "There is no free height within 0.6 m beside a beam and a duct. A smaller drain or another route is needed.": 2,
    "There is no free height within 0.6 m beside a beam and a floor slab. A smaller drain or another route is needed.": 1,
    "There is no free height within 0.6 m beside a column and a floor slab. A smaller drain or another route is needed.": 1,
