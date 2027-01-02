@@ -218,6 +218,28 @@ class DuctExportTests(unittest.TestCase):
                     self.assertEqual(len(new), 2)
                     self.assertEqual(errors(self.after) - errors(self.before), set())
 
+    def test_silencer_moves_with_its_duct_and_a_filter_stays(self) -> None:
+        for schema in ("IFC2X3", "IFC4"):
+            for silencer in (True, False):
+                model = DuctModel(schema)
+                up, first = model.duct((0, 0, 0), (0, 0, 2.7)), model.corner((0, 0, 2.7), (0, 0, 3.1))
+                before, after = model.duct((0.2, 0, 2.9), (3.6, 0, 2.9)), model.duct((4.4, 0, 2.9), (7.8, 0, 2.9))
+                old = schema == "IFC2X3"
+                middle = model.add("IfcFlowTreatmentDevice" if old else "IfcDuctSilencer" if silencer else "IfcFilter", "Device", (3.6, 0, 2.9), (4.4, 0, 2.9), 0.25)
+                if old:
+                    f = model.file
+                    kind = f.create_entity("IfcDuctSilencerType" if silencer else "IfcFilterType", model.guid(), model.owner, "Type", PredefinedType="ROUND" if silencer else "AIRPARTICLEFILTER")
+                    f.createIfcRelDefinesByType(model.guid(), model.owner, None, None, [middle], kind)
+                second, down = model.corner((8, 0, 3.1), (8, 0, 2.7)), model.duct((8, 0, 2.7), (8, 0, 0))
+                model.joined(up, first, before, middle, after, second, down)
+                model.add("IfcBeam", "Beam", (4, -2, 3.2), (4, 2, 3.2), 0.1)
+                model.close()
+                with self.subTest(schema=schema, silencer=silencer):
+                    answer = self.round_trip(model)
+                    self.assertTrue(answer.ok, answer)
+                    self.assertEqual(middle.GlobalId in {item["part_id"] for item in self.results["ducts"]["moved"]}, silencer)
+                    self.assertEqual([self.results["ducts"]["summary"][key] for key in ("clashes_before", "clashes_after")], [1, 0] if silencer else [0, 0])
+
     def test_short_run_slides_with_its_neighbours(self) -> None:
         for schema in ("IFC2X3", "IFC4"):
             with self.subTest(schema):

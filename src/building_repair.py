@@ -174,6 +174,8 @@ def _service_class(element: Any) -> str:
     """IFC4 has many classes for pipes, valves and so on; the class they share with IFC2X3 is used."""
     if element.is_a("IfcValve") and ifcopenshell.util.element.get_predefined_type(element) in ("FAUCET", "FLUSHING", "DRAWOFFCOCK"):
         return "IfcFlowTerminal"  # it belongs to a fixture and stays there
+    if element.is_a("IfcDuctSilencer") or element.is_a("IfcFlowTreatmentDevice") and (kind := ifcopenshell.util.element.get_type(element)) and kind.is_a("IfcDuctSilencerType"):
+        return "IfcFlowController"  # it sits in the duct like a damper and moves with it
     return next(name for name in SERVICE_CLASSES if element.is_a(name))
 
 
@@ -737,7 +739,7 @@ def find_clashes(report: Report) -> Clashes:
 
 
 WORDS = {
-    "IfcBeam": "a beam", "IfcColumn": "a column", "IfcFooting": "a footing", "IfcPile": "a pile", "IfcFlowController": "a valve or damper",
+    "IfcBeam": "a beam", "IfcColumn": "a column", "IfcFooting": "a footing", "IfcPile": "a pile", "IfcFlowController": "a valve, damper or silencer",
     "IfcFlowMovingDevice": "a fan or pump", "IfcFlowTerminal": "a fixture or air grille", "IfcEnergyConversionDevice": "heating or cooling equipment",
     "IfcFlowStorageDevice": "a tank", "IfcFlowTreatmentDevice": "a filter", "IfcWall": "a wall", "IfcSlab": "a floor slab", "IfcCovering": "a ceiling or cladding",
     "IfcFlowSegment": "another pipe or duct", "IfcFlowFitting": "another pipe or duct",

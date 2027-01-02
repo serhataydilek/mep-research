@@ -39,7 +39,7 @@ and is still treated as an obstacle.
   come along move: this ends in a duct that gets longer or shorter, in a flexible duct, or in two bends. A duct never passes through a ceiling, slab or roof, and never goes aside through a wall. Pipes are repaired first, and ducts respect their new places.
   Every new shape is checked against all other parts except walls and what is joined to it, and a move that would cause
   a new clash is not made. A duct that touches a grille or a unit counts as joined to it there, even if
-  no file says so. Ducts that touch each other move together. A run that ends in the side of an upright duct keeps its height at that end.
+  no file says so. Ducts that touch each other move together. Dampers and duct silencers move with their duct; filters, fans and other equipment stay. A run that ends in the side of an upright duct keeps its height at that end.
 - **Clashes of ducts and drains:** the duct is moved first. What is left is tried again with the drain.
 - **Drains, storm pipes and vents:** repaired last, after pipes and ducts. A whole branch is laid with a fall towards its
   outlet, moved up or down by up to 0.6 m on top of that (0.98 m in all is the most in the clinic), and led past a beam with a drop of two bends (45°, or 67.5° and 87.5° where a pipe is too short for 45°) or past an
