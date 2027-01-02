@@ -308,6 +308,19 @@ class DuctExportTests(unittest.TestCase):
                     sets = [[item.Name for relation in part.IsDefinedBy if relation.is_a("IfcRelDefinesByProperties") for item in [relation.RelatingPropertyDefinition]] for part in self.after.by_type("IfcElement")]
                     self.assertTrue(all(names.count("MEP_Repair_Slide") < 2 for names in sets))
 
+    def test_same_duct_in_a_second_file_moves_there_too(self) -> None:
+        models = [building("IFC4", beam=(4.0, 8.0)) for _ in range(2)]
+        for model in models:
+            model.add("IfcColumn", "Column", (6, -0.2, 0), (6, -0.2, 9), 0.1)
+            model.add("IfcColumn", "Column", (2, 0.2, 0), (2, 0.2, 9), 0.1)
+            model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
+        answer = self.round_trip(models[0], other=models[1])
+        self.assertTrue(answer.ok, answer)
+        summary = self.results["ducts"]["summary"]
+        self.assertEqual((summary["clashes_before"], summary["clashes_after"], summary["slides"]), (2, 0, 2))
+        copies, = filter(None, self.written.copies.values())  # every duct, also every new piece, stands at the same place in both files
+        self.assertEqual({name for name in copies if name in self.written.services}, {name for name, item in self.written.services.items() if item[1] == "air"})
+
     def beside_a_column(self, model):
         model.add("IfcColumn", "Column", (4, -0.2, 0), (4, -0.2, 9), 0.1)
         model.file.by_type("IfcRelContainedInSpatialStructure")[0].RelatedElements = model.parts
