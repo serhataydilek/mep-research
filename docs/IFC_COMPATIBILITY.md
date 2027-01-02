@@ -106,7 +106,7 @@ and is still treated as an obstacle.
   A drain may end up under a footing. The program does not check the load on it there; an engineer has to.
 - **Joints of drains** that a file does not store are read from positions and listed as inferred. In the clinic the storm drains
   have no fittings at all.
-- **Drain clashes come almost only from two buildings**, the clinic (115 of 178 solved) and LTU A-House (64 of 210). The drains of the
+- **Drain clashes come almost only from two buildings**, the clinic (112 of 168 solved) and LTU A-House (64 of 210). The drains of the
   clinic are drawn level, so most of them had no fall to keep. In LTU A-House 90 of the
   146 open ones are at footings that a pipe from above comes down onto. The drain cannot go below such a footing, so the design has to change there.
 - **Duct clashes** are solved less often in the other buildings (DCR 9 of 38, HiTOS 33 of 80, LTU A-House 112 of 231, Revit 2021 sample 76 of 122) than in the
